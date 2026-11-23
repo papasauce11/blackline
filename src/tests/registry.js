@@ -213,4 +213,70 @@ export function register(debugTools) {
       };
     },
   });
+
+  /**
+   * H121: the boom's geometry is its own module, and stays one.
+   *
+   * `agentvisual.js` was 585 lines of the 600 cap, and the five `boom*`
+   * functions are pure functions of the collision world rather than a figure's
+   * visual state - the kind of seam H70's census above is about. A split that
+   * changes no behaviour reds nothing else, so this holds its shape: it reads
+   * both modules' text and requires that `boomgeometry.js` exports the five,
+   * that `agentvisual.js` declares none of them itself and imports from
+   * `./boomgeometry.js`, and that the re-export is there so `cameraclip.js`
+   * and `positionreads.js` keep importing them from where they always did.
+   *
+   * **The break:** move any one of the five back into `agentvisual.js` (say
+   * `boomUp`, pasted above `export const VISUAL`) and clause 2 reds, naming
+   * the file and the symbol. Declarations are read as code, so a comment or a
+   * string that names one is not a declaration; the import and the re-export
+   * are read with strings kept, because `codeOf` erases the path they are
+   * made of.
+   */
+  debugTools.registerAutoTest({
+    id: 'the-booms-geometry-lives-in-its-own-module-and-the-rig-re-exports-it',
+    spec: 'Section 6.1 (the camera boom), H121',
+    name: 'boomgeometry.js exports the five boom functions, agentvisual.js declares none of them and re-exports every one',
+    run: async () => {
+      const origin = location.origin;
+      const names = ['boomUp', 'boomSweep', 'boomDistance', 'boomClear', 'boomOrigin'];
+      const problems = [];
+      const geometry = await moduleText(origin, 'src/entities/boomgeometry.js');
+      const rig = await moduleText(origin, 'src/entities/agentvisual.js');
+      if (geometry.error) problems.push(`src/entities/boomgeometry.js is missing (${geometry.error})`);
+      if (rig.error) problems.push(`src/entities/agentvisual.js could not be read (${rig.error})`);
+      if (problems.length) return { pass: false, detail: problems.join('; ') };
+
+      // 1. The geometry module has all five, exported.
+      for (const name of names) {
+        if (!new RegExp(`^export function ${name}\\(`, 'm').test(geometry.code)) {
+          problems.push(`src/entities/boomgeometry.js does not export ${name}`);
+        }
+      }
+      // 2. The rig declares none of them: the break is a function moved back.
+      for (const name of names) {
+        if (new RegExp(`^\\s*(?:export )?function ${name}\\b`, 'm').test(rig.code)) {
+          problems.push(`src/entities/agentvisual.js declares ${name} itself; it belongs to boomgeometry.js (H121)`);
+        }
+      }
+      // 3. It imports the geometry, and re-exports the five under their names
+      // so no caller moved. Strings kept: the path is a string.
+      if (!/^import \{[^}]*\} from '\.\/boomgeometry\.js';/m.test(rig.said)) {
+        problems.push("src/entities/agentvisual.js does not import from './boomgeometry.js'");
+      }
+      const reexport = rig.said.match(/^export \{([^}]*)\} from '\.\/boomgeometry\.js';/m);
+      const reexported = reexport ? reexport[1].split(',').map((name) => name.trim()) : [];
+      for (const name of names) {
+        if (!reexported.includes(name)) {
+          problems.push(`src/entities/agentvisual.js does not re-export ${name} from './boomgeometry.js', so every importer of it from there breaks`);
+        }
+      }
+      return {
+        pass: problems.length === 0,
+        detail: problems.length === 0
+          ? `boomgeometry.js exports ${names.join(', ')}; agentvisual.js declares none of them and re-exports all ${names.length}`
+          : problems.join('; '),
+      };
+    },
+  });
 }
