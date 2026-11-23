@@ -99,6 +99,7 @@ import { register as registerSolverQuery } from './solverquery.js';
 import { register as registerAutoPick } from './autopick.js';
 import { register as registerPerformance } from './performance.js';
 import { register as registerRagdollSettle } from './ragdollsettle.js';
+import { register as registerCrouchCam } from './crouchcam.js';
 import { register as registerDoneDef } from './donedef.js';
 import { register as registerRequestBuffer } from './requestbuffer.js';
 import { register as registerSoak } from './soak.js';
@@ -399,4 +400,6 @@ export function registerAutoTests(debugTools) {
   registerOcclusion(debugTools);
   // I7: the live listener stands at the human's ear and turns with the camera, on the Shade and on the Warden; it walks each body with the movement key, turns the camera with a mouse delta, and ends in a fresh match.
   registerEar(debugTools);
+  // J16: a crouch and a stand-up carry the camera rest to rest with no frame above the standing height or below the crouched one, on whichever map the suite is on; it drives frames of its own and ends in a fresh match.
+  registerCrouchCam(debugTools);
 }

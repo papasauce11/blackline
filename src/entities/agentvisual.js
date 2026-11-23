@@ -102,6 +102,14 @@ export const VISUAL = {
     // the ease had no step to hide and only trailed the climb by up to 0.46m.
     const smoothing = positionSmoothing(wallDt, this._move !== null);
     this._smoothPosition.lerp(this.position, smoothing);
+    // The eye's half-height rides the same ease (J16). `_resize` drops `half.y`
+    // and `position.y` on one frame but `_smoothPosition` lags, so the pivot's
+    // `position - half` read the new, smaller half against a position that had
+    // not caught up and lifted the camera 0.4m before it settled. Easing both
+    // by the one factor makes the lag cancel; a reset (`wallDt` 0) or a timed
+    // move snaps both together, so a respawn starts at rest.
+    if (!(this._smoothHalfY > 0)) this._smoothHalfY = this.half.y;
+    this._smoothHalfY += (this.half.y - this._smoothHalfY) * smoothing;
 
     const feet = this._smoothPosition.y - this.half.y;
     this.mesh.position.set(this._smoothPosition.x, feet, this._smoothPosition.z);
@@ -365,7 +373,7 @@ export const VISUAL = {
       this._animTime, this.speed, S.sprintSpeed, cam.bob,
       this.state === SHADE_STATE.GROUND && this.speed > 0.2
     );
-    const pivotY = this._smoothPosition.y - this.half.y + cam.up + this._dip + bob;
+    const pivotY = this._smoothPosition.y - this._smoothHalfY + cam.up + this._dip + bob;
     const pivot = { x: this._smoothPosition.x, y: pivotY, z: this._smoothPosition.z };
 
     const cosPitch = Math.cos(this.pitch);
