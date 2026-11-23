@@ -24,6 +24,7 @@ import { SOUND_BUILDERS } from './audiosounds.js';
 import { Ambience } from './ambience.js';
 import { occlusionFor } from './occlusion.js';
 import { Ear } from './ear.js';
+import { RoomVerb } from './roomverb.js';
 
 const A = CONFIG.audio;
 /** Seed of the offline render's noise texture, so a rendered sound is the same samples every time. */
@@ -85,6 +86,8 @@ export class AudioSystem {
     this.renderBoundMs = A.renderBoundMs;
     /** The map's looping bed (I1), started with the graph; not a voice, so `reset()` leaves it playing. */
     this.ambience = null;
+    /** The room's tail off the sfx bus (I3): a parallel send, so `reset()` leaves it and the dry path never knows it is there. */
+    this.roomverb = null;
 
     this.context = null;
     /** The device's own account of itself, opened with the context (H35). */
@@ -152,6 +155,8 @@ export class AudioSystem {
     if (this.map) {
       this.ambience = new Ambience({ audio: this, mapId: this.map.id, rooms: this.map.rooms, listener: this.listener });
       this.ambience.start();
+      this.roomverb = new RoomVerb({ audio: this, rooms: this.map.rooms });
+      this.roomverb.start();
     }
 
     if (this.context.state === 'suspended') this.context.resume();
@@ -288,6 +293,8 @@ export class AudioSystem {
     this.reset();
     if (this.ambience) this.ambience.stop();
     this.ambience = null;
+    if (this.roomverb) this.roomverb.stop();
+    this.roomverb = null;
     // Said before the close, so the journal can tell a `closed` state the game
     // asked for from one the device entered on its own (H35).
     if (this.device) this.device.closing();
@@ -383,6 +390,7 @@ export class AudioSystem {
     if (this.device) this.device.sample();
     if (this.ambience) this.ambience.step();
     this._hears.place(this.context.listener, this._human(), state.camera);
+    if (this.roomverb) this.roomverb.update(this.listener && this.listener.position);
 
     // Section 14: a low sine pad that fades in as the accumulator rises above
     // 50. It is the one sound that is not spatialised, because it is telling

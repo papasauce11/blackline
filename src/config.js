@@ -2178,6 +2178,53 @@ export const CONFIG = {
   },
 
   // -------------------------------------------------------------------------
+  // Room acoustics (I3). A parallel send off the sfx bus into a delay with
+  // feedback, sized by the volume of the room the listener is in (the same
+  // volume `ambience.js` reads): a small office keeps a sound a moment, the
+  // Turbine Hall holds it, and anywhere outdoors is dry with one slap off the
+  // ring. The dry path is untouched. Every number is a first guess for Josh to
+  // hear on the live site (D84), with its one-line why beside it.
+  // -------------------------------------------------------------------------
+  acoustics: {
+    /** The two volumes (m^3) the tail is pinned at, the plant's offices and its Turbine Hall, as `ambience.roomGain` pins its level. */
+    smallVolume: 500,
+    largeVolume: 4500,
+    /** Seconds for the level to fall 60 dB (the RT60): a small office, and the Hall. Straight in log of volume between. */
+    shortTail: 0.35,
+    longTail: 1.8,
+    /** The delay line's length at each end, seconds; the feedback is derived from it and the tail, never set by hand. */
+    shortDelay: 0.03,
+    longDelay: 0.085,
+    /** How much of the sfx bus is sent in when indoors. */
+    wet: 0.28,
+    /** Outdoors: the one echo comes off the ring (the yard's perimeter wall); 0.22 s is 38 m there and back. It is sent in at `outdoorWet` and comes out at `outdoorSlapGain`. */
+    outdoorSlapSeconds: 0.22,
+    outdoorSlapGain: 0.35,
+    outdoorWet: 1.0,
+    /** The lowpass on the wet, Hz: air and plaster take the top off a room. */
+    damping: 3500,
+    /** Seconds for the verb to settle on a new room's values; the filter's time constant is a third of it, as the ambience's is. */
+    easeSeconds: 1.0,
+    /** What the check reads (tests/roomverb.js). A tail is measured from its peak to its last sample above -60 dB. */
+    check: {
+      /** The tail rendered at `largeVolume` over the one at `smallVolume`, at least (the curve says 5.1x); also the cap on what a map's own largest and smallest rooms are held to, since the yard's three bays are within 3% of one another. */
+      minTailRatio: 3,
+      /** The slap's peak is at least this share of `outdoorSlapGain` (the dry impulse is 1, and the lowpass takes some of an impulse's peak). */
+      slapFloor: 0.1,
+      /** A measured tail may sit this far above its target, and one delay line plus this far below (the last tap above -60 dB is a whole number of taps). */
+      slackSeconds: 0.03,
+      /** Samples either side of the slap's time the second peak may be found in: one render block. */
+      slapBlock: 128,
+      /** After twice the slap's time nothing is above the slap's peak less this much, dB. */
+      quietDb: -50,
+      /** The ease is settled when the live value is within this share of the whole move. */
+      settledShare: 0.05,
+      /** Real seconds the check waits for the context's clock to run the ease; past it the context is not playing and the clause says so. */
+      waitSeconds: 4,
+    },
+  },
+
+  // -------------------------------------------------------------------------
   // Debug tooling (Section 17, 17.1)
   // -------------------------------------------------------------------------
   debug: {

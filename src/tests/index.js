@@ -95,6 +95,7 @@ import { register as registerSettleCircuit } from './settlecircuit.js';
 import { register as registerGrabWorld } from './grabworld.js';
 import { register as registerAudioContext } from './audiocontext.js';
 import { register as registerAmbience } from './ambience.js';
+import { register as registerRoomVerb } from './roomverb.js';
 import { register as registerSolverQuery } from './solverquery.js';
 import { register as registerAutoPick } from './autopick.js';
 import { register as registerPerformance } from './performance.js';
@@ -402,4 +403,6 @@ export function registerAutoTests(debugTools) {
   registerEar(debugTools);
   // J16: a crouch and a stand-up carry the camera rest to rest with no frame above the standing height or below the crouched one, on whichever map the suite is on; it drives frames of its own and ends in a fresh match.
   registerCrouchCam(debugTools);
+  // I3: a room holds its sound by its volume and outdoors only slaps it back, measured off offline renders and then through the live graph as the Shade walks out; it drives frames of its own and ends in a fresh match.
+  registerRoomVerb(debugTools);
 }
