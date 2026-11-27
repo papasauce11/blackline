@@ -148,9 +148,22 @@ export const SOUND_BUILDERS = {
   },
 
   reload() {
+    const c = A.reload;
     return this._tone(null, {
-      bus: 'ui', type: 'square', frequency: 320, duration: 0.06, gain: 0.12,
+      bus: 'ui', type: 'square', frequency: c.freq, duration: c.duration, gain: c.gain,
     });
+  },
+
+  /** I5: the same click, placed where the Warden stands, for a reload that is not in the listener's hands. */
+  wardenReload(position) {
+    const c = A.reload;
+    return this._tone(position, { type: 'square', frequency: c.freq, duration: c.duration, gain: c.gain });
+  },
+
+  /** I5: a human Warden's torch key; the armour click's square wave, brighter and shorter. */
+  torchClick(position) {
+    const c = A.torchClick;
+    return this._tone(position, { type: 'square', frequency: c.freq, duration: c.duration, gain: c.gain });
   },
 
   taser(position) {

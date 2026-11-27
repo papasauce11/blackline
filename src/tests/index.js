@@ -142,6 +142,7 @@ import { register as registerDustLight } from './dustlight.js';
 import { register as registerImpactFeel } from './impactfeel.js';
 import { register as registerCheapPicture } from './cheappicture.js';
 import { register as registerSprintFov } from './sprintfov.js';
+import { register as registerOcclusion } from './occlusion.js';
 
 /** @param {import('../ui/debug.js').DebugTools} debugTools */
 export function registerAutoTests(debugTools) {
@@ -393,4 +394,6 @@ export function registerAutoTests(debugTools) {
   registerRagdollSettle(debugTools);
   // J9 (D90): the sprint's FOV kick - four degrees over a quarter second, given back exactly, on the wall clock, under the Warden's aim and its setting; it draws frames of its own and ends in a fresh match.
   registerSprintFov(debugTools);
+  // I5: a sound across a wall is muffled, the Warden's reload and torch click sound where he stands, the alarm at its camera; it renders offline, steps one frame for the torch key, and ends in a fresh match.
+  registerOcclusion(debugTools);
 }

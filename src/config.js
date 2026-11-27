@@ -1858,6 +1858,18 @@ export const CONFIG = {
     busGain: { sfx: 0.85, ambience: 0.35, ui: 0.6 },
     /** Spatialisation defaults for PannerNode. */
     panner: { refDistance: 2.5, maxDistance: 55, rolloffFactor: 1.15 },
+    /**
+     * A one-shot whose straight line to the listener's ear a wall breaks is heard
+     * through it (I5): a lowpass, and a drop in level. First guesses for Josh to
+     * hear (D84). `earRise` lifts the Shade's position (the body's centre) to
+     * the ear; `sourceLift` lifts a source off the floor it is reported on, so
+     * the ray is not asked to graze a floor plate.
+     */
+    occlusion: { cutoff: 700, gain: 0.5, earRise: 0.6, sourceLift: 0.5 },
+    /** The Warden's rifle reloading (I5): the click the player's own reload has always been, now placeable. */
+    reload: { freq: 320, duration: 0.06, gain: 0.12 },
+    /** A human Warden's torch key (I5): the armour click's square wave, brighter and shorter. */
+    torchClick: { freq: 3600, duration: 0.018, gain: 0.14 },
 
     shadeFootstep: { highpass: 800, duration: 0.025, gain: 0.11 },
     wardenFootstep: { lowpass: 400, duration: 0.06, gain: 0.34, clickFreq: 2200, clickGain: 0.09 },

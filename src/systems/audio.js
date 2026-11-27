@@ -22,6 +22,7 @@ import { CONFIG, mulberry32 } from '../config.js';
 import { openDeviceJournal } from './audiodevice.js';
 import { SOUND_BUILDERS } from './audiosounds.js';
 import { Ambience } from './ambience.js';
+import { occlusionFor } from './occlusion.js';
 
 const A = CONFIG.audio;
 /** Seed of the offline render's noise texture, so a rendered sound is the same samples every time. */
@@ -35,12 +36,24 @@ export class AudioSystem {
    * @param {object} options
    * @param {object} options.emitter
    * @param {object} [options.listener] object with a `position` to spatialise from
-   * @param {object} [options.map] the map the bed is for (I1): its id and its rooms
+   * @param {object} [options.map] the map the bed is for (I1): its id and its rooms; its collision is what a wall is (I5)
+   * @param {object} [options.warden] the Warden's body, so its reload sounds where it stands (I5)
+   * @param {object} [options.torch] the Warden's torch, or null on a map without one (I5)
+   * @param {() => string} [options.role] which body the human is on; the Shade if not said
    */
-  constructor({ emitter, listener, map }) {
+  constructor({ emitter, listener, map, warden, torch, role }) {
     this.emitter = emitter;
     this.listener = listener || null;
     this.map = map || null;
+    this.warden = warden || null;
+    this.torch = torch || null;
+    this.role = role || null;
+    /** The ear, rewritten in place for each voice that asks (I5). */
+    this._earAt = { x: 0, y: 0, z: 0 };
+    /** The torch's beam, whose origin is where its click sounds. */
+    this._beamAt = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
+    /** Set while `renderOffline` runs: who is listening to the render, if anybody (I5). */
+    this._rendering = null;
     /** The map's looping bed (I1), started with the graph; not a voice, so `reset()` leaves it playing. */
     this.ambience = null;
 
@@ -145,9 +158,13 @@ export class AudioSystem {
    * @param {string} name a Section 14 builder
    * @param {number} seconds how long to render
    * @param {string} [surface] the floor class a footstep recipe sounds (I2); none is concrete
+   * @param {{at: object, ear: object}} [where] a source and the ear that hears it (I5). Without
+   *   it a render is the recipe alone at the origin, and no wall is asked about: the origin is an
+   *   instrument's place, not one on the map, and the live listener is wherever the Shade is, so
+   *   an answer taken between them would change what a recipe measures from run to run.
    * @returns {Promise<AudioBuffer|null>}
    */
-  async renderOffline(name, seconds, surface) {
+  async renderOffline(name, seconds, surface, where) {
     const Ctor = typeof OfflineAudioContext !== 'undefined' ? OfflineAudioContext : null;
     if (!Ctor || !AudioSystem.BUILDERS[name]) return null;
 
@@ -187,10 +204,18 @@ export class AudioSystem {
     this._noiseBuffer = buffer;
     this.voices = new Set();
     this.enabled = true;
+    this._rendering = { ear: where ? where.ear : null };
+    if (where) {
+      // The render's listener stands at the ear, so equal distances are equal levels.
+      offline.listener.positionX.value = where.ear.x;
+      offline.listener.positionY.value = where.ear.y;
+      offline.listener.positionZ.value = where.ear.z;
+    }
 
     let rendered = null;
     try {
-      AudioSystem.BUILDERS[name].call(this, { x: 0, y: 0, z: 0, surface });
+      const at = where ? where.at : { x: 0, y: 0, z: 0 };
+      AudioSystem.BUILDERS[name].call(this, { x: at.x, y: at.y, z: at.z, surface });
       rendered = await offline.startRendering();
     } finally {
       this.context = live.context;
@@ -199,6 +224,7 @@ export class AudioSystem {
       this._noiseBuffer = live.noise;
       this.voices = live.voices;
       this.enabled = live.enabled;
+      this._rendering = null;
     }
     return rendered;
   }
@@ -255,7 +281,16 @@ export class AudioSystem {
     on('combat:shot', (event) => this.play('gunfire', event.origin));
     on('combat:knife', () => this.play('knifeSwing', this._listenerPosition()));
     on('combat:takedown', (event) => this.play('takedown', event.at));
-    on('combat:reload', () => this.play('reload', this._listenerPosition()));
+    // I5: the human's own reload is in their hands; the AI Warden's is wherever it stands.
+    on('combat:reload', () => {
+      if (!this.warden || (this.role && this.role() === 'warden')) this.play('reload', this._listenerPosition());
+      else this.play('wardenReload', this.warden.position);
+    });
+    // I5: only a human Warden's key reaches here (the AI's torch is on all round), and
+    // only a map with a torch has one to click.
+    on('torch:toggle', () => {
+      if (this.torch && this.warden) this.play('torchClick', this.torch.beam(this._beamAt));
+    });
     // B2: a failed climb is never silent. The controller says where the hands hit.
     on('shade:scuff', (event) => this.play('scuff', event));
 
@@ -275,6 +310,18 @@ export class AudioSystem {
 
   _listenerPosition() {
     return this.listener && this.listener.position ? this.listener.position : { x: 0, y: 0, z: 0 };
+  }
+
+  /** Where the listener hears from (I5): the Shade lifted to the head, or whoever `renderOffline` was told; null if nobody. */
+  _ear() {
+    if (this._rendering) return this._rendering.ear;
+    const at = this.listener && this.listener.position;
+    if (!at) return null;
+    const ear = this._earAt;
+    ear.x = at.x;
+    ear.y = at.y + A.occlusion.earRise;
+    ear.z = at.z;
+    return ear;
   }
 
   // -------------------------------------------------------------------------
@@ -356,7 +403,20 @@ export class AudioSystem {
     panner.positionX.value = position.x || 0;
     panner.positionY.value = position.y || 0;
     panner.positionZ.value = position.z || 0;
-    panner.connect(this.buses[bus]);
+    const heard = occlusionFor(this.map && this.map.collision, this._ear(), position);
+    if (heard.blocked) {
+      // Through a wall (I5): panner, lowpass, level, bus. Left on the panner so
+      // `_track` can tear it down with the voice and a check can see it.
+      const filter = this.context.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = heard.cutoff;
+      const level = this.context.createGain();
+      level.gain.value = heard.gain;
+      panner.connect(filter).connect(level).connect(this.buses[bus]);
+      panner.occlusion = { filter, level };
+    } else {
+      panner.connect(this.buses[bus]);
+    }
     return panner;
   }
 
@@ -372,7 +432,13 @@ export class AudioSystem {
       this.voices.delete(source);
       try {
         source.disconnect();
-        for (const node of chain) node.disconnect();
+        for (const node of chain) {
+          node.disconnect();
+          if (node.occlusion) {
+            node.occlusion.filter.disconnect();
+            node.occlusion.level.disconnect();
+          }
+        }
       } catch (error) {
         /* already torn down */
       }
