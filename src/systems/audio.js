@@ -23,6 +23,7 @@ import { openDeviceJournal } from './audiodevice.js';
 import { SOUND_BUILDERS } from './audiosounds.js';
 import { Ambience } from './ambience.js';
 import { occlusionFor } from './occlusion.js';
+import { Ear } from './ear.js';
 
 const A = CONFIG.audio;
 /** Seed of the offline render's noise texture, so a rendered sound is the same samples every time. */
@@ -48,8 +49,8 @@ export class AudioSystem {
     this.warden = warden || null;
     this.torch = torch || null;
     this.role = role || null;
-    /** The ear, rewritten in place for each voice that asks (I5). */
-    this._earAt = { x: 0, y: 0, z: 0 };
+    /** The human's ear (I5, I7): where a wall is asked from, and where the live listener stands. */
+    this._hears = new Ear();
     /** The torch's beam, whose origin is where its click sounds. */
     this._beamAt = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
     /** Set while `renderOffline` runs: who is listening to the render, if anybody (I5). */
@@ -309,19 +310,17 @@ export class AudioSystem {
   }
 
   _listenerPosition() {
-    return this.listener && this.listener.position ? this.listener.position : { x: 0, y: 0, z: 0 };
+    return this._ear() || { x: 0, y: 0, z: 0 };
   }
 
-  /** Where the listener hears from (I5): the Shade lifted to the head, or whoever `renderOffline` was told; null if nobody. */
+  /** The body the human drives (I7): the Warden when the role says so, the Shade otherwise. */
+  _human() {
+    return this.warden && this.role && this.role() === 'warden' ? this.warden : this.listener;
+  }
+
+  /** Where the listener hears from (I5, I7): the human's body lifted to the head, or whoever `renderOffline` was told; null if nobody. */
   _ear() {
-    if (this._rendering) return this._rendering.ear;
-    const at = this.listener && this.listener.position;
-    if (!at) return null;
-    const ear = this._earAt;
-    ear.x = at.x;
-    ear.y = at.y + A.occlusion.earRise;
-    ear.z = at.z;
-    return ear;
+    return this._rendering ? this._rendering.ear : this._hears.on(this._human());
   }
 
   // -------------------------------------------------------------------------
@@ -332,6 +331,7 @@ export class AudioSystem {
    * @param {number} dt wall delta
    * @param {object} state
    * @param {number} [state.detectionAccumulator] drives the tension pad
+   * @param {object} [state.camera] the camera the frame is drawn with: the listener faces where it does (I7)
    */
   step(dt, state = {}) {
     if (!this.context) return;
@@ -343,6 +343,7 @@ export class AudioSystem {
     // why a gap between two of them proves nothing, is systems/audiodevice.js.
     if (this.device) this.device.sample();
     if (this.ambience) this.ambience.step();
+    this._hears.place(this.context.listener, this._human(), state.camera);
 
     // Section 14: a low sine pad that fades in as the accumulator rises above
     // 50. It is the one sound that is not spatialised, because it is telling

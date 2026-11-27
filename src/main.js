@@ -431,7 +431,7 @@ function renderFrame(wallDelta) {
 
   // Audio and the HUD run on the wall clock, not the fixed step: they present
   // the simulation rather than being part of it.
-  audio.step(wallDelta, { detectionAccumulator: wardenAI.accumulator });
+  audio.step(wallDelta, { detectionAccumulator: wardenAI.accumulator, camera });
 
   // The HUD is not drawn behind a menu, an intermission or the briefing.
   hud.setVisible(!menu.open && !scoreboard.open && !briefing.open);

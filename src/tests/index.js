@@ -143,6 +143,7 @@ import { register as registerImpactFeel } from './impactfeel.js';
 import { register as registerCheapPicture } from './cheappicture.js';
 import { register as registerSprintFov } from './sprintfov.js';
 import { register as registerOcclusion } from './occlusion.js';
+import { register as registerEar } from './ear.js';
 
 /** @param {import('../ui/debug.js').DebugTools} debugTools */
 export function registerAutoTests(debugTools) {
@@ -396,4 +397,6 @@ export function registerAutoTests(debugTools) {
   registerSprintFov(debugTools);
   // I5: a sound across a wall is muffled, the Warden's reload and torch click sound where he stands, the alarm at its camera; it renders offline, steps one frame for the torch key, and ends in a fresh match.
   registerOcclusion(debugTools);
+  // I7: the live listener stands at the human's ear and turns with the camera, on the Shade and on the Warden; it walks each body with the movement key, turns the camera with a mouse delta, and ends in a fresh match.
+  registerEar(debugTools);
 }

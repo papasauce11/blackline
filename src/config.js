@@ -1861,11 +1861,16 @@ export const CONFIG = {
     /**
      * A one-shot whose straight line to the listener's ear a wall breaks is heard
      * through it (I5): a lowpass, and a drop in level. First guesses for Josh to
-     * hear (D84). `earRise` lifts the Shade's position (the body's centre) to
-     * the ear; `sourceLift` lifts a source off the floor it is reported on, so
-     * the ray is not asked to graze a floor plate.
+     * hear (D84). `sourceLift` lifts a source off the floor it is reported on,
+     * so the ray is not asked to graze a floor plate.
      */
-    occlusion: { cutoff: 700, gain: 0.5, earRise: 0.6, sourceLift: 0.5 },
+    occlusion: { cutoff: 700, gain: 0.5, sourceLift: 0.5 },
+    /**
+     * How far above a body's position (its centre) the ear is, metres (I5, I7).
+     * One number for the two things that mean "the ear": the point an occluding
+     * wall is asked about, and the point the live Web Audio listener stands at.
+     */
+    earRise: 0.6,
     /** The Warden's rifle reloading (I5): the click the player's own reload has always been, now placeable. */
     reload: { freq: 320, duration: 0.06, gain: 0.12 },
     /** A human Warden's torch key (I5): the armour click's square wave, brighter and shorter. */
