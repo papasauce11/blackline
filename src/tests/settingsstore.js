@@ -65,6 +65,12 @@ function changedValues() {
     hitStop: !defaults.hitStop,
     screenShake: !defaults.screenShake,
     masterVolume: 0.25,
+    // I4's four, each off its default and each from a different value, so a
+    // round trip that swapped two of the buses would come back wrong.
+    effectsVolume: 0.4,
+    ambienceVolume: 0.15,
+    interfaceVolume: 0.65,
+    muteUnfocused: !defaults.muteUnfocused,
     matchLength: lengths.find((n) => n !== defaults.matchLength),
     difficulty: difficulties.find((name) => name !== defaults.difficulty),
     invertY: !defaults.invertY,
@@ -366,6 +372,8 @@ export function register(debugTools) {
           onSettingChanged: () => { saves += 1; },
           onResetSettings: () => { resets += 1; },
           onVolume: () => {},
+          // The mixer rows end in the live graph the same way (I4).
+          onMixer: () => {},
         };
         menu.show('settings');
         const count = menu.rows.length;

@@ -146,6 +146,7 @@ import { register as registerCheapPicture } from './cheappicture.js';
 import { register as registerSprintFov } from './sprintfov.js';
 import { register as registerOcclusion } from './occlusion.js';
 import { register as registerEar } from './ear.js';
+import { register as registerMixer } from './mixer.js';
 
 /** @param {import('../ui/debug.js').DebugTools} debugTools */
 export function registerAutoTests(debugTools) {
@@ -405,4 +406,6 @@ export function registerAutoTests(debugTools) {
   registerCrouchCam(debugTools);
   // I3: a room holds its sound by its volume and outdoors only slaps it back, measured off offline renders and then through the live graph as the Shade walks out; it drives frames of its own and ends in a fresh match.
   registerRoomVerb(debugTools);
+  // I4: each bus slider reads through the live graph, a blur mutes the master and a focus gives it back, and the offline render ignores the lot; it drives the settings page and the window's focus events and restores both, so it ends in the state it began.
+  registerMixer(debugTools);
 }

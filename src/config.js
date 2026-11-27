@@ -1856,6 +1856,19 @@ export const CONFIG = {
   audio: {
     masterGain: 0.7,
     busGain: { sfx: 0.85, ambience: 0.35, ui: 0.6 },
+    /**
+     * The player's mixer (I4): which setting multiplies each bus's design gain
+     * above. 1 on all three is exactly the mix every audio check measures, and
+     * the offline render never reads these (audio.js says why).
+     */
+    busSetting: { sfx: 'effectsVolume', ambience: 'ambienceVolume', ui: 'interfaceVolume' },
+    /**
+     * How fast the master follows a window losing or regaining focus, as a
+     * `setTargetAtTime` time constant: 0.03s is inaudible inside a tenth of a
+     * second and a few hundredths to full - quick enough to be a mute, slow
+     * enough not to click.
+     */
+    blurTimeConstant: 0.03,
     /** Spatialisation defaults for PannerNode. */
     panner: { refDistance: 2.5, maxDistance: 55, rolloffFactor: 1.15 },
     /**
@@ -2360,6 +2373,9 @@ export const CONFIG = {
       fovShade: ['fovMin', 'fovMax'],
       fovWarden: ['fovMin', 'fovMax'],
       masterVolume: ['volumeMin', 'volumeMax'],
+      effectsVolume: ['volumeMin', 'volumeMax'],
+      ambienceVolume: ['volumeMin', 'volumeMax'],
+      interfaceVolume: ['volumeMin', 'volumeMax'],
     },
 
     /**
@@ -2414,6 +2430,16 @@ export const CONFIG = {
       hitStop: true,
       screenShake: true,
       masterVolume: 0.7,
+      /**
+       * The mixer under the master (I4): a multiplier on each bus's design
+       * gain, so 1 is the mix the game was tuned at. There is no voice row
+       * because the game has no voice lines for it to move.
+       */
+      effectsVolume: 1,
+      ambienceVolume: 1,
+      interfaceVolume: 1,
+      /** Mute the master while the window or tab is not the one being played (I4). */
+      muteUnfocused: true,
       matchLength: 5,
       difficulty: 'medium',
       /** The debug gate (Section 17.1, amended): off is the playtest build. */
@@ -2709,7 +2735,7 @@ export const BINDING_GROUPS = [
  */
 export const SETTINGS_GROUPS = [
   ['look', ['bl-sens', 'bl-sensy', 'bl-fov-shade', 'bl-fov-warden', 'bl-bob', 'bl-sprint-fov', 'bl-stop', 'bl-shake', 'bl-inv', 'bl-post', 'bl-quality']],
-  ['audio', ['bl-vol']],
+  ['audio', ['bl-vol', 'bl-vol-fx', 'bl-vol-amb', 'bl-vol-ui', 'bl-mute']],
   ['match', ['bl-len', 'bl-diff', 'bl-brief']],
   ['system', ['bl-dbg', 'bl-reset']],
 ];

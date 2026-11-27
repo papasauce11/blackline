@@ -18,13 +18,14 @@
  *    and the count is asserted back to zero.
  */
 
-import { CONFIG, mulberry32 } from '../config.js';
+import { CONFIG, SETTINGS, mulberry32 } from '../config.js';
 import { openDeviceJournal } from './audiodevice.js';
 import { SOUND_BUILDERS } from './audiosounds.js';
 import { Ambience } from './ambience.js';
 import { occlusionFor } from './occlusion.js';
 import { Ear } from './ear.js';
 import { RoomVerb } from './roomverb.js';
+import { Mixer } from './mixer.js';
 
 const A = CONFIG.audio;
 /** Seed of the offline render's noise texture, so a rendered sound is the same samples every time. */
@@ -103,6 +104,7 @@ export class AudioSystem {
     this._tension = null;
     this._unsubscribe = [];
     this._subscribe();
+    this.mixer = new Mixer(this);
   }
 
   // -------------------------------------------------------------------------
@@ -136,7 +138,8 @@ export class AudioSystem {
     this.buses = {};
     for (const name of ['sfx', 'ambience', 'ui']) {
       const gain = context.createGain();
-      gain.gain.value = A.busGain[name];
+      // The design gain times the player's mixer (I4).
+      gain.gain.value = A.busGain[name] * SETTINGS[A.busSetting[name]];
       gain.connect(this.master);
       this.buses[name] = gain;
     }
@@ -173,7 +176,12 @@ export class AudioSystem {
   }
 
   setMasterVolume(value) {
-    if (this.master) this.master.gain.value = value;
+    this.mixer.setMaster(value);
+  }
+
+  /** One bus's slider (I4): `value` multiplies the bus's design gain, so 1 is the mix the game was tuned at. */
+  setBusVolume(name, value) {
+    if (this.buses && this.buses[name]) this.buses[name].gain.value = A.busGain[name] * value;
   }
 
   /**
@@ -209,6 +217,10 @@ export class AudioSystem {
     const rate = 44100;
     const offline = new Ctor(1, Math.ceil(rate * seconds), rate);
 
+    // The second master and buses below are at the design gains and never read
+    // the player's mixer (I4): every audio check measures a recipe through here,
+    // and a slider must not be able to move a check's reading.
+    //
     // Swap the whole graph onto the offline context for the duration. The
     // builders are untouched — the point is to render exactly what plays, not
     // a re-implementation of it.
@@ -288,6 +300,7 @@ export class AudioSystem {
   }
 
   dispose() {
+    this.mixer.dispose();
     for (const off of this._unsubscribe) off();
     this._unsubscribe.length = 0;
     this.reset();

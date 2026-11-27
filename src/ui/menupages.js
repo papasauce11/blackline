@@ -72,6 +72,10 @@ export const MENU_PAGES = {
       'bl-post': ['post-processing', value('bl-post', postLabel())],
       'bl-quality': ['quality', value('bl-quality', qualityLabel())],
       'bl-vol': ['master volume', slider('bl-vol', 0, 1, 0.05, SETTINGS.masterVolume)],
+      'bl-vol-fx': ['effects volume', slider('bl-vol-fx', 0, 1, 0.05, SETTINGS.effectsVolume)],
+      'bl-vol-amb': ['ambience volume', slider('bl-vol-amb', 0, 1, 0.05, SETTINGS.ambienceVolume)],
+      'bl-vol-ui': ['interface volume', slider('bl-vol-ui', 0, 1, 0.05, SETTINGS.interfaceVolume)],
+      'bl-mute': ['mute when unfocused', value('bl-mute', SETTINGS.muteUnfocused ? 'on' : 'off')],
       'bl-len': ['match length', value('bl-len', `best of ${SETTINGS.matchLength}`)],
       'bl-diff': ['difficulty', value('bl-diff', SETTINGS.difficulty)],
       'bl-brief': ['round briefing', value('bl-brief', SETTINGS.briefing ? 'on' : 'off')],
@@ -154,6 +158,25 @@ export const MENU_PAGES = {
       if (this.handlers.onVolume) this.handlers.onVolume(SETTINGS.masterVolume);
       this._changed();
     };
+    // I4: the mixer under the master, one multiplier per bus. The audio system
+    // reads the focus switch itself when the window changes, so it needs no handler.
+    const mixed = (el, key) => {
+      SETTINGS[key] = parseFloat(el.value);
+      if (this.handlers.onMixer) this.handlers.onMixer();
+      this._changed();
+    };
+    const fx = this.root.querySelector('#bl-vol-fx');
+    fx.oninput = () => mixed(fx, 'effectsVolume');
+    const amb = this.root.querySelector('#bl-vol-amb');
+    amb.oninput = () => mixed(amb, 'ambienceVolume');
+    const ui = this.root.querySelector('#bl-vol-ui');
+    ui.oninput = () => mixed(ui, 'interfaceVolume');
+    const mute = this.root.querySelector('#bl-mute');
+    mute.onclick = () => {
+      SETTINGS.muteUnfocused = !SETTINGS.muteUnfocused;
+      mute.textContent = SETTINGS.muteUnfocused ? 'on' : 'off';
+      this._changed();
+    };
     const len = this.root.querySelector('#bl-len');
     len.onclick = () => {
       const index = lengths.indexOf(String(SETTINGS.matchLength));
@@ -229,6 +252,7 @@ export const MENU_PAGES = {
       // session that opened it with `?debug=1`.
       SETTINGS.debug = wasDebug;
       if (this.handlers.onVolume) this.handlers.onVolume(SETTINGS.masterVolume);
+      if (this.handlers.onMixer) this.handlers.onMixer();
       this.render();
     };
 
@@ -267,6 +291,10 @@ export const MENU_PAGES = {
         if (this.handlers.onVolume) this.handlers.onVolume(SETTINGS.masterVolume);
         this._changed();
       }),
+      'bl-vol-fx': this._slider(fx, () => mixed(fx, 'effectsVolume')),
+      'bl-vol-amb': this._slider(amb, () => mixed(amb, 'ambienceVolume')),
+      'bl-vol-ui': this._slider(ui, () => mixed(ui, 'interfaceVolume')),
+      'bl-mute': mute,
       'bl-len': len,
       'bl-diff': diff,
       'bl-brief': brief,

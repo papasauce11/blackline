@@ -13,7 +13,7 @@
  * as arguments.
  */
 
-import { rng, SETTINGS } from './config.js';
+import { CONFIG, rng, SETTINGS } from './config.js';
 import { bindingConflicts } from './input.js';
 import { COMPETITIVE, FREEROAM, TUTORIAL } from './matchstate.js';
 import { ROUND } from './systems/roundstate.js';
@@ -125,6 +125,10 @@ export function createPanels({
     onMap: (id) => goToMap(id),
     onFirstGesture: () => audio().unlock(),
     onVolume: (value) => audio().setMasterVolume(value),
+    // I4: the three buses under the master, each from its own setting.
+    onMixer: () => {
+      for (const [name, key] of Object.entries(CONFIG.audio.busSetting)) audio().setBusVolume(name, SETTINGS[key]);
+    },
     onPlay: () => {
       // A fresh match is Play's own business (C4): the score and the round
       // records go here, not on whichever route brought the menu up.
