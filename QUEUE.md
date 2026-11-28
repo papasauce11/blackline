@@ -1881,7 +1881,7 @@ provisional; the rule for "thin" is mechanical, never a tag.
   resume that ran no step: the Esc that resumed was still pending"*) and the
   hit-stop half, then restore from the copy. Nothing else is outstanding.
 - [x] **J2c (M)** The stall class, diagnosed - done 2026-11-28 (the 17:00 run),
-  under Done. **There was no leak and no stall class: a rendered frame costs
+  `37434aa`, under Done. **There was no leak and no stall class: a rendered frame costs
   0.8-1.4s of software rasterization on this machine.** The instrument
   (`src/tests/zdiag.js` in the `blackline-wt-j2c-diag` worktree, kept for the
   next run) ran eight phases at the default pin and at `--cores 8`, and read the
