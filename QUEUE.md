@@ -1694,9 +1694,17 @@ K4, K5, K7.
   instead of by a killed verify. The floor belongs in `CONFIG.debug` beside
   `pipelineWaitBudgetMs`. Likely home is `src/tests/runnerguard.js`, which is
   **590 of 600** and wants **H133**'s split first, so take H133 as its
-  prerequisite or put the check in `donedef.js`. *done-when:* the check reds on a
-  tree where a check is deliberately slowed past the floor and greens on the
-  branch as it stands, and its detail names the slowest check on both maps.
+  prerequisite or put the check in `donedef.js`. **Amended by P18:** it also
+  writes each check's **rendered-frame count** to `--details` and prints a
+  `frames:` line with the total and the ten heaviest, and it reads a check's
+  time with whatever drain the runner can attribute to it - a rendered frame
+  costs 0.8-1.4s here, so a frame count is what makes a slow check readable
+  rather than mysterious. **The first verify that carries that census returns to
+  the PM**, and a suite-wide cheap picture is opened or refused on that number
+  and not before. *done-when:* the check reds on a tree where a check is
+  deliberately slowed past the floor and greens on the branch as it stands, its
+  detail names the slowest check on both maps, and the `frames:` line names the
+  ten heaviest by rendered frames.
 - [x] **K1 (M)** Search like a person — done 2026-11-03, under Done. `src/systems/aisearch.js` (the SEARCH mixin, hiding spots, tops and vantages), `the-warden-searches-behind-cover-and-looks-up-at-tops-it-cannot-reach`.
 - [x] **K6 (M)** Difficulty at range — done 2026-11-03, under Done. `aimSettle` on the three `ai.difficulty` presets, `_enter`/`_fireBurst` in `src/systems/ai.js`, the margin clause and `SEPARATION_FRACTION` in `each-difficulty-is-quicker-to-see-you-and-quicker-to-kill-you`, a fourth number in `difficulty-preset-reaches-the-ai`. H99 folded in and green.
 - [x] **K2 (M)** Hearing with memory — done 2026-11-03, under Done. `src/systems/aihearing.js` (attention per room, the room target), `seq` on noise events, `CONFIG.ai.hearing`, `the-warden-remembers-what-it-heard-room-by-room`.
@@ -1864,66 +1872,59 @@ provisional; the rule for "thin" is mechanical, never a tag.
   which probes alone in 46,908ms. So the shake half is a **fourth** check that is
   green alone and holds the page in company, and P17's condition for calling J2b
   done - both halves and the pause check green on both maps, plus the break -
-  cannot be met until J2c fixes the base. *Resume:* after J2c, run the 18-id
+  cannot be met until J2d makes the picture cheap. *Resume:* **in J2d's proof
+  sitting** (P18), run the 18-id
   subset in `TRAPS.md`'s instrument block minus the late census entries on both
   maps, and run the break through the suite: revert `main.js`'s branch to
   `} else if (input.pressed('pause')) togglePause();` from a copy, which reds
   both the new pause clause (*"the match paused itself again on frame 1 after a
   resume that ran no step: the Esc that resumed was still pending"*) and the
   hit-stop half, then restore from the copy. Nothing else is outstanding.
-- [~] **J2c (M)** `one-module-owns-the-audio-device-and-an-offline-render-gives-it-back`
-  **2026-11-28, Josh's session - the differential ran, and it moved the
-  question** (D115): HEAD 3 of 3 died with the page answering none of the
-  watcher's reads, twice in the shake half at 39 of 41 and once inside the
-  runner's own pipeline drain after the draw-timing check at 37 of 41; the
-  control `2cc1d86` completed 3 of 3 on both maps. The J2-less tree completed 3
-  of 3 as well. The audio-device check settled in under 1.5s every time, so it
-  was the last beat read and not the holder. **The shake half alone is
-  613,151ms**, green, about 1.5s a frame after the first blast in the suite
-  against about 15ms in a probe of the same frames. *Resume:* **The next run,
-  J2c continued:** in the diagnostic copy of the shake half (PROGRESS.md has
-  the method), print `renderer.info.programs.length` and `renderer.info.memory`
-  at each phase mark and run it alone once more, then once at `--cores 8` - a
-  program or memory count that grows per phase, and the core pin, are the two
-  differences between the suite and the probe still unread. Fix what that
-  names, in the suite's path and not the game's unless it is the game's, and
-  give the fix a check: the shake half under H143's 120s on both maps. Then
-  P17's 41-id instrument three times on the fixed tree; if the pipeline-drain
-  death recurs there, read which GL call in `drainPipeline` blocks. Then P8's
-  full two-run verify. The text below is the 02:00 brief and its leads are
-  spent: both are awaits, and every death on HEAD was a held page.
-  stalls the page, and it is now cheap to catch. On 2026-11-28 J2b's proof subset
-  — 41 checks, not a 280-check verify — was killed by the watchdog at **22 of 41**
-  on the plant with that check in flight, phase `running`, about four minutes in,
-  on a quiet machine (4,408MB free, no foreign node process, the canary green at
-  3.6 minutes an hour earlier). This is **P10's third stall site** — "a mid-run
-  audio check" — reproduced for the first time in something short enough to
-  iterate on, and it is a census entry, so every census run and every verify
-  carries it. **It does not stall on its own:** run alone on the plant the same
-  night, it passed in **18,994ms** - 250 modules scanned, the live context
-  running at 48000Hz and the same object after the offline render. So the
-  trigger is upstream, and the suspect is named. The canary ran that id green
-  twice that night inside the 24-check census set, and the subset that died was
-  the census set plus the presentation and engine blocks, so the one audio check
-  present in the killer and absent from both greens is
-  **`menu-is-the-audio-gate-and-the-only-entry`**, which sat seven checks ahead
-  of it in the run that died. *The job:* reproduce it on the shortest subset that still
-  kills — start from that one id alone, then that id after
-  `menu-is-the-audio-gate-and-the-only-entry`, then after the presentation
-  block — find what leaves the audio device in a state an offline render cannot
-  come back from, fix it, and give the fix its own check. **Two leads, from
-  reading `src/tests/audiocontext.js`:** its clause 3 awaits
-  `audio.renderOffline('plantBeep', 0.3)`, and an `OfflineAudioContext` whose
-  `startRendering` never settles is a hang with no beat and no error — the
-  module's own header says a run builds **seventeen** offline contexts, and
-  Chrome caps how many a page may hold, so the first thing to read is whether
-  `renderOffline` closes the context it made; and the same check awaits
-  `moduleTexts(origin, modules)`, a source census that fetches every module over
-  the in-process server (H83 measured 16.5s for it on a one-check subset), so an
-  unresolved fetch is the other way it can sit forever. Both are awaits with no
-  timeout, which is why the symptom is a frozen heartbeat rather than a red. *done-when:* the subset
-  that killed on 11-28 runs green on both maps twice, and the shortest killing
-  subset found is written into `TRAPS.md` beside P10's three sites.
+- [x] **J2c (M)** The stall class, diagnosed - done 2026-11-28 (the 17:00 run),
+  under Done. **There was no leak and no stall class: a rendered frame costs
+  0.8-1.4s of software rasterization on this machine.** The instrument
+  (`src/tests/zdiag.js` in the `blackline-wt-j2c-diag` worktree, kept for the
+  next run) ran eight phases at the default pin and at `--cores 8`, and read the
+  same frame geometry in the suite and in `npm run probe`. Nothing accumulates -
+  `prog 45 geo 661 tex 26 calls 450 tris 12778 lights 17 obj 352/348` at both
+  ends of every phase in both legs, so P17's and D115's "a program or memory
+  count that grows" lead is dead; the `[none]` phase, which detonates nothing,
+  costs 88,468ms, as much as any blast phase; the cost lands in one block per
+  task boundary (period ten, the yield period: `#3 #13 #24 #34 #44 #54 #64 #74`
+  at ~7,100ms each unpinned); the GPU process spends ~123 CPU-seconds per 20s of
+  wall, 6.15 of 8 logical cores, ~4.4 core-seconds a rendered frame; and **the
+  probe is not faster** - 935ms a frame yielding against the suite's 1,368ms
+  under the pin, every geometry number identical. The record's "15ms a frame"
+  was command recording against a queue nothing flushed. The shake half is 486
+  frames x ~1.3s = the measured 613,151ms, to the arithmetic. The pin is worth
+  1.61x on a run (820,378 against 510,144ms) and nothing more. PROGRESS.md has
+  the readings; **P18** settles the split and the policy. No check was weakened,
+  no threshold moved, nothing landed.
+- [ ] **J2d (M)** A cheap picture for a check that reads no pixel (P18). A
+  rendered frame costs over a second here, so J2's shake half costs 613s for
+  486 frames and any check that renders more than ~180 frames outruns
+  `--stall`'s 240s and reads from outside as a held page. *What it is:* a
+  harness scope (`src/harness.js`, beside `renderFrame`) that makes the picture
+  cheap for the length of a check, through seams the game already has - the
+  quality level and the renderer's size - **opt-in per check**, with no new
+  branch in `main.js`'s frame path and restored in a `finally`. *Who takes it:*
+  J2's impact checks first (`src/tests/impactfeel.js`). **No check that reads a
+  pixel or times a draw may take it** - `visual.js`, `timedrenders.js`,
+  `performance.js`, `quality*.js`, `camerafeed.js`, `xraydraw.js`. **Refused by
+  P18**, so do not reach for them: the same span in a quarter of the frames, and
+  fewer frames per phase - the 4ms frame is a sub-step frame and J2b's pause bug
+  lived in exactly that, so 16ms changes what the clauses test. *Before
+  briefing a builder, two readings* (`scripts/zdiag-cut.js` in the diag
+  worktree is the first of them, written 11-28): the frame cost with the picture
+  cut on HEAD - **under 5.6x returns to the PM** (1.37s to 0.25s a frame is what
+  486 frames under 120s needs) - and the same 20-frame yielding timing on
+  `2cc1d86`, which clears J2's runtime by measurement rather than by reading
+  (P6). *done-when:* the shake half and the hit-stop half are green **under 120s
+  on both maps at the default pin**; every clause and every 4ms frame is
+  verbatim; the frame geometry (`dpr 1 pixelRatio 1 canvas 1280x720 buffer
+  1280,720 level medium post true shadowMapSize 1024 outlines 13/0 targets
+  sceneTarget 1280x720s4`) reads identically before and after the scope; and the
+  break still reddens the clause it is for.
 - [~] **J3 (M)** **LANDED BUT UNPROVED** - `6284d19`, pushed 2026-11-23 (the 02:00
   run), cherry-picked from `worktree-agent-aa7413db90aa9e556`. The code is
   complete and the builder's probe reads green on both maps, but **the suite has

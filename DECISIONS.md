@@ -4672,3 +4672,83 @@ run. It asks him for nothing.
 name no cause; the instrument is clean and the verify still dies; or two runs
 pass without a completed verify. Partitioning is reconsidered only then, with the
 differential's numbers.
+
+### P18 — There was no leak and no stall class: a rendered frame costs about 1.3 seconds here. J2c closes as the diagnosis, J2d makes the picture cheap for checks that read no pixel, and every budget stays (2026-11-28)
+J2c's instrument ran at the default pin and at `--cores 8`, and read the same
+frame geometry in the suite and in the probe. **Nothing accumulates**: `prog 45
+geo 661 tex 26 calls 450 tris 12778`, identical at both ends of every phase in
+both legs, and the `[none]` phase costs 88,468ms, as much as any blast. **The
+probe is not faster**: 935ms a frame yielding, against the suite's 1,368ms under
+the pin. The GPU process spends about 4.4 core-seconds on every rendered frame
+of 1280x720 at 4 samples, 17 lights, the post chain and 13 outlines. The
+record's "15ms a frame" was command recording. The shake half is 486 frames and
+613,151ms, which is the whole of it.
+
+**P10's three stall sites, P16's attribution to J2's runtime and P17's stall
+class are superseded.** A check that renders more than about 180 frames outruns
+`--stall` and reads from outside as a held page. D115's reading is ratified over
+P17's: it is J2's checks. J2's runtime is cleared when the same 20-frame timing
+on `2cc1d86` reads the same cost per frame, taken as J2d's first reading and not
+by reading code (P6).
+
+**J2c is done as the diagnosis** (P10's precedent with H131).
+
+**J2d (M) is the next and only job.** *What it is:* a harness scope that makes
+the picture cheap for the length of a check that reads no pixel, through seams
+the game already has (the quality level, the renderer's size), opt-in per check,
+with no new branch in `main.js`'s frame path and restored in a `finally`. *Who
+takes it:* J2's impact checks first; no check that reads a pixel or times a draw
+may take it (`visual.js`, `timedrenders.js`, `performance.js`, `quality*.js`,
+`camerafeed.js`, `xraydraw.js`). *Before building:* one reading of the frame cost
+with the picture cut - under 5.6x returns to the PM. *done-when:* the shake half
+and the hit-stop half are green under 120s on both maps at the default pin;
+every clause and every 4ms frame is verbatim; the frame geometry reads
+identically before and after the scope; and the break still reddens the clause
+it is for.
+
+**Refused:** the same span in a quarter of the frames, and fewer frames per
+phase - the 4ms frame is a sub-step frame and J2b's pause bug lived in exactly
+that, so moving to 16ms changes what the clauses test. Raising H143's 120s or
+`--stall`'s 240s - a 613-second check would need both, and would add ten minutes
+a map-run to a 70-minute verify. A suite-wide cheap picture now - it would
+change what 280 checks draw on a base unverified since 11-22, and any red would
+be unattributable.
+
+**The budgets stay**: H143 120s, `--stall` 240s, `--stall-wait` 600s, P8's full
+two-run verify.
+
+**H143 is amended.** It also writes each check's rendered-frame count to
+`--details` and prints a `frames:` line with the total and the ten heaviest, and
+it reads a check's time with whatever drain the runner can attribute to it. The
+first verify that carries that census returns to the PM, and a suite-wide block
+is opened or refused on that number and not before. **Until then**, a check that
+renders more than 60 full-picture frames (about 82s at the pin) takes the cheap
+picture or says in its header why it cannot.
+
+**P9's pin stays, and it is the PM's, not Josh's.** Measured at 1.61x on a run
+(820,378 against 510,144ms). Every threshold on record was read under it, and
+unpinned the GPU process holds 6.15 of 8 cores for the whole run on a machine
+another project shares. It is reopened by H132's A/B after the batch verifies,
+and sooner only if the verify still passes 60 minutes once the census has been
+acted on.
+
+**Order:** J2d's two readings and its build; one proof sitting carrying J2d's
+proof, J2b's 18-id subset on both maps and J2b's `main.js` break, where J2b
+closes; P17's 41-id instrument three consecutive runs; P8's full two-run verify
+with `--details`, in its own run if D79's hour is spent, standing for the batch,
+J2b and J2d; then I7 on I5, H121, J16, J14, I3, I4, one at a time under P2 with
+one closing verify; then H143, in the first tail and no later than the run after
+the last landing. No worktree is pruned before the verify.
+
+**Unread, and recorded as such:** the probe's held frames costing more than its
+yielded ones (42,905ms against 18,708ms, the reverse of the suite), and the one
+pipeline-drain death (37 of 41, 0 of 60 reads, 601s) - D115's instruction for it
+stands.
+
+**Nothing for Josh.** The pin, the floors and the split are gate policy and
+queue order; the cheap picture exists only inside a check's scope and never
+reaches a player.
+
+**Return to the PM if** the cut picture is under 5.6x; `2cc1d86` reads a
+different cost per frame; the instrument dies on the fixed tree; or two runs pass
+without a completed verify.

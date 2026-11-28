@@ -25224,3 +25224,92 @@ game's, and give the fix a check: the shake half under H143's 120s on both
 maps. Then P17's 41-id instrument three times on the fixed tree; if the
 pipeline-drain death recurs there, read which GL call in `drainPipeline`
 blocks. Then P8's full two-run verify.
+
+## J2c: a rendered frame costs a second here, the probe was never faster, and the stall class is a budget and not a bug (2026-11-28, the 17:00 run)
+
+**The machine.** 4,099MB free and zero node processes at 17:15, so no foreign
+load to argue about (P11). The hour started at 17:15. The instrument ran in a
+scratch worktree cut from HEAD `e4376e5`, `blackline-wt-j2c-diag`, with
+`node_modules` junctioned from the repo; the diagnostic is
+`src/tests/zdiag.js` there and is registered from that tree's `tests/index.js`.
+Nothing in the branch was touched.
+
+**The instrument, as P17's resume line asked for it.** A diagnostic copy of
+J2's shake half, async, beating and yielding every ten frames, printing
+`renderer.info.programs.length`, `renderer.info.memory`, the scene's light and
+object census, and - added after the first leg - **every frame over one second
+by its frame number**, which is the reading that mattered. Eight phases, the
+six the real check drives plus a `[none]` phase that renders eighty frames with
+**no detonation at all** and a repeat of `near` at the end. `scripts/details.mjs`
+slices a detail to 400 characters, so the per-phase lines go out as console
+errors and survive a kill.
+
+**Leg one, the default pin, plant.** The check **passed in 743,756ms**; the run
+820,378ms, 23,320ms of it the pipeline tail. `[none]` - no blast, nothing
+detonated - cost **88,468ms**, as much as any blast phase, and `[near]`
+93,760ms. Median frame **6ms**, max **14,216ms**. Warm-up 60 frames in
+53,264ms, slowest frame 29 at 15,372ms.
+
+**Leg two, `--cores 8`, no pin, same instrument** (allowed for a job's proof by
+P9, and the core count is written beside the result). Run **510,144ms**. Each
+phase about 58,000ms, and **eight frames over one second account for all of
+it**: `[near]` 58,104ms of which 57,829ms is `#3:7153 #13:7117 #24:7849
+#34:7178 #44:7150 #54:7129 #64:7149 #74:7105`. Median frame **3ms**. The blocks
+are **strictly periodic with period ten, which is exactly the yield period** -
+the frames record cheaply and the cost lands when the page gives up a task.
+The pin is worth **2x and nothing more**: blocks of ~14s pinned, ~7s unpinned;
+warm-up 53,264ms pinned, 33,092ms unpinned.
+
+**Nothing accumulates.** `prog 45 geo 661 tex 26 calls 450 tris 12778 lights 17
+obj 352/348`, identical at the start and the end of **every** phase in **both**
+legs. **P17's and D115's "a program or memory count that grows per phase" lead
+is dead**, and so is the blast: the phase with no blast costs what the blast
+phases cost.
+
+**The GPU process, sampled every 20s through the unpinned run.** ~123 CPU
+seconds per 20s of wall - **6.15 of 8 logical cores, continuously** - while the
+median frame records in 3ms. Working set steady at **280-290MB**; D115's
+284->632MB growth did not recur. That is ~3,140 core-seconds for roughly 710
+rendered frames: **about 4.4 CPU-core-seconds per rendered frame.** A process
+burning six cores while the page is idle is not a wedged one and not a spinning
+one - it is rasterizing, behind a queue.
+
+**The reading that settles it.** The same frame geometry read in the suite and
+in `npm run probe`, same tree, same map, same quality pin. **Every number is
+identical**: `dpr 1 pixelRatio 1 canvas 1280x720 buffer 1280,720 level medium
+pin medium post true shadowMapSize 1024 outlines 13/0 shadowMap true type 2 |
+shadows: DirectionalLight 1024x1024 | targets: sceneTarget 1280x720s4 | calls
+450 tris 12778 prog 45`. And the timings, twenty frames each way: **suite**
+held 16,094ms, yielding **27,365ms**; **probe** held 42,905ms, yielding
+**18,708ms**. So the probe is **not faster** - 935ms a frame yielding against
+the suite's 1,368ms under the pin, which is the pin's 1.5x and nothing else.
+
+**What it means.** There is no suite-versus-probe difference and there was
+never a leak. **A frame of this scene costs 0.8-1.4 seconds of real software
+rasterization on this i7-2600** - 1280x720 with 4x MSAA, 17 lights, the post
+chain and 13 outlines. The "about 15ms a frame in a probe" on record was
+measuring command recording against a queue nothing flushed; the probe's own
+**"one-time 53,563ms for the first 40 frames"** in the entry above is
+**1,339ms a frame** and was the honest number all along, read as a warm-up.
+J2's shake half renders **486** frames - six `peakAt` phases of 81 - and took
+613,151ms: 486 x ~1.3s, to the arithmetic. **P10's three stall sites and P17's
+stall class reduce to one fact: a check that renders more than about 180 frames
+exceeds `--stall`'s 240s and reads from outside as a held page.** The watcher's
+"the page answered none of its reads" is true and means only that a frame was
+in flight.
+
+**What was left.** The fix - cutting the shake half's rendered frame count
+without weakening a clause - is a job of its own and was not built: the split
+is the PM's call and the proof is two maps of a check that currently costs ten
+minutes each. The instrument stays in `blackline-wt-j2c-diag` for the next run
+to reuse. No check was weakened, no threshold moved, nothing landed.
+
+**P18's two pre-readings, taken the same evening** (both `scripts/zdiag-cut.js`
+in the diag worktree, 20 yielding frames a leg, unpinned probe). **The cut:** on
+HEAD, 2,653ms a frame at the full picture against **54ms** at 320x180 with post
+off - **49.4x**, against the 5.6x P18 required, and the frame geometry read back
+identically (`restoredIdentical: true`). **The control:** the same reading on
+`2cc1d86`, which has none of J2's code, is **2,733ms a frame** against HEAD's
+2,653ms - within 3%, and 68.5x cut. **So J2's runtime is cleared by measurement
+rather than by reading** (P6's lesson), the P17-against-D115 question is
+settled in D115's favour, and J2d is clear to build with a very large margin.

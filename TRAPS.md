@@ -1544,3 +1544,49 @@ settled check is wrong by thirty-odd checks. **H136 landed on 2026-11-25 (`54a28
 `pipelinewait.js` is not the thing to change: its direct call is deliberate and
 is the only way it can test a top-level tail.
 before attempting another gate.**
+
+## A rendered frame costs about 1.3 seconds here, and a 3ms frame is not a drawn one (J2c, P18, 2026-11-28)
+
+**`h.renderFrame` records GL commands; the GPU process draws them behind a
+queue.** So the number a check measures around a frame is the recording, not
+the drawing, and the drawing's cost arrives later - in one block, when the page
+next gives up a task. Measured on this i7-2600 with SwiftShader at
+1280x720, 4x MSAA, 17 lights, the post chain and 13 outlines: **median frame
+3-6ms, and one block of 7,100ms (unpinned) or 14,000ms (at the default 4-of-8
+pin) per task boundary**, which works out at **0.8-1.4 seconds and about 4.4
+CPU-core-seconds of real rasterization per frame**. The GPU process holds
+**6.15 of 8 logical cores continuously** while the page sits idle: that is a
+process rasterizing behind a queue, not a wedged or a spinning one.
+
+**Four things follow, and each cost a night before P18.**
+
+1. **Budget frames, not seconds.** About **180** rendered frames reach
+   `--stall`'s 240s; about **90** reach H143's 120s. J2's shake half renders
+   **486** (six `peakAt` phases of 81) and takes **613,151ms** - 486 x ~1.3s, to
+   the arithmetic. There is no leak in it. P18 holds a check that renders more
+   than **60** full-picture frames to J2d's cheap picture, or to a line in its
+   header saying why it cannot.
+2. **A probe is not faster than the suite, and never was.** Every frame
+   geometry reads identically in both (`dpr 1 pixelRatio 1 canvas 1280x720
+   buffer 1280,720 level medium post true shadowMapSize 1024 outlines 13/0
+   targets sceneTarget 1280x720s4, calls 450 tris 12778 prog 45`), and the
+   per-frame costs agree: 935ms a frame yielding in a probe against 1,368ms in
+   the suite under the pin, which is the pin's 1.61x. The "about 15ms a frame in
+   a probe" that stood for five days was command recording against a queue
+   nothing flushed - **and the same entry's "one-time 53,563ms for the first 40
+   frames" was 1,339ms a frame, the honest number, read as a warm-up.** If a
+   probe and the suite disagree by an order of magnitude, suspect the
+   measurement before the trees.
+3. **Reread every `warm-up:` and pipeline-tail number in this light.** They are
+   not anomalies; they are frames being drawn.
+4. **The watcher's "the page answered none of its reads" means a frame is in
+   flight.** It does not mean a hang, and the check the kill line names is the
+   last beat read and may be several before the expensive one.
+
+**The instrument** is `src/tests/zdiag.js` and `scripts/zdiag-cut.js` in the
+`blackline-wt-j2c-diag` worktree: eight phases with a beat and a yield every
+ten frames, every frame over a second by its frame number, the scene census at
+every mark, and a 20-frame yielding timing with the picture cut. **Measure with
+yielding frames**; held frames measure the recording. Cutting the picture to
+320x180 with post off is **49.4x** (2,653ms a frame to 54ms), geometry restored
+identically - which is what J2d is built on.

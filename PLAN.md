@@ -204,6 +204,17 @@ the second block allows, and the census work continues alongside.
 
 ---
 
+## The frame budget for a check (P18, 2026-11-28)
+
+A rendered frame costs **0.8-1.4 seconds** of software rasterization on this
+machine, and a 3-6ms reading around `h.renderFrame` is the GL commands being
+recorded, not drawn (TRAPS.md). So a check's cost is its **frame count**, and
+about 180 frames reach `--stall`'s 240s. **A check that renders more than 60
+full-picture frames takes J2d's cheap picture, or says in its header why it
+cannot** - a check that reads a pixel or times a draw cannot, and says so.
+Budget frames when designing a job; a check that renders twelve hundred is one
+the watchdog kills, and a check that renders five hundred is ten minutes a map.
+
 ## Who decides, and who builds (2026-11-03)
 
 Josh, 2026-11-03: *"I'm going to be the project sponsor, so I make the most
