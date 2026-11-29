@@ -3435,6 +3435,11 @@ that may not take it is a sentence in `harness.js` and a short one: `visual.js`,
 
 **Provisional, 2026-11-29, the lead's call. Override any time.**
 
+### D117 — A Sunday session proves and stages and lands nothing: I5 and I7 wait, proved, on `land-i5-i7` for the next run's closing verify (2026-11-29)
+**The lead's call, Provisional.** P8 makes a closing verify the full two-run verify, 2h07m at its last reading, and the weekly audit owns the one suite from 10:07 to about 11:15; Josh's two hours ended at 11:31. Landing I5 and I7 after the audit's commit would have put two unverified commits on the deployed branch and started a verify ending near 13:30 with nobody leading it. Holding them costs one run's delay and nothing else, because the 17:00 run starts by landing a proven branch. So I5 and I7 were proved **before 10:07**, from a worktree (the census set and every audio check, the two fixes their first run found, the breaks), and wait on `land-i5-i7` (`2fa47b8`, on `d38c6b6`).
+
+The rest of the held work is one line on top of it, `stage-held-nine` - **H121, J16, J14, I3, I4** in P7's order, then **J18, L1** and **H133**, built this session - each pick parse-checked and every conflict kept on both sides. **A staged line is not a verify**: its first run of five checks found four reds, every one in a check and none in the game - J16's crouch check never moved the rig it read, and had passed on any pivot since it was written; I3's band left out the loop's damping; I4 held two renders to 1e-9; L1's reading printed an overwritten value. Each is fixed by its own commit on the line. **For the 17:00 run:** fast-forward `land-i5-i7` onto the audit's commit, push, and run the closing verify; then prove the line's jobs one at a time on their subsets and breaks, and land each only on its own proof (P2).
+
 ## PM calls — the project manager's decisions (Fable, since 2026-11-03)
 
 Josh, 2026-11-03, made himself the sponsor and gave the next-highest

@@ -25594,3 +25594,59 @@ Scheduled audit, read-only, HEAD `d38c6b6`. The window is `git log --since="8 da
 **One recommendation.** Run `npm run bench`. The newest reading is 51 days and 357 commits old and predates every job this month that changed what a frame draws - J2's shake and hit-stop, J3's ragdoll, J6's dust and light, J7's reactions, J8's idle life, J9's FOV kick - and everything it hears. The suite's frame-budget check is bench-only and now fails on both maps under SwiftShader at 800-950 ms a frame against 8.33, which says nothing about the real GPU and will keep saying nothing until a headed bench measures it. Beside it, two record fixes that are the lead's, not Josh's: mark J2 and J3 done in QUEUE.md, and refresh HANDOFF.md's `config.js` line count.
 
 The working tree showed ` M version.json` throughout, the suite's own stamp (D52); the audit left it alone.
+
+## I5, I7 proved; nine jobs staged on one line; four first-run reds, every one in a check (2026-11-29, Josh's session)
+
+Josh: "Run for 2 more hours", 09:31 on a Sunday - so the weekly audit took the
+one suite from 10:07, and D117 is the session's shape: prove before 10:07,
+build and stage during the audit, land nothing.
+
+**I5 and I7, proved from a worktree before the audit.** `blackline-wt-land`
+cut at `d38c6b6`, the two picks clean. The census set plus every audio check
+plus both new checks (35 a map): **34/35 plant, 33/35 yard**. The reds: I7's
+`ear.js` renders frames and was in neither breath list, and I5's torch clause
+on the yard (the night map) - "KeyT made 0 voices at the torch (1 placed in
+all)". The click is played when the Warden's step emits the toggle, at the top
+of the step and before he moves; the clause read the beam after the step. It
+now reads the beam when the key goes down, and the yard read **KeyT clicked 1x
+at the torch**. With the census row, the rerun was **5/5 on both maps**. The
+band ceiling went from a derived 0.5 to **0.002** against the first green
+readings, 1.39e-4 (plant) and 1.31e-4 (yard), seeded renders. **The breaks**:
+`occlusionFor` returning `CLEAR` reds (a) on both maps at 0.832 and **0.471**
+of the clear energy - the yard's inside the old 0.5, so the derived floor would
+have let a dead filter through there on the band alone; `placeEar` returning
+first reds all four of I7's clauses on both maps, the listener at the origin
+facing -z. Fixes in `2fa47b8`; the branch is `land-i5-i7`.
+
+**The held work, rebased into one line.** `stage-held-nine` on `land-i5-i7`:
+H121, J16, J14, I3, I4 in P7's order (conflicts only in `tests/index.js`'s
+registration lines and in `audio.js`'s imports and per-frame step, both sides
+kept), then J18, L1 and H133, built this session by three Sonnet builders in
+their own worktrees with no suite. **J18** (D107): `crouchDrop` 0.18 off J16's
+smoothed half-height; the lead added a D107-range clause because the rests
+clause reads the value it checks. **L1**: a `Pad` read once a frame, pad
+bindings apart from the keyboard's, a synthetic-pad check; the feel numbers are
+first guesses for Josh. **H133**: `runnerguard.js` 590 to 276 in two verbatim
+moves.
+
+**The line's first run** (09:59-10:03, the four new checks and the pose
+census, both maps) found four reds, none of them the game's: J16's crouch check
+never called `updateVisual`, so it had read a rig that never moved (rests
+1.683m / 1.683m) and passed on any pivot since it was written; I3's tail band
+left out the loop's damping (Turbine Hall 1.659s of 1.784s, 7.0% short; the
+yard's bays 2.7-3.0%); I4's two offline renders agreed to 0.1940 and not to
+1e-9; L1's reading printed a value a later read had overwritten (the clause
+itself passed). One fix commit each. The pose census passed with L1's row. **J17**, built during the audit, puts the drawn feet on the same smoothed half-height, unmeasured; its builder found `crouchcam.js` had never had the position-census row its rig read needs. And `fc24e89` closes I7's named leftover for I3 as well: the ambience's room and the room tail read the human's body, as the ear does.
+
+**The audit's two record fixes** (`133ce50`, 11:27): J2 and J3 now read done in QUEUE.md, proved by the 11-29 two-run verify at `2434afc`; HANDOFF.md's `config.js` count is 2,709 at that commit, not 2,476. Its one recommendation, `npm run bench` on the real GPU, is Josh's.
+
+**Two traps written down** (TRAPS.md): a check that only steps reads a camera
+that never moves; and a keep-both conflict resolver dropped the `},` + `{`
+between two adjacent `DRAWN` rows, which still parsed (a repeated key is legal)
+and silently turned I7's row into L1's - caught by reading the hunk.
+
+**The routines' model.** Josh asked for both routines on Opus 5.5. Both
+SKILL.md files already said `claude-opus-5-5`; the runs' sessions were
+`claude-opus-5` (build, 02:00 today) and `claude-fable-5-1` (the audit, last
+week and today). The app runs its own task record, which no tool here can set:
+it is his change in the Scheduled sidebar.

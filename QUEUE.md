@@ -1121,7 +1121,7 @@ the end of this list, never ahead of a game-facing job.
   `post.render`, the night-vision check induces a throw on that path and reads
   both, and the frame's call count is unmoved (the target restore is
   conditional, as M11's is, or it costs a call on the happy path).
-- [~] **H121 (S)** **BUILT, REVIEWED, NOT LANDED** - `7796512` on
+- [~] **H121 (S)** **STAGED, NOT RUN** - `7539298` on `stage-held-nine` (2026-11-29), picked clean onto I7. Built as `7796512` on
   `worktree-agent-a8aa3da285569f5a9` (2026-11-23 17:00; held by P6 branch 7,
   H131). `src/entities/boomgeometry.js` (164) holds the five functions moved
   **verbatim** - checked line for line, nothing lost, the only new text a
@@ -1361,7 +1361,7 @@ the end of this list, never ahead of a game-facing job.
   default. Do not raise `--stall` or `--stall-wait` (D100, P3) and kill nothing
   of Josh's or another project's.
 
-- [ ] **H133 (S)** `src/tests/runnerguard.js` is **590 lines**, up from 444 when
+- [~] **H133 (S)** **BUILT, STAGED, NOT RUN** - `11d95d2` on `stage-held-nine` (built `69b7b0b` on `wt-h133`, 2026-11-29): `runnerguard.js` **590 to 276**, the H63 ceiling check to `runnerceiling.js` (234) and the H131 warm-up check to `warmupcost.js` (166), moved verbatim and checked by script, registered straight after it in the old order; `render${'Frame'}` kept in two halves; the `ceiling:` line unread. `src/tests/runnerguard.js` was **590 lines**, up from 444 when
   H131's check landed and 561 before H134, so it is inside the 50-line band of
   the 600 ceiling and took that cluster from 15 to 16. **H134 first came back
   from it at 601 - one over the cap - and had to be rewritten tighter to land at
@@ -1717,6 +1717,7 @@ K4, K5, K7.
   deliberately slowed past the floor and greens on the branch as it stands, its
   detail names the slowest check on both maps, and the `frames:` line names the
   ten heaviest by rendered frames.
+- [ ] **H145 (S)** `src/tests/breathcensus.js` is **596 of 600** on `stage-held-nine` after the `crouchcam.js` and `crouchfeet.js` rows (2026-11-29). Every new check that poses a body adds a row, so the next one meets the wall. *done-when:* `POSED` moves to its own module the way `DRAWN` lives in `breathdrawn.js` - verbatim, read from there, the new file added to `OWN_FILES` so the census does not enrol its own table - and `breathcensus.js` is under about 450 with every clause and id unchanged.
 - [ ] **H144 (S)** A subset prefix that matches no check shrinks the instrument
   silently. J2d's 49-id proof ran 48 checks a map, and the missing one was the
   prefix `f4-probe` - which is not a check at all: `tests/engine.js:185` hands
@@ -1845,7 +1846,7 @@ provisional; the rule for "thin" is mechanical, never a tag.
 ## Block J — feel and juice
 
 - [x] **J1 (S)** Camera collision — done 2026-11-19, under Done. The clamp is `min(max(minDistance, hit - collisionRadius), hit - CONFIG.render.near)`, because `minDistance` alone put the camera **0.21m inside a wall** on the very pose the job names; the sweep is five rays (centre plus four at `collisionRadius`) run twice, the second from the shoulder-shifted pivot; and `boomClear` steps the distance down by `collisionRadius / 4` until `collision.isClear` holds at the full rig position, which is the terminal test a sphere-cast really is. `src/entities/agentvisual.js`, `src/tests/cameraclip.js`, `the-third-person-boom-never-puts-the-camera-inside-the-world`. Measured over 720 frames: an offset ray won **582**, the shoulder pass **172**, the box test pulled in **233**, worst clearance **0.220m**, none jammed to 0. `33622b7`, `5cfb3af`.
-- [~] **J2 (S)** **LANDED BUT UNPROVED** - `21ae6b1`, pushed 2026-11-23 (the 02:00
+- [x] **J2 (S)** **DONE** - proved by the 11-29 two-run verify at `2434afc` (recorded `5a3849e`; marked by the 11-29 audit's note). Landed `21ae6b1`, pushed 2026-11-23 (the 02:00
   **The stall's leading suspect** (P16, 2026-11-27): a full verify died with
   the servers down at the same place as 11-26, the 11-22 tree completed a plant
   run on the same machine the same night, and the yard's three stage deaths and
@@ -1981,7 +1982,7 @@ provisional; the rule for "thin" is mechanical, never a tag.
   1280,720 level medium post true shadowMapSize 1024 outlines 13/0 targets
   sceneTarget 1280x720s4`) reads identically before and after the scope; and the
   break still reddens the clause it is for.
-- [~] **J3 (M)** **LANDED BUT UNPROVED** - `6284d19`, pushed 2026-11-23 (the 02:00
+- [x] **J3 (M)** **DONE** - proved by the 11-29 two-run verify at `2434afc` (recorded `5a3849e`; marked by the 11-29 audit's note). Landed `6284d19`, pushed 2026-11-23 (the 02:00
   run), cherry-picked from `worktree-agent-aa7413db90aa9e556`. The code is
   complete and the builder's probe reads green on both maps, but **the suite has
   never run it** (see HANDOFF's UNVERIFIED BATCH). *Resume:* the next run's gate
@@ -2153,7 +2154,7 @@ provisional; the rule for "thin" is mechanical, never a tag.
   enough to feel.
 
 - [x] **J10 (S)** The boom's shoulder origin inside a wall — done 2026-11-20, under Done. `boomOrigin` in `src/entities/agentvisual.js` tests the shoulder origin with the same `collision.isClear` that `boomClear` uses — at the rays' own radius, not as a point, since their cluster is 0.22m across — and walks it back toward the axis a quarter radius at a time, the pivot last. And the ordering fault the entry named: `_cameraDistance` is derived *from* the sweeps, so the cast cannot use it; instead the terminal test runs **again** after the smoothing, at the shoulder the rig actually takes, which is one extra `isClear` in the open and no change there. The new clause runs the Shade along the face at seven laterals (0.15 to 0.60m) on each side, pressing in and then easing off, and fails if no frame ever asked for an origin inside the wall — so the pose is proved driven rather than assumed. `19075fd`. Left **H121**: the file is 582 of 600, and the boom's five pure geometry functions are the seam.
-- [~] **J14 (S)** **BUILT, REVIEWED, NOT LANDED** - `d9f7dd3` on
+- [~] **J14 (S)** **STAGED, NOT RUN** - `f34aecd` on `stage-held-nine` (2026-11-29), picked clean. Built as `d9f7dd3` on
   `worktree-agent-a596f14b14ed2ce8b`
   (2026-11-23 17:00; held by P6 branch 7 because the base cannot finish a
   warm-up, H131). It adds `CLOSING_FLOOR = { yard: 1, plant: 0 }` and one
@@ -2201,7 +2202,7 @@ provisional; the rule for "thin" is mechanical, never a tag.
   D91 did, rather than a Blocking question. *done-when:* a check reads the
   settled body inside the frame and `the-death-camera-frames-the-killer` still
   passes unedited.
-- [~] **J16 (S)** **BUILT, REVIEWED, NOT LANDED** - `cb100e4` over its own
+- [~] **J16 (S)** **STAGED; ITS FIRST RUN FOUND THE CHECK HOLLOW** - `04b9b09` on `stage-held-nine` (2026-11-29; a registration-line conflict, both kept). The check read the rig after `stepFrames` alone, and the rig is placed by `updateVisual` in `main.js`'s frame, never in a step: rests 1.683m / 1.683m, peak 0.000m, so it would have passed on any pivot, J16's pop included. `e9ec964` gives each step the visual update a frame would, with no draw, and enrols `crouchcam.js` in the pose census on the `camera` proof. J18 renamed the id to `the-camera-settles-onto-a-crouch-without-popping-up-first`. Not rerun yet; its break (raw `half.y` in the pivot) is now able to bite. Built as `cb100e4` over its own
   H121 pick `abc8d2d` on `worktree-agent-ad8865a0968bf0d87` (2026-11-23 17:00;
   held by P6 branch 7, H131). The pivot now reads `_smoothPosition.y -
   this._smoothHalfY`, eased on the position's own `positionSmoothing` so the
@@ -2237,7 +2238,7 @@ provisional; the rule for "thin" is mechanical, never a tag.
   height monotonic to its new rest - no frame above the standing height on the
   way down and none below the crouched one on the way up - and it reds on today's
   code; `the-camera-dips-on-a-climb-and-comes-back` still passes unedited.
-- [ ] **J17 (S)** The drawn body may pop on a crouch the way the camera did.
+- [~] **J17 (S)** **BUILT, STAGED, NOT RUN** - `683c930` on `stage-held-nine` (built `93424b7` on `wt-j17`, 2026-11-29, Josh's session). The feet line reads `this._smoothHalfY` (`agentvisual.js` 460 to 463), so the mesh lags with the camera J16 eased. `src/tests/crouchfeet.js` (141) holds `the-drawn-feet-stay-on-the-floor-through-a-crouch-and-a-stand`, reading `shade.mesh`'s world height with the visual update every step (the crouchcam lesson); a pose-census row on the `root` proof and a position-census row, **plus the position-census row `crouchcam.js` always needed** - it reads the rig's `getWorldPosition` and had none. **The pop is argued from the code and not yet measured**: the break (the raw `half.y` back in the feet line) is the measurement, and if it does not red, the pop was never real and the fix comes out. `breathcensus.js` is **596 of 600**: the next row there wants a split first. The drawn body may pop on a crouch the way the camera did.
   Found by J16's builder, 2026-11-23, and **not measured**: J16 smoothed the
   half-height in the *camera pivot*, but the mesh's own feet line in
   `src/entities/agentvisual.js` still reads `_smoothPosition.y - this.half.y`
@@ -2253,7 +2254,7 @@ provisional; the rule for "thin" is mechanical, never a tag.
   reading and close it. **Prerequisite: J16 must be landed** - it edits the line
   beside it.
 
-- [ ] **J18 (S)** **prerequisite: J16 must be landed** (it edits the pivot line
+- [~] **J18 (S)** **BUILT, STAGED; FIRST RUN RED ON J16'S HOLLOW DRIVE** - `873bf5d` and `14f575b` on `stage-held-nine` (built `8cb9449` on `wt-j18`, 2026-11-29, Josh's session). `CONFIG.shade.camera.crouchDrop` **0.18**, the pivot less `crouchDrop` times the crouch fraction off J16's smoothed half-height, `agentvisual.js` 453 to 460, the check extended and renamed. The lead added `14f575b`: the rests clause reads `crouchDrop` from config and so agrees with any value, and `crouchDrop: 0` would have passed it - the value is now held to D107's 0.15-0.20m. First run: the rests came out equal because the check never ran `updateVisual` (J16's, fixed in `e9ec964`). Breaks: `crouchDrop: 0` (the D107 clause), the drop term out of the pivot (the rests clause), the raw `half.y` back in the pivot ((a) and (b)). **prerequisite: J16 must be landed** (it edits the pivot line
   J16 adds) - The crouch lowers the eye part way. **D107 answered by Josh,
   2026-11-23: option 3, lower it part way**, about 0.15-0.2m, eased, keeping
   most of the horizon.
@@ -2369,7 +2370,7 @@ Josh (D50): no music. The map's own sound carries it.
 
 - [x] **I1 (M)** Ambience beds — done 2026-11-22, under Done. `src/systems/ambience.js` (the synthesis, `renderBedOffline`, the room gain, the live bed), its start in `audio.js`'s `unlock()`, `CONFIG.ambience`, `each-map-has-a-bed-that-loops-without-a-seam-and-swells-in-big-rooms`.
 - [x] **I2 (S)** Footstep materials — done 2026-11-22, under Done. `src/systems/footsurface.js`, `boxUnder` in `src/groundprobe.js`, the class layers in `audiosounds.js`, the `surface` on `detection.js`'s noise events, `CONFIG.footsteps`, `a-step-sounds-like-the-floor-under-it-and-metal-carries-further`.
-- [~] **I3 (S)** **BUILT, REVIEWED, NOT LANDED** - `012760a` on
+- [~] **I3 (S)** **STAGED; FIRST RUN RED ON ONE CLAUSE** - `8739699` on `stage-held-nine` (2026-11-29). Two conflicts with I5 and I7 in `audio.js`, both sides kept - which left the room tail following `this.listener` (the Shade) where I7's ear is the human's, the leftover I7 named for the ambience; `fc24e89` points both at the human. Clause (b): the plant's Turbine Hall (4392 m3) held **1.659s** against `tailForVolume`'s 1.784s, 7.0% short and 0.011s under the band; the yard's Bay C and Bay B 2.7% and 3.0% short and inside it. The shortfall grows with the tail, and the damping lowpass inside the loop is the likeliest reason, unproved: `aae5ea8` lets the lower edge sit `check.dampingShortfall` 0.1 short and says so in config. Not rerun yet. Built as `012760a` on
   `worktree-agent-ae12bef3bf4553f07` (2026-11-23 17:00; held by P6 branch 7,
   H131). `src/systems/roomverb.js` (143) is a parallel send off `buses.sfx`
   into the master, the dry path untouched; the tail is `tailForVolume` off
@@ -2383,7 +2384,7 @@ Josh (D50): no music. The map's own sound carries it.
   Room acoustics. A delay sized by the room's volume;
   outdoors dry with a slap off the ring. *done-when:* the tail length per
   room in a check.
-- [~] **I4 (S)** **BUILT, REVIEWED, NOT LANDED** - `b1b6cd9` on
+- [~] **I4 (S)** **STAGED; FIRST RUN RED ON ONE CLAUSE** - `4422aef` on `stage-held-nine` (2026-11-29; conflicts in `audio.js` and `tests/index.js`, both kept). Clause (e)'s two offline gunfire renders peaked 0.1940 and 0.1940 and were held to 1e-9: `c6d55df` holds them to a relative thousandth (a slider at 0.4 moves the bus 60%) and prints the gap. Not rerun yet. Built as `b1b6cd9` on
   `worktree-agent-a5f307465223bf091` (2026-11-27, Josh's session, beside the
   verify). Four rows, not the entry's four names (D113): **master**,
   **effects** (the `sfx` bus), **ambience** and **interface** (the `ui` bus) -
@@ -2406,7 +2407,7 @@ Josh (D50): no music. The map's own sound carries it.
   bus). Found **H142**.
   The mixer. Master, effects, ambience, voice; persists (H7);
   mute on blur. *done-when:* a check reads each gain through the graph.
-- [~] **I5 (S)** **BUILT, REVIEWED, NOT LANDED** - `6b2b9d1` on
+- [~] **I5 (S)** **PROVED, NOT LANDED** (2026-11-29, Josh's session; D117) - on `land-i5-i7` `2fa47b8` with I7, picked onto `d38c6b6` as `a06bb65`. First run, the census set and every audio check: 34/35 plant, 33/35 yard, the reds this job's torch clause and I7's census row. The torch clause compared the click with the beam read *after* the step, but the Warden's step emits the toggle before it moves him: it now reads the beam when the key goes down (KeyT then clicked 1x at the torch). Then 5/5 both maps. `MAX_SHARE` 0.5 to **0.002** on the first green readings, 1.39e-4 plant and 1.31e-4 yard. The break `return CLEAR` reds (a) on both maps at **0.832** and **0.471** of the clear energy - the yard's under the old 0.5, so the derived floor would have let the band clause pass a dead filter there. *Resume:* land `land-i5-i7` and run the closing verify. Built as `6b2b9d1` on
   `worktree-agent-a78368872e1047b17` (2026-11-27, Josh's session). A positioned
   one-shot whose line from the ear to it is blocked by the world is heard
   through a 700Hz lowpass at half gain (`CONFIG.audio.occlusion`, first
@@ -2429,7 +2430,7 @@ Josh (D50): no music. The map's own sound carries it.
   measures occlusion from the next room.
 - [ ] **I6 (S)** **blocked: D112** (Josh: round stings beside D50's no music) — Menu and round sounds. Clicks, round start and end stings,
   the last ten seconds' beep quickening. *done-when:* samples proved.
-- [~] **I7 (S)** **BUILT, NOT LANDED** - `2b5569c` on top of I5's commit.
+- [~] **I7 (S)** **PROVED, NOT LANDED** (2026-11-29; D117) - `46c86b1` on `land-i5-i7`, over I5. The listener read **0.0000m** from the human's ear on both bodies and both maps, and 0.00000 from the camera's forward after a 300px turn; `ear.js` renders frames and joined `breathdrawn.js`'s DRAWN list (none, `nobody`) in `2fa47b8`. The break `placeEar` returning first reds all four clauses on both maps: the listener at the origin, facing -z. Built as `2b5569c` on top of I5's commit.
   `src/systems/ear.js` (110) places the live listener each frame from
   `audio.step` - the camera rides in on `main.js`'s existing call, no line
   added - and one `CONFIG.audio.earRise` is both the listener's ear and I5's
@@ -2454,7 +2455,7 @@ Josh (D50): no music. The map's own sound carries it.
 
 ## Block L — gamepad, no aim assist
 
-- [ ] **L1 (M)** The pad. Gamepad API, deadzones and curves, hot-plug,
+- [~] **L1 (M)** **BUILT, STAGED; FIRST RUN GREEN ON BOTH MAPS** - `846ffe6` with `1949d78` on `stage-held-nine` (built `56d5518` on `wt-l1`, 2026-11-29, Josh's session). `src/gamepad.js` (165) is a `Pad` read once a frame from `main.js`'s `renderFrame` - one line, **595 of 600** - built in `boot.js` and handed to `Input`, because `input.js` may import config only (Section 3.1). Pad codes live in their own `DEFAULT_PAD_BINDINGS`, apart from the keyboard map the controls page and the saved bindings read; radial deadzone and curve; the right stick a rate over the wall delta, capped at `lookMaxDelta`; a pad that vanishes releases everything with the edges; look stays behind pointer lock; no aim assist. `src/tests/padinput.js` (314) holds `a-synthetic-pad-climbs-and-plants-through-the-real-input-path`: climbed 1.00m with the stick and A, planted after 241 steps of X, the deadzone and curve to the formula, hot-plug, a full right push -0.0533 rad a frame (3.2/60), Start paused through one cheap frame. Its reading of the half push printed 0 because two reads share one intent; `1949d78` reads it first. **The numbers are first guesses on Josh's ground (D84)**: deadzone 0.15, curve 2, turn 3.2 and 2.2 rad/s, and the button map in PLAYTEST.md. Breaks: `shape()`'s `k` to 1 reds (c); the `pollPad` line out reds (g) alone. A pad cannot dismiss the briefing (L3's). The pad. Gamepad API, deadzones and curves, hot-plug,
   buttons to actions, a synthetic pad for the suite. *done-when:* a check
   drives a climb and a plant from a synthetic pad.
 - [ ] **L2 (S)** Glyphs. Prompts, the briefing and the controls card show

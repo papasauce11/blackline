@@ -1417,6 +1417,25 @@ suite's Chrome is the one whose command line names
 `playwright_chromiumdev_profile`; its `--type=gpu-process` child): about 70
 CPU-seconds per 20s is the software renderer working, not wedged.
 
+**A check that only steps the simulation reads a camera that never moves (2026-11-29).**
+`h.stepFrames` runs the fixed step and nothing else; the camera rig, the
+smoothed position and every pose are placed by `updateVisual`, which runs in
+`main.js`'s frame. J16's crouch check stepped 90 frames and read the rig after
+each, so it read the same height every frame and passed on any pivot - the pop
+it was written to catch included - until J18's drop clause asked for a
+difference and got 0.000m. **A check that reads anything drawn from a body
+after stepping must call `updateVisual` itself** (no draw is needed), and a
+clause that passes on a constant is worth one break before it is believed.
+
+**A conflict resolver that keeps both sides can drop the comma between two rows,
+and the file still parses (2026-11-29).** Two branches adding a row after the
+same row of a list of objects (`breathdrawn.js`'s `DRAWN`) conflict on the lines
+*between* the rows, and keeping both sides kept one `},` + `{` pair: the second
+row's keys ran on inside the first, which JavaScript allows - a repeated key is
+not an error - so `node --check` passed and the first row silently became the
+second. **Read every resolved hunk in a list of objects**, and count the rows
+(`grep -c "module: '"`) against what both sides added.
+
 **Read the `in flight` column down the page (2026-11-28).**
 `a-hit-stops-the-picture-without-costing-the-simulation-a-step` is in it **six
 times** — 11-23's 17:00 full gate at 275 of 277, the yard at 259 of 262 on three
