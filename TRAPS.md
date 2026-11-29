@@ -1417,6 +1417,15 @@ suite's Chrome is the one whose command line names
 `playwright_chromiumdev_profile`; its `--type=gpu-process` child): about 70
 CPU-seconds per 20s is the software renderer working, not wedged.
 
+**`npm run stamp` leaves a dirty `version.json` alone, and the commit chained behind it takes the stale stamp (2026-11-29).**
+Every suite run stamps `version.json` in the tree it runs from, so after one
+the file is already modified. `scripts/version.mjs` then prints
+`version.json: left alone - the working tree is dirty` and writes nothing, and
+a `git add version.json && git commit -m "Stamp <hash>"` behind it commits the
+suite's stamp under the new hash's name: `09428f8` "Stamp 00f63b2" carried
+`d38c6b6`'s, and `40df02b` corrected it. **`git checkout version.json` before
+`npm run stamp`**, or read the line it prints before committing.
+
 **A check that only steps the simulation reads a camera that never moves (2026-11-29).**
 `h.stepFrames` runs the fixed step and nothing else; the camera rig, the
 smoothed position and every pose are placed by `updateVisual`, which runs in

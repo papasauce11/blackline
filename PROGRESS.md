@@ -25650,3 +25650,35 @@ SKILL.md files already said `claude-opus-5-5`; the runs' sessions were
 `claude-opus-5` (build, 02:00 today) and `claude-fable-5-1` (the audit, last
 week and today). The app runs its own task record, which no tool here can set:
 it is his change in the Scheduled sidebar.
+
+## The staged line's sitting: every job's own check green on both maps, one census gap closed (2026-11-29, Josh's session)
+
+After the audit's `133ce50` (11:27), the session's records went in as
+`00f63b2`. The first stamp commit, `09428f8`, carried the audit suite's stale
+`d38c6b6` stamp (TRAPS.md), and `40df02b` corrected it. `land-i5-i7` is rebased
+onto `40df02b` as `828daf5`, `4511112` and `3234c6d`. `stage-held-nine` is on it
+with its source byte-identical to before the rebase; its head is `0961943`.
+
+**The line's 59 checks** (`blackline-wt-stage`, both maps, 11:30-11:40) were the
+census set, every audio check, each staged job's own checks, and the bindings,
+tutorial, menu and settings-store checks. **Plant 58/59; yard 57/58, with one
+not for the yard.** Every job's own check passed on both maps:
+- H121's split and the registry;
+- J14's boom, worst 0.220m;
+- **J16 and J18**: the eye rests **1.401m** standing and **1.221m** crouched, D107's 0.18m exactly, with peak excursion 0.0000m now that the check updates what it reads;
+- **J17**: the drawn feet at 0.001m through the crouch and the stand;
+- **I3**: Turbine Hall 1.659s of 1.784s and Office West 0.429s of 0.425s, inside the damping allowance;
+- **I4**: the buses at 0.4 through the graph, the blur muting the master;
+- **L1**: the half push now reads 0.411765 as wanted;
+- **H133**: its three checks.
+
+The one red, on both maps, was the timed-renders census. `roomverb.js` (I3) and
+`mixer.js` (I4) call `performance.now()` to cap a wait on the audio context's
+own clock, and neither was in either of the census's groups. `0961943` declares
+both: verdict `none`, proof `nodraw`.
+
+The confirm (11:40-11:44, both maps: the census with `roomverb.js` and `mixer.js`) was **3/3 on both maps**. The census now counts 12 clauses: 7 take a duration and 5 read one, and 7 of the 12 are out of reach by its four proofs.
+
+**Nothing landed.** Each job on the line still owes its break before it lands
+(P2), as each job's QUEUE.md entry names it. I5 and I7 owe the closing verify
+(D117), which is the 17:00 run's.
