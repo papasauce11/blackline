@@ -2475,6 +2475,24 @@ Josh (D50): no music. The map's own sound carries it.
   setting), `tailForVolume` or the feedback accounts for it, and the allowance is either gone or carries the measurement that
   sets its size. Lands after I3, whose `roomverb.js` it is.
 
+- [ ] **I9 (M)** **THE BROKEN BASE, AND THE NEXT THING BUILT** - a full verify cannot finish on `5cbb5b3` (2026-11-29).
+  The closing verify died exit 2 with the heartbeat still for 240s on **plant run 1, check 283 of 285**, in
+  `a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands` (I5's own), **the page answering 0 of 24**
+  heartbeat reads. The same check costs **29ms on the plant and 44ms on the yard** in a 34-check subset, so it is
+  position-dependent and not slow. **0 of 24 rules things out**: a check merely awaiting leaves the main thread free and the
+  page still answers, so `audio.js:219`'s unbounded `await offline.startRendering()` is not the direct cause - though it has
+  no wall bound where I4's `audioSeconds` has one, and should get one here. `findPair` is ruled out too: rooms-squared plus
+  boxes with at most `BEARINGS` raycasts, a pure function of the map, identical at check 283 and check 28. **The live
+  candidate is the renderer's memory**: `renderOffline` builds a fresh `OfflineAudioContext` **and a 1-second noise buffer per
+  call**, I5's check calls it repeatedly, and 283 checks into a software-rendered page is where that runs out - cheap on a
+  fresh page, fatal on a saturated one. **Unproved.** *done-when:* the hang is **reproduced** first (the full suite with
+  `--details`, or a probe calling `renderOffline` in a loop and reading `performance.memory`), the cause named from a
+  measurement and not from this list, the fix made (a wall bound on the render, and a reused noise buffer and context if
+  memory is it), and a **full two-run verify completes green** - which is also I5 and I7's closing verify, still owed. Related
+  and probably one family: the audio-device census hung 241s once the same day with the page answering 48 of 48 and then ran
+  at 659ms, and I3's clause (d) flaked on a 1.5s audio-clock wait (H35: the device unfed 43% of a page). Taken ahead of
+  anything game-facing because it is the gate's own fix (P1).
+
 ## Block L — gamepad, no aim assist
 
 - [~] **L1 (M)** Gamepad support, no aim assist — **BREAK READ RED AT THE TIP; NOT LANDED, P19** (2026-11-29). `src/gamepad.js` (165) polls a `Pad` once a frame from `main.js`'s `renderFrame`, with pad bindings kept apart from the keyboard's so a key and a button are the same action and either is enough, a vanished pad releasing both with edges and being read again on return. `src/tests/padinput.js` (314) holds `a-synthetic-pad-climbs-and-plants-through-the-real-input-path` — a synthetic pad through the real input path, seven clauses, the last drawing one frame and reading no pixel so it takes P18's cheap picture. Green on both maps in the line's sitting and in the closing green pass: the half push reads **0.411765** as the deadzone-and-curve formula wants, a climb of 1.00m with the stick and A, a plant after 241 steps of X. **The break** — `shape()`'s `const k = ...` to `const k = 1;`, the deadzone rescale returning the raw stick value — reds **(c)** on both maps on all three of its readings: "a half push read forward 0.5, the formula says 0.4117647058823529", the same for strafe, 0.10 reading 0.10 and 0.5 reading 0.5. The check's own named break. **The feel numbers are first guesses on Josh's ground** (D84): deadzone 0.15, turn 3.2 rad/s, curve 2 — a standing question in HANDOFF, the button map in PLAYTEST.md. Picked onto `line-1129` as `9dfd85e` with the fix `75f92e8`. Built as `56d5518` on

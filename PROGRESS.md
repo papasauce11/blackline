@@ -25808,3 +25808,45 @@ hold it, since the scheduled prompts live outside the repo (H37, H49).
 about **18:45**, so the run's work is about **90 minutes** rather than 60. The
 overrun is two passes: J14's break needed three, for the reason above. The rest
 of the run was records and the verify, both outside the hour.
+
+**The closing verify crashed, and the branch is a broken base.** Started at 18:03
+on `5cbb5b3`, it died **exit 2** with the heartbeat still for 240s on **plant run
+1 at check 283 of 285**, in
+`a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands` -
+**I5's own check, landed this run** - with **the page answering 0 of 24**
+heartbeat reads. So I5 and I7 are pushed and **not verified**, and HANDOFF.md
+carries a `## BROKEN BASE` heading: nothing is to be built on this branch until
+**I9** settles it.
+
+**0 of 24 is the number that does the work, and it rules out more than it
+confirms.** A check that merely awaits something leaves the main thread free and
+the page goes on answering, so this was a page blocked or gone - which **clears
+`audio.js:219`'s `await offline.startRendering()`** as the direct cause, even
+though it is a real latent hazard with no wall bound where I4's `audioSeconds`
+has one. It also clears `findPair`, which the queue had flagged for a wall
+fallback that has never run: it is rooms-squared plus boxes with at most
+`BEARINGS` raycasts, a pure function of the map, so it costs the same at check
+283 as at check 28, and the check measures **29ms on the plant and 44ms on the
+yard** in a 34-check subset. The check is **position-dependent, not slow**, which
+is the whole shape of the thing.
+
+**What is left is a candidate and is written down as one.** `renderOffline`
+builds a fresh `OfflineAudioContext` **and a one-second noise buffer on every
+call**, and I5's check calls it repeatedly; 283 checks into a software-rendered
+page is where a renderer process runs out of room. Cheap on a fresh page, fatal
+on a saturated one. **Unproved**, and I9's done-when puts reproduction before
+fixing, because this project has twice paid a verify for a mechanism argued from
+a list rather than measured (H66, H74).
+
+**Three incidents, one family, one day.** The audio-device census hung 241s with
+the page answering **48 of 48** and then ran at 659ms; I3's clause (d) flaked on
+a **1.5s** wait on the audio clock; and now a check wedged the page entirely.
+H35 measured this machine leaving its audio device **unfed for 43% of a page**
+while the context reads `running`. Two of the three are about leaning on that
+clock and the third may be about what the offline renders cost - and the suite's
+audio surface has grown this week faster than anything has asked what it costs.
+
+**The run therefore ends with its verify owed.** Not an `## UNVERIFIED BATCH`
+heading, which P7/P8 reserve for a machine that could not finish one: this
+machine finished nothing because the page died, and that is a broken base and is
+named as one.
