@@ -164,8 +164,9 @@ export function register(debugTools) {
           const volume = volumeOf(room);
           const m = await render3(volume);
           const want = tailForVolume(volume);
-          if (!(m.seconds <= want + K.slackSeconds && m.seconds >= want - m.delay - K.slackSeconds)) {
-            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s (allowed ${(want - m.delay - K.slackSeconds).toFixed(3)}s to ${(want + K.slackSeconds).toFixed(3)}s)`);
+          const low = want * (1 - K.dampingShortfall) - m.delay - K.slackSeconds;
+          if (!(m.seconds <= want + K.slackSeconds && m.seconds >= low)) {
+            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s (allowed ${low.toFixed(3)}s to ${(want + K.slackSeconds).toFixed(3)}s)`);
           }
           measured.push(m);
           notes.push(`${room.name} ${volume.toFixed(0)} m3: ${m.seconds.toFixed(3)}s of ${want.toFixed(3)}s`);

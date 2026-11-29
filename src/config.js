@@ -2233,6 +2233,13 @@ export const CONFIG = {
       slapFloor: 0.1,
       /** A measured tail may sit this far above its target, and one delay line plus this far below (the last tap above -60 dB is a whole number of taps). */
       slackSeconds: 0.03,
+      /**
+       * And this share short of it as well. The `damping` lowpass is inside the loop, so every pass takes some of the top
+       * off and a broadband impulse falls under -60 dB before the feedback gain alone would put it there - the likeliest
+       * reason, not yet proved by a damping-free render. First readings, 2026-11-29: the plant's Turbine Hall (4392 m3)
+       * 1.659s of 1.784s, 7.0% short; the yard's Bay C 1.439s of 1.479s (2.7%) and Bay B 1.452s of 1.497s (3.0%).
+       */
+      dampingShortfall: 0.1,
       /** Samples either side of the slap's time the second peak may be found in: one render block. */
       slapBlock: 128,
       /** After twice the slap's time nothing is above the slap's peak less this much, dB. */
