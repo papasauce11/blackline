@@ -37,9 +37,14 @@ const BAND = 1500;
  * The occluded render may carry at most this share of the control's energy in
  * the band. A derived floor, not a measurement: a 700Hz 2-pole lowpass is
  * about 16dB down at 1.5kHz and 23dB at 2.6kHz, and the gain halves the
- * amplitude, so about 0.03 of the energy is expected and half is the floor.
+ * amplitude, so about 0.03 of the energy is expected and half was the first floor.
+ * **Measured 2026-11-29, first green run:** 1.39e-4 on the plant (8.66e-6 of
+ * 6.24e-2) and 1.31e-4 on the yard (3.77e-7 of 2.87e-3), the renders being
+ * seeded and so the same every run. The ceiling is 0.002, about fifteen times
+ * the reading: it still passes a filter retuned within reason and reds one whose
+ * cutoff drifts up past the recipe's own 2.6kHz, which half would not have.
  */
-const MAX_SHARE = 0.5;
+const MAX_SHARE = 0.002;
 /** The control must carry at least this much in the band, or "at most half of nothing" is a pass for a silent render. Derived: a 0.3-gain burst at 3m is some 0.05 in amplitude over 8000 samples. */
 const MIN_CONTROL_ENERGY = 1e-4;
 
@@ -213,9 +218,9 @@ export function register(debugTools) {
         if (!(heardClear > MIN_CONTROL_ENERGY)) {
           problems.push(`the clear render carries ${heardClear.toExponential(2)} above ${BAND}Hz, under ${MIN_CONTROL_ENERGY}: the control is silent and the comparison means nothing`);
         } else if (!(share <= MAX_SHARE)) {
-          problems.push(`across the wall the sound carries ${(share * 100).toFixed(1)}% of the clear one's energy above ${BAND}Hz, over ${MAX_SHARE * 100}%`);
+          problems.push(`across the wall the sound carries ${share.toExponential(2)} of the clear one's energy above ${BAND}Hz, over the ${MAX_SHARE} ceiling`);
         }
-        readings.push(`${pair.via}: ear ${fmt(pair.ear)}, wall to ${fmt(pair.blocked)}, clear to ${fmt(pair.clear)}, both ${pair.d.toFixed(1)}m; above ${BAND}Hz ${heardThrough.toExponential(2)} through the wall, ${heardClear.toExponential(2)} clear (${(share * 100).toFixed(1)}%, floor ${MAX_SHARE * 100}%)`);
+        readings.push(`${pair.via}: ear ${fmt(pair.ear)}, wall to ${fmt(pair.blocked)}, clear to ${fmt(pair.clear)}, both ${pair.d.toFixed(1)}m; above ${BAND}Hz ${heardThrough.toExponential(2)} through the wall, ${heardClear.toExponential(2)} clear (share ${share.toExponential(2)}, ceiling ${MAX_SHARE})`);
 
         const walledPanner = walled.calls.find((c) => c.at);
         const openPanner = open.calls.find((c) => c.at);
@@ -263,16 +268,19 @@ export function register(debugTools) {
         // ------------------------------------------------------------------
         h.input.clearAll();
         const torch = h.detection.torch;
+        // Where the torch is when the key goes down: the Warden's step emits the toggle before it moves him, so the click
+        // sounds at this point, and a beam read after the step is off by whatever that step moved him (the yard, 11-29).
+        const beam = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
+        if (torch) torch.beam(beam);
         const clicked = await recording(audio, async () => {
           h.input.pressedCodes.add(TORCH_KEY);
           h.stepFrames(1);
           h.input.pressedCodes.delete(TORCH_KEY);
         });
         if (torch) {
-          const beam = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
-          torch.beam(beam);
           const at = clicked.filter((c) => c.at && distance(c.at, beam) <= 0.01);
-          if (at.length !== 1) problems.push(`${TORCH_KEY} made ${at.length} voices at the torch (${clicked.length} placed in all), not one`);
+          const nearest = clicked.filter((c) => c.at).reduce((m, c) => Math.min(m, distance(c.at, beam)), Infinity);
+          if (at.length !== 1) problems.push(`${TORCH_KEY} made ${at.length} voices at the torch (${clicked.length} placed in all, nearest ${nearest.toFixed(3)}m), not one`);
           readings.push(`${TORCH_KEY} clicked ${at.length}x at the torch`);
           torch.setOn(true);
         } else {

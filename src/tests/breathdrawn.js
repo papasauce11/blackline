@@ -171,6 +171,12 @@ export const DRAWN = [
     note: 'J9. Reads the one camera\'s field of view over a sprint, a handover and an aim, off `camera.fov` and the projection matrix: no framebuffer and no part of a posed body',
   },
   {
+    module: 'ear.js',
+    reach: 'none',
+    proof: 'nobody',
+    note: 'I7. Reads the live Web Audio listener\'s position and forward against the human\'s controller position plus `CONFIG.audio.earRise` and the drawn camera\'s world forward; it renders frames only so the camera it turns is the drawn one. No framebuffer, and no part of a posed body',
+  },
+  {
     module: 'fuzz.js',
     reach: 'none',
     proof: 'onebit',
