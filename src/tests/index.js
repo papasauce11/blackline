@@ -101,6 +101,7 @@ import { register as registerAutoPick } from './autopick.js';
 import { register as registerPerformance } from './performance.js';
 import { register as registerRagdollSettle } from './ragdollsettle.js';
 import { register as registerCrouchCam } from './crouchcam.js';
+import { register as registerCrouchFeet } from './crouchfeet.js';
 import { register as registerDoneDef } from './donedef.js';
 import { register as registerRequestBuffer } from './requestbuffer.js';
 import { register as registerSoak } from './soak.js';
@@ -410,6 +411,8 @@ export function registerAutoTests(debugTools) {
   registerEar(debugTools);
   // J16: a crouch and a stand-up carry the camera rest to rest with no frame above the standing height or below the crouched one, on whichever map the suite is on; it drives frames of its own and ends in a fresh match.
   registerCrouchCam(debugTools);
+  // J17: the drawn Shade's feet stay on the floor through a crouch and a stand-up, none above the standing rest going down or below the crouched one coming up, on whichever map the suite is on; it drives frames of its own and ends in a fresh match.
+  registerCrouchFeet(debugTools);
   // I3: a room holds its sound by its volume and outdoors only slaps it back, measured off offline renders and then through the live graph as the Shade walks out; it drives frames of its own and ends in a fresh match.
   registerRoomVerb(debugTools);
   // I4: each bus slider reads through the live graph, a blur mutes the master and a focus gives it back, and the offline render ignores the lot; it drives the settings page and the window's focus events and restores both, so it ends in the state it began.

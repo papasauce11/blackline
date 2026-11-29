@@ -114,7 +114,10 @@ export const VISUAL = {
     if (!(this._smoothHalfY > 0)) this._smoothHalfY = this.half.y;
     this._smoothHalfY += (this.half.y - this._smoothHalfY) * smoothing;
 
-    const feet = this._smoothPosition.y - this.half.y;
+    // The same half-height as the pivot's, for the same reason (J17, J16): the
+    // raw one floated the drawn feet 0.4m up on a crouch's commit frame and
+    // sank them on the stand-up, against a position that had not caught up.
+    const feet = this._smoothPosition.y - this._smoothHalfY;
     this.mesh.position.set(this._smoothPosition.x, feet, this._smoothPosition.z);
     this.mesh.rotation.y = this.yaw;
 

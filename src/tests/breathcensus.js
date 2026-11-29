@@ -223,6 +223,12 @@ const POSED = [
     note: 'J16, J18. Steps the Shade through a crouch and a stand and reads the camera rig\'s world height after `updateVisual`, standing still with pitch 0: the pivot is the smoothed position less the smoothed half-height plus `cam.up`, less `crouchDrop` by the crouch fraction, plus the dip and the bob, and `pose.lift` is not in it - the `camera` proof, as cameraclip.js has it',
   },
   {
+    module: 'crouchfeet.js',
+    reach: 'none',
+    proof: 'root',
+    note: 'J17. Steps the Shade through a crouch and a stand and reads the world height of `shade.mesh`, the root the feet line positions, after `updateVisual`: it is `_smoothPosition.y` less the smoothed half-height and nothing else. The breath is `pose.lift` on the body group, a child of that root, and the gait writes limbs inside it, so neither moves the root the check reads (the `root` proof, held above); the Shade stands still, and the rests are held against the capsule\'s own floor besides',
+  },
+  {
     module: 'idlelife.js',
     reach: 'measured',
     note: 'reads shoulder HEIGHTS and a torso YAW, differenced against a run of its own: the breath it measures is `idlemotion.js`\'s (J8), written on the two arm groups\' position.y and the torso\'s rotation.y precisely so that neither this census\'s torso-rotation.x proof nor its Warden-chest-height proof is disturbed. It reads no pixel and no camera, its thinnest clause is the breath floor at rest and its sprint clause is a difference of two runs, so the carried breath and gait phases cancel in it. Its margins are in its detail line'
