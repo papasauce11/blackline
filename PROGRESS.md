@@ -25724,3 +25724,87 @@ hour, and every one of those runs would close with its own two-run verify of a
 tree already green. What is actually missing per job is **one red reading**: the
 tip is byte-identical to the tree whose own checks and census set all went green
 on 2026-11-29, so only P2's break is owed.
+
+**All nine breaks were read red at the tip, in five passes.** The tree under test
+was `9b56f5d`'s source exactly, checked with `git diff` before and after every
+pass, and the breaks were grouped by file and subject: five independent files in
+pass 1 (**I3**'s `tailForVolume` always short, **I4**'s blur ramp removed,
+**L1**'s deadzone rescale returning the raw stick, **H133**'s `frameMs` out of
+the warming beat, **J18**'s `crouchDrop: 0`), then **H121**, **J14** and **J17**
+on three lines of `agentvisual.js`, then **J16** on its own because its break
+raises the pivot 0.4m and `cameraclip` reads the camera's clearance. Ten of ten
+red in pass 1 and five of six in pass 2, each on the clause it was aimed at, with
+the numbers in each message - J18's "crouchDrop is 0m, outside D107's 0.15-0.2m",
+J16's camera "0.317m above the standing rest" with the rests still at D107's
+0.18m, J17's feet 0.343m where the header predicted 0.4m, I3's two pins at 0.97x
+of a 3x floor, L1's half push reading 0.5 where the formula says 0.411765.
+Every reading is in QUEUE.md under its job.
+
+**J14 took three passes and the extra two were worth it.** Its documented break -
+the rig's second `boomClear` removed - reddened the check **off its clause**: the
+yard's camera then genuinely clips the world (`mast-bay-a` by 0.217m), so the
+clearance clause fires first and the detail prints only `problems[0]`. A second
+break kept the pull-in and removed `probe.easedIn++`, on the assumption that
+clause (c) reads the rig's own tally - and came back **green**, because the check
+derives its own count from the per-frame `probe.eased` boolean instead. **That is
+the right way round** (a check reading the game's tally would agree with it
+whatever it said) and it means the mechanism and the count cannot be separated:
+the pull-in that keeps the camera clear *is* what the count counts. (c) was read
+in a third pass by raising its own floor to 9999 - HANDOFF's named technique for
+a derived number - "the closing test pulled the eased camera in on 1 frames on
+yard, want at least 9999", red on (c) alone. The green also found **H146**:
+`probe.easedIn` is written at `agentvisual.js:452` and **read by nothing** in
+`src/` or `scripts/`, a counter that looks like the closing test's instrument and
+is not.
+
+**Then the green pass refused the landing, and P19 had already said what that
+means.** The restore was exact (`git diff` against the tip empty) and the subset
+was the 24-check census set plus the ten job checks, 34 prefixes running 34
+checks on each map, so no prefix matched nothing (H144). **The plant came back
+34 of 34 green.** The yard came back **33 of 34**, and the red is **I3's own
+clause (d)**: "1.5s after the Shade stood in Bay B the live verb reads send
+**1.000** ... want 0.280 ... (**still 100% of the move short**)" - a ramp that
+has not started, on a tree byte-identical to the one (d) was green on, on both
+maps, six hours earlier, and green on the plant in this very pass.
+
+**It is a flake with a named cause rather than a mystery.** (d) waits **1.5s**
+and requires the live verb to have moved; H35 measured this machine leaving its
+audio device **unfed for 43% of a page** (461.6s of 814.7s) with the context
+reading `running`, and H92 floors one proven-unfed stretch at 60s. So (d) is a
+verdict resting on a duration this renderer cannot promise, which is **H41's
+class** - and H41's answer was to move the verdict off the clock it could not
+trust. I3's entry carries the diagnosis and the resume, and the band is **not**
+to be loosened to make it pass.
+
+**So nothing from the line landed**, H121 included: P19 makes the green pass a
+condition of the whole line and carries partial progress to the next run. What
+the next run inherits is nine breaks already read red at `9b56f5d` and one
+clause to make honest - about twenty minutes of work before the line is offered
+again, against the five passes this run spent.
+
+**Two other readings worth the record.** The pad check
+(`a-synthetic-pad-climbs-and-plants-through-the-real-input-path`, L1's) is the
+heaviest thing the line adds: **71.3s on the plant and 56.0s on the yard**,
+inside H143's 120s with 1.7x to spare. And the first green pass **died on a stall
+that did not reproduce**: the heartbeat stood still 241s on the yard at
+`one-module-owns-the-audio-device-and-an-offline-render-gives-it-back` with the
+page answering **48 of 48** heartbeat reads, and that check then ran in **659ms**
+on the yard and 687ms on the plant - a 365x spread on one tree, on an idle
+machine. Not reproducible, so not filed as a red; recorded because a check that
+emits no heartbeat while it runs is indistinguishable from a hung one from
+outside, and this is the widest instance on record.
+
+**One runner mistake, and the trap it found.** A runner ran `node
+scripts/suite.mjs --help` as a sanity check. HANDOFF has it in as many words -
+**`--help` is not a flag: it starts a full suite** - and the stray run took the
+one-suite lock against a tree with a break in it. Its pid was confirmed as
+`suite.mjs` with `Get-CimInstance` before `Stop-Process`, and Josh's own Chrome
+tree was left alone (P11). The trap is now a paragraph in
+`.claude/agents/blackline-runner.md` under the one-suite rule, where a runner
+reads it before the lead's command - the role file being the only place that can
+hold it, since the scheduled prompts live outside the repo (H37, H49).
+
+**On D79's hour.** The first proof pass started at **17:15** and the verify at
+about **18:45**, so the run's work is about **90 minutes** rather than 60. The
+overrun is two passes: J14's break needed three, for the reason above. The rest
+of the run was records and the verify, both outside the hour.
