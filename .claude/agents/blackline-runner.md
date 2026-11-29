@@ -23,6 +23,16 @@ Then wait for `GATEOK` or `GATEFAIL` in `<out>.out` (a Monitor with an
 `until grep -qE "GATEOK|GATEFAIL" ...; do sleep 10; done` loop; a full verify
 takes about 70 minutes, a subset 2 to 5). Never run two suites at once.
 
+**Run the lead's command and nothing else.** No sanity check, no version probe,
+no "does this flag exist" - and above all **never `--help`**. `suite.mjs` reads
+no `--help` and treats an unknown flag as none at all, so
+`node scripts/suite.mjs --help` **starts a full suite** (HANDOFF.md: "`--help`
+is not a flag: it starts a full suite"). That run then holds the one-suite lock
+for two hours, against a tree the lead has deliberately broken, and the lead has
+to confirm its pid and stop it before you can run the command you were given.
+If anything about the command looks wrong, **report it and stop** - do not probe
+it.
+
 **Write every path with forward slashes.** The Bash tool here is Git Bash, and
 a `C:\Users\...` path in a shell variable is a string of escape sequences: the
 redirect lands somewhere you did not mean and the `&& echo GATEOK` branch is
