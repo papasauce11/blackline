@@ -1377,13 +1377,21 @@ for every run, whether an impact check sat in the subset at all.
 npm run suite -- --runs 1 --map plant --map yard --details <path> --subset "^(a-hit-stops-the-picture|a-blast-shakes-the-camera|a-new-match-starts-off-the-shake|pause-stops-the-world-without-banking-time|the-rim-light-is-really-on-screen|effect-pools-are-fixed-and-drain|ragdoll-is-lite-and-freezes|hud-reads-the-meter-it-is-shown-beside|a-hud-check-answers-the-same-alone-and-after-a-frame-behind-a-menu|menu-is-the-audio-gate-and-the-only-entry|fixed-timestep-invariants|timescale-scales-feed-not-dt|the-loop-does-not-run-the-game-under-the-suite|f4-probe|single-camera-object|emitter-contract|no-nan-after-sustained-stepping|match-state-rebuilt-on-init|every-runner-reads-one-command-line|one-module-owns-the-audio-device|the-bench-only-list|every-check-that-poses-a-body|every-check-that-draws-a-body|every-check-that-reads-a-world-position|every-check-that-times-a-draw|every-check-that-resets-an-actor|every-pixel-floor-under-tests|a-check-that-drives-the-world-after-a-quiesce|only-sourcetext-owns|the-registry-holds-every-check|the-simulations-stream-is-drawn|the-settle-is-a-function-of-the-circuit|a-reading-grouped-or-compared|the-solvers-read-only-queries|no-network-beyond|no-source-file-outside-config|no-source-file-calls-math-random|the-regression-set-resolves|playtest-md-exists|traps-md-holds|the-suite-refuses-to-run-beside|the-runners-own-summary)"
 ```
 
-That is **41 ids on paper and 40 that can run** (J2d, 2026-11-29): the 24-check
-census set plus the presentation and engine blocks and J2b's three - and
-`f4-probe` among them **is not a registered check**. `tests/engine.js:185` hands
-it to `suite.runChecks()` from inside the F4 loop check's own body, so no
-`--subset` can ever match it and every run of this instrument has been reading
-40. **The deaths below are one check short of complete, not two**: read "39 of
-41" as 39 of 40. H144 is the job that makes the suite say so itself. It died at **22 of 41** on the plant with the
+That is **42 prefixes and 41 checks** (J2d, 2026-11-29, counted off a details
+file): the 24-check census set plus the presentation and engine blocks and
+J2b's three. **`f4-probe` among them is not a registered check** -
+`tests/engine.js:185` hands it to `suite.runChecks()` from inside the F4 loop
+check's own body, so no `--subset` can ever match it - and every other prefix
+matches exactly one check. So **the check counts below are right**: 41 is what a
+complete run reads, "39 of 41" really was two short, and the 40-id variant
+really does read 40. What is wrong is only the word *ids*: the list holds 42 of
+them, one of which can never match, so a reader who counts the list against the
+count finds an off-by-one and cannot tell which number to doubt. **J2d's first
+reading of this was wrong in the other direction** - it recorded 40 runnable
+and the deaths as one short - because it reasoned from the prose instead of
+counting the ids a run actually reported. Count them (H138), and **H144** is the
+job that makes the suite name an unmatched prefix itself, in one line, instead
+of leaving it to a script. It died at **22 of 41** on the plant with the
 audio-device check in flight. Drop `one-module-owns-the-audio-device|` from it
 for the **40-id** second command, which died at **36 of 40** with
 `every-check-that-times-a-draw` in flight, phase `pipeline-waited`. Both in about

@@ -25447,13 +25447,20 @@ it; the level read low mid-scope where the hold should have kept it at medium"*.
 `f4-probe` prefix matched **no check on either map**. It is not a missing
 check: `f4-probe` is an *inner* check that the F4 loop check hands to
 `suite.runChecks()` inside its own body (`tests/engine.js:185`), so it is never
-registered and **no subset can ever match it**. So TRAPS.md's "41-id
-instrument" has only ever been able to run **40**, and the three deaths on
-record as "39, 37, 39 of 41" were one check short of complete rather than two.
-H138's rule - count what the runner reports against what you asked for - was
-being applied against a total that was wrong by one. The count is corrected in
-TRAPS.md and **H144** is queued for the general case: a subset prefix that
-matches nothing should say so rather than quietly shrinking the instrument.
+registered and **no subset can ever match it**.
+
+**And the first conclusion drawn from that was wrong, which is the more useful
+half of this entry.** It was recorded here as "TRAPS.md's 41-id instrument can
+only run 40, so its deaths were one check short" - reasoned from the prose. The
+three instrument runs later the same night read **41 checks a map** and the
+runner reported the number against the expectation rather than agreeing with
+it. Counted off a details file: the subset holds **42 prefixes**, `f4-probe`
+matches none, every other matches exactly one, so **41 checks run**. The
+recorded death counts were therefore right all along - "39 of 41" was two short
+- and only the word *ids* was ever wrong. The lesson is H138's own, turned on
+the lead: the number was deduced instead of counted, and a deduced count is
+what H138 exists to refuse. **H144** is queued to make the suite name an
+unmatched prefix itself, in one line, so the real figure needs no script.
 
 **Disclosures.** Clause (c) requires *every* post target to be the cut size, so
 a half-resolution target added later would red it rather than be allowed -

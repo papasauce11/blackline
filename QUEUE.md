@@ -1709,11 +1709,14 @@ K4, K5, K7.
   silently. J2d's 49-id proof ran 48 checks a map, and the missing one was the
   prefix `f4-probe` - which is not a check at all: `tests/engine.js:185` hands
   it to `suite.runChecks()` from **inside** the F4 loop check's own body, so it
-  is never registered and no `--subset` can ever match it. **TRAPS.md's "41-id
-  instrument" has therefore only ever been able to run 40**, and its three
-  recorded deaths at "39, 37, 39 of 41" were one check short of complete rather
-  than two. H138 asked a run to count what it got against what it asked for,
-  and that count was being read against a total wrong by one. *The fix:* the
+  is never registered and no `--subset` can ever match it. The instrument's list
+  holds **42 prefixes and runs 41 checks**, every other prefix matching exactly
+  one - so its recorded check counts were right and only the word *ids* was
+  wrong. **J2d's first reading of this was itself wrong**, recording 40 runnable
+  and the deaths as one short, because it reasoned from the prose rather than
+  counting the ids a run reported; the three instrument runs then read 41 a map
+  and the runner said so. That is the cost this job removes: the only way to
+  learn the real number was a script over a details file. *The fix:* the
   suite reads its own `--subset` as alternatives, and for any alternative that
   matched no registered id on a map it prints one `subset:` line naming the
   unmatched prefixes and the count it actually ran - so the instrument's size
