@@ -63,12 +63,23 @@ function cameraY(shade) {
   return WORLD.y;
 }
 
+/**
+ * One fixed step and the visual update a rendered frame gives it. The rig is
+ * placed by `updateVisual` (main.js's frame), never by the step, so a check that
+ * only stepped read the same height every frame and passed on any pivot (found
+ * on its first run, 2026-11-29: rests 1.683m / 1.683m, peak 0.000m). No draw.
+ */
+function step(h, shade) {
+  h.stepFrames(1);
+  h.input.clearEdges();
+  shade.updateVisual(1 / 60);
+}
+
 /** Drive `FRAMES` single steps and read the camera's height after each. */
 function drive(h, shade) {
   const heights = [];
   for (let i = 0; i < FRAMES; i++) {
-    h.stepFrames(1);
-    h.input.clearEdges();
+    step(h, shade);
     heights.push(cameraY(shade));
   }
   return heights;
@@ -94,7 +105,7 @@ export function register(debugTools) {
       const problems = [];
       try {
         shade.pitch = 0;
-        for (let i = 0; i < FRAMES; i++) { h.stepFrames(1); h.input.clearEdges(); }
+        for (let i = 0; i < FRAMES; i++) step(h, shade);
         const standY = cameraY(shade);
         const standHalf = shade.half.y;
 
