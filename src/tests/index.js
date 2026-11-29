@@ -146,6 +146,7 @@ import { register as registerCheapPicture } from './cheappicture.js';
 import { register as registerSprintFov } from './sprintfov.js';
 import { register as registerOcclusion } from './occlusion.js';
 import { register as registerEar } from './ear.js';
+import { register as registerPadInput } from './padinput.js';
 import { register as registerMixer } from './mixer.js';
 
 /** @param {import('../ui/debug.js').DebugTools} debugTools */
@@ -408,4 +409,6 @@ export function registerAutoTests(debugTools) {
   registerRoomVerb(debugTools);
   // I4: each bus slider reads through the live graph, a blur mutes the master and a focus gives it back, and the offline render ignores the lot; it drives the settings page and the window's focus events and restores both, so it ends in the state it began.
   registerMixer(debugTools);
+  // L1: a synthetic pad climbs a ledge and plants a charge through the real input path, the deadzone and curve read to the formula, a vanished pad lets go of what it held, and one rendered frame lets Start pause; it draws that one frame at the cheap picture and ends in a fresh match.
+  registerPadInput(debugTools);
 }

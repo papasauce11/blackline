@@ -19,6 +19,7 @@ import { createReplays, installReplayRoutes } from './replay.js';
 import { VERSION } from './version.js';
 import { Freefly } from './freefly.js';
 import { Input } from './input.js';
+import { Pad } from './gamepad.js';
 import { bakeMap, listMaps, isNightMap, BAKE_SLICES } from './maps/index.js';
 import { createWardenGroundView } from './groundview.js';
 import {
@@ -264,6 +265,8 @@ export async function bootWorld({
   });
 
   input = new Input(canvas);
+  // L1: built here and handed in, because input.js may import config only.
+  input.pad = new Pad();
   // H19: the keymap a player left last time, row by row.
   debugState.bindingStore = loadBindings(input);
   // H13: every round journaled from its `initMatch`, a step at a time. A step

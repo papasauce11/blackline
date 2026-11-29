@@ -2349,6 +2349,30 @@ export const CONFIG = {
     linkWalkSample: 0.3,
   },
 
+  /**
+   * L1: the pad. Every number here is a first guess - how the sticks and the
+   * deadzone feel is movement and combat feel, and Josh owns that (D84). They
+   * are here so he can turn them; the shipped values are only somewhere
+   * sensible to start. No aim assist (Section 20.34): nothing here bends a
+   * stick toward a target.
+   */
+  pad: {
+    /** First guess. Radial; the stick is rescaled so it leaves the deadzone at zero. */
+    deadzone: 0.15,
+    /** First guess. Exponent on the left stick's rescaled magnitude; 1 is linear, so a half push walks at half pace. */
+    moveCurve: 1,
+    /** First guess. Exponent on the right stick's; above 1 gives fine aim near centre and a quick turn at the rim. */
+    lookCurve: 2,
+    /** First guess. Radians per second of yaw at full right-stick deflection (about 183 degrees a second). */
+    lookYawRate: 3.2,
+    /** First guess. Pitch at full deflection, slower than yaw because the view is wider than it is tall. */
+    lookPitchRate: 2.2,
+    /** First guess. How far an analog trigger must travel to count as held. */
+    triggerThreshold: 0.5,
+    /** The longest frame the look integrates, so a tab that slept does not spin the camera on waking. Not a feel number. */
+    lookMaxDelta: 0.1,
+  },
+
   settings: {
     /** Bounds and fixed scalars. Not user-adjustable, so they live here. */
     mouseSensitivityMin: 0.0004,
@@ -2710,6 +2734,35 @@ export const DEFAULT_BINDINGS = {
 };
 
 /**
+ * L1: the pad's buttons, by action, as pad codes (gamepad.js). A separate map
+ * from `DEFAULT_BINDINGS` on purpose: the controls page, `bindingConflicts()`
+ * and the saved-bindings store all read that one, and a rebind saved from it
+ * would drop a code it had never heard of. Movement and look are the sticks
+ * and are not here. Roles share buttons - the Shade's melee and the Warden's
+ * fire are both the right trigger, the Shade's interact and the Warden's
+ * reload both X - which is safe because each role reads only its own actions.
+ * First guesses, like everything about how the pad feels (D84).
+ */
+export const DEFAULT_PAD_BINDINGS = {
+  jump: ['PadA'],
+  crouch: ['PadB'],
+  sprint: ['PadLS'],
+  interact: ['PadX'],
+  melee: ['PadRT'],
+  nightVision: ['PadY'],
+  xray: ['PadLB'],
+  fire: ['PadRT'],
+  ads: ['PadLT'],
+  reload: ['PadX'],
+  torch: ['PadY'],
+  gadget1: ['PadUp'],
+  gadget2: ['PadRight'],
+  gadget3: ['PadDown'],
+  gadget4: ['PadLeft'],
+  pause: ['PadStart'],
+};
+
+/**
  * The controls page's headings (H20), in the order the page draws them. The
  * groups are the bindings' own order cut four ways, so the ring walks the
  * rows exactly as it did before there were headings: grouping is look only.
@@ -2802,6 +2855,7 @@ function deepFreeze(object) {
 
 deepFreeze(CONFIG);
 deepFreeze(DEFAULT_BINDINGS);
+deepFreeze(DEFAULT_PAD_BINDINGS);
 deepFreeze(DEBUG_KEYS);
 Object.freeze(SUPPRESSED_KEYS);
 

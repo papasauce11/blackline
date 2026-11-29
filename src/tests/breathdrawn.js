@@ -177,6 +177,12 @@ export const DRAWN = [
     note: 'I7. Reads the live Web Audio listener\'s position and forward against the human\'s controller position plus `CONFIG.audio.earRise` and the drawn camera\'s world forward; it renders frames only so the camera it turns is the drawn one. No framebuffer, and no part of a posed body',
   },
   {
+    module: 'padinput.js',
+    reach: 'none',
+    proof: 'nobody',
+    note: 'L1. Renders one frame, at the cheap picture, to see whether the frame polls the pad: its reading is whether the game paused. Everything else it reads is the pad numbers and the controller state, and no part of a posed body',
+  },
+  {
     module: 'fuzz.js',
     reach: 'none',
     proof: 'onebit',

@@ -367,6 +367,7 @@ function renderFrame(wallDelta) {
   // Before the steps: a step clears input edges, which would eat F3/F4 — and
   // Esc, which is read here for the same reason.
   debugTools.pollKeys();
+  input.pollPad(wallDelta);
   // C2: the briefing holds the round until any key or mouse button (Esc is
   // one); the press is spent, so the key that starts the round is not a jump.
   if (briefing.open) {
