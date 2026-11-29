@@ -13,29 +13,29 @@
  * popped it down the same way. The fix holds a smoothed half-height on the rig
  * and eases it by the same factor as the position, so the lag cancels.
  *
- * **What the brief got wrong, and what this asserts instead.** The brief wanted
- * the camera to settle LOWER on a crouch and clause (c) to demand the two rests
- * differ. They do not: the feet stay planted through a resize, so the pivot
- * (feet + `up`) is the same standing and crouched, and the queue's own account
- * says the camera "eases back to the same standing height". That is the
- * design today and this job does not retune it, so clause (c) here is the
- * honest one: the two rests are EQUAL within `TOL`, and the move is proved
- * driven (the capsule's half-height changed by what the two heights imply) so
- * the flat line is not a Shade that never crouched.
+ * **J18 (D107, Josh 2026-11-23): a crouch lowers the eye part way.** The feet
+ * stay planted through a resize, so J16 alone left the two rests equal (and
+ * J16's brief, which wanted them to differ, was wrong to ask for it then). The
+ * pivot now also sinks `camera.crouchDrop` times how far the SMOOTHED
+ * half-height has come down, so the drop rides the same ease and cannot pop.
+ * Clause (c) is therefore: the crouched rest sits `crouchDrop` below the
+ * standing rest within `TOL`, and the capsule's half-height really moved by
+ * what the two heights imply, so the line is not a Shade that never crouched.
  *
  * Asserted per frame, on the rig's world height, standing still so head-bob is
  * out of it, pitch 0 so the boom is level and the rig's height is the pivot's:
  * (a) crouching: no frame is above the standing rest by more than `TOL`, and
  * the height settles at the crouched rest; (b) standing: no frame is below the
  * crouched rest by more than `TOL`, and it settles back at the standing rest;
- * (c) the rests agree and the half-height moved by the implied amount;
+ * (c) the rests differ by `crouchDrop` and the half-height moved by the implied amount;
  * (d) the settle happens inside `SETTLE_FRAMES`. The check runs on the map the
  * suite is on, and the suite runs both.
  *
- * **The break to make** is the raw half-height back in the pivot
- * (agentvisual.js, `_updateCamera`: `this._smoothPosition.y - this._smoothHalfY`
- * becoming `this._smoothPosition.y - this.half.y`): clause (a) goes red naming
- * a camera 0.4m above its standing rest on the commit frame.
+ * **The breaks to make:** `crouchDrop: 0` in config.js reds clause (c)
+ * ("is not `crouchDrop` below"); the raw half-height back in the pivot
+ * (agentvisual.js, `_updateCamera`: `this._smoothHalfY` becoming `this.half.y`
+ * in the `- this._smoothHalfY + cam.up` term) reds clause (a) naming a camera
+ * above its standing rest on the commit frame.
  *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
@@ -78,9 +78,9 @@ function settledAt(heights, rest) {
 
 export function register(debugTools) {
   debugTools.registerAutoTest({
-    id: 'the-camera-lowers-onto-a-crouch-without-popping-up-first',
-    spec: 'Section 6.1 / J16',
-    name: 'A crouch and a stand-up move the camera from rest to rest without a frame above the standing height or below the crouched one',
+    id: 'the-camera-settles-onto-a-crouch-without-popping-up-first',
+    spec: 'Section 6.1 / J16 / J18',
+    name: 'A crouch lowers the camera by crouchDrop and a stand-up raises it back, each monotonic, with no frame above the standing rest or below the crouched one',
     run: (h) => {
       h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: false, objective: false });
       h.menu.hide();
@@ -120,10 +120,11 @@ export function register(debugTools) {
         const upAt = settledAt(up, backY);
         if (upAt < 0 || upAt > SETTLE_FRAMES) problems.push(`standing: the camera settled at frame ${upAt}, want inside ${SETTLE_FRAMES}`);
 
-        // (c) The feet stay planted, so the rests agree; the capsule must have moved by what the two heights imply.
+        // (c) The rests differ by the configured drop; the capsule must have moved by what the two heights imply.
         const implied = (S.standHeight - S.crouchHeight) / 2;
         if (Math.abs(standHalf - crouchHalf - implied) > 1e-3) problems.push(`the half-height moved ${(standHalf - crouchHalf).toFixed(3)}m, the two heights imply ${implied.toFixed(3)}m`);
-        if (Math.abs(crouchY - standY) > TOL) problems.push(`the crouched rest ${crouchY.toFixed(3)}m is not the standing rest ${standY.toFixed(3)}m`);
+        const drop = S.camera.crouchDrop;
+        if (Math.abs(standY - crouchY - drop) > TOL) problems.push(`the crouched rest ${crouchY.toFixed(3)}m is ${(standY - crouchY).toFixed(3)}m below the standing rest ${standY.toFixed(3)}m, want crouchDrop ${drop} (tolerance ${TOL})`);
 
         const peak = Math.max(upMost, lowMost);
         return {

@@ -179,6 +179,15 @@ edges. **What to look for:** whether it now hugs the middle of walkways in a
 way that reads as timid, or walks a longer way round than you would. If it
 does, that is a tuning question and worth saying - the margin is a number.
 
+### A crouch lowers your eye a little (J18, 2026-11-29)
+
+Crouch (hold Ctrl) and stand again, in third person, on both maps. Your view
+should sink about **0.18m** - a hand's width, most of the horizon kept - and
+ease down smoothly, then ease back up on release, with **no jump up first**
+(J16 fixed that pop; before J18 the eye did not move at all). Say if 0.18 is
+too little or too much: `camera.crouchDrop` is the one number (D107).
+`the-camera-settles-onto-a-crouch-without-popping-up-first` holds it.
+
 ### The camera no longer has a blind spot beside you (J10, 2026-11-20)
 
 In third person the camera checks for walls twice - once from your centre,

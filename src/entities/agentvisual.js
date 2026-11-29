@@ -17,6 +17,9 @@ import { reactEase } from './reactions.js';
 import { boomUp, boomSweep, boomDistance, boomClear, boomOrigin, BOOM_CASTS_PER_FRAME } from './boomgeometry.js';
 
 const S = CONFIG.shade;
+/** The two capsule half-heights the crouch drop is measured between; derived so they cannot drift from `_resize`. */
+const STAND_HALF_Y = S.standHeight / 2;
+const CROUCH_HALF_Y = S.crouchHeight / 2;
 /** The knife lives in combat config; the arc that draws it reads the same
  *  number `swing()` in agent.js arms the timer with. */
 const KNIFE_SWING_TIME = CONFIG.combat.knife.swingAnimTime;
@@ -373,7 +376,11 @@ export const VISUAL = {
       this._animTime, this.speed, S.sprintSpeed, cam.bob,
       this.state === SHADE_STATE.GROUND && this.speed > 0.2
     );
-    const pivotY = this._smoothPosition.y - this._smoothHalfY + cam.up + this._dip + bob;
+    // D107: the eye sinks `crouchDrop` over the crouch. The fraction reads the
+    // smoothed half-height, so it eases on the position's own factor (J16); a
+    // standing Shade gives 0 and exactly the pivot it had before.
+    const crouchFraction = Math.min(1, Math.max(0, (STAND_HALF_Y - this._smoothHalfY) / (STAND_HALF_Y - CROUCH_HALF_Y)));
+    const pivotY = this._smoothPosition.y - this._smoothHalfY + cam.up - cam.crouchDrop * crouchFraction + this._dip + bob;
     const pivot = { x: this._smoothPosition.x, y: pivotY, z: this._smoothPosition.z };
 
     const cosPitch = Math.cos(this.pitch);

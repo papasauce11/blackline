@@ -638,6 +638,13 @@ export const CONFIG = {
     camera: {
       back: 2.2,
       up: 1.4,
+      /**
+       * Metres the eye sinks on a full crouch (D107, Josh 2026-11-23: lower it
+       * part way, 0.15-0.2m, keep most of the horizon). Scaled by how far the
+       * eased half-height has come down, so it rides J16's smoothing and cannot
+       * pop; a tune of this is a decision, not a drift.
+       */
+      crouchDrop: 0.18,
       /** Lateral offset so the body does not sit under the crosshair. */
       side: 0.45,
       /** Collision-aware pullback. */
