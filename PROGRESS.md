@@ -25682,3 +25682,45 @@ The confirm (11:40-11:44, both maps: the census with `roomverb.js` and `mixer.js
 **Nothing landed.** Each job on the line still owes its break before it lands
 (P2), as each job's QUEUE.md entry names it. I5 and I7 owe the closing verify
 (D117), which is the 17:00 run's.
+
+## I5 and I7 land; P19 makes the staged line land whole on batched breaks (2026-11-29, 17:00 run)
+
+**The gate was skipped by rule.** The tree was clean and
+`git diff --stat 2434afc..HEAD -- src scripts tests index.html package.json
+package-lock.json` was empty - the three commits since the 11-29 verify are the
+audit, the session's records and two stamps - so P2's gate did not apply and the
+run started on the work.
+
+**The line replayed.** `land-i5-i7` and `stage-held-nine` both sat on `40df02b`,
+two record commits behind HEAD, so the whole nineteen-commit chain was replayed
+onto `de71d5a` as `line-1129` (`9c77b69` to `9b56f5d`). **No conflict**: the two
+commits in between touch only `HANDOFF.md`, `PROGRESS.md`, `QUEUE.md`,
+`TRAPS.md` and `version.json`, and the line touches `src/`,
+`scripts/suitereport.mjs` and `PLAYTEST.md`. `git diff stage-held-nine line-1129
+-- src scripts PLAYTEST.md` is empty, so the replay is the same tree.
+
+**I5 and I7 landed.** Both were proved in full before the audit on 2026-11-29
+(D117) - their own checks on both maps, the census set, every audio check and
+both breaks - so the branch fast-forwarded to `8b71ddc` and pushed. That is the
+closing verify D117 was waiting for, and it is this run's.
+
+**P19, and why one-at-a-time landing does not exist.** D117 had said to prove the
+line's nine jobs one at a time and land each on its own proof. The PM was asked
+and found the hole: **the line's commits are interleaved**, four jobs' fix
+commits sitting later than other jobs' feature commits, so the only prefixes in
+which every job is fully fixed are the **first commit** and the **tip**. A
+prefix that lands J16's fix (commit 9) also lands I3 and I4 unfixed, and J16's
+unfixed check is vacuous - it never moved the rig it read, and had passed on any
+pivot since it was written. Nor is the one surviving prefix clean: at H121 alone
+the tip is not that prefix plus absent jobs, because `agentvisual.js` is edited
+again by J16, J18 and J17. So the line lands **whole**, on breaks batched at the
+tip, with one full verify over all eleven jobs; partial progress carries to the
+next run and lands nothing. P19 has the whole call and D117's last sentence is
+amended to it.
+
+**One-at-a-time was refused on its cost as well as its shape**: nine serial
+proofs at ten to twenty-five minutes each is 90 to 225 minutes against D79's
+hour, and every one of those runs would close with its own two-run verify of a
+tree already green. What is actually missing per job is **one red reading**: the
+tip is byte-identical to the tree whose own checks and census set all went green
+on 2026-11-29, so only P2's break is owed.

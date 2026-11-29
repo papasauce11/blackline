@@ -3438,7 +3438,7 @@ that may not take it is a sentence in `harness.js` and a short one: `visual.js`,
 ### D117 — A Sunday session proves and stages and lands nothing: I5 and I7 wait, proved, on `land-i5-i7` for the next run's closing verify (2026-11-29)
 **The lead's call, Provisional.** P8 makes a closing verify the full two-run verify, 2h07m at its last reading, and the weekly audit owns the one suite from 10:07 to about 11:15; Josh's two hours ended at 11:31. Landing I5 and I7 after the audit's commit would have put two unverified commits on the deployed branch and started a verify ending near 13:30 with nobody leading it. Holding them costs one run's delay and nothing else, because the 17:00 run starts by landing a proven branch. So I5 and I7 were proved **before 10:07**, from a worktree (the census set and every audio check, the two fixes their first run found, the breaks), and wait on `land-i5-i7` (`2fa47b8`, on `d38c6b6`).
 
-The rest of the held work is one line on top of it, `stage-held-nine` - **H121, J16, J14, I3, I4** in P7's order, then **J18, L1** and **H133**, built this session - each pick parse-checked and every conflict kept on both sides. **A staged line is not a verify**: its first run of five checks found four reds, every one in a check and none in the game - J16's crouch check never moved the rig it read, and had passed on any pivot since it was written; I3's band left out the loop's damping; I4 held two renders to 1e-9; L1's reading printed an overwritten value. Each is fixed by its own commit on the line. **For the 17:00 run:** fast-forward `land-i5-i7` onto the audit's commit, push, and run the closing verify; then prove the line's jobs one at a time on their subsets and breaks, and land each only on its own proof (P2).
+The rest of the held work is one line on top of it, `stage-held-nine` - **H121, J16, J14, I3, I4** in P7's order, then **J18, L1** and **H133**, built this session - each pick parse-checked and every conflict kept on both sides. **A staged line is not a verify**: its first run of five checks found four reds, every one in a check and none in the game - J16's crouch check never moved the rig it read, and had passed on any pivot since it was written; I3's band left out the loop's damping; I4 held two renders to 1e-9; L1's reading printed an overwritten value. Each is fixed by its own commit on the line. **For the 17:00 run:** fast-forward `land-i5-i7` onto the audit's commit, push, and run the closing verify; then prove the line's jobs one at a time on their subsets and breaks, and land each only on its own proof (P2). **Amended by P19 (2026-11-29):** there is no one-at-a-time landing, because the line's only fully-fixed prefixes are its first commit and its tip - the line lands whole, on breaks batched at its tip.
 
 ## PM calls — the project manager's decisions (Fable, since 2026-11-03)
 
@@ -4808,3 +4808,34 @@ reaches a player.
 **Return to the PM if** the cut picture is under 5.6x; `2cc1d86` reads a
 different cost per frame; the instrument dies on the fixed tree; or two runs pass
 without a completed verify.
+
+### P19 — The staged line lands whole, on batched breaks at its tip (2026-11-29)
+
+`line-1129`'s only fully-fixed prefixes are its first commit and its tip (I3's
+fixes are commits 12, 14 and 16 of 16), so **there is no prefix landing**:
+`phases-14-45` fast-forwards to the tip only when all nine jobs — **H121, J16,
+J18, J14, I3, I4, L1, H133, J17** — have a break read red on its own clause at
+that tip. **Breaks may share a runner pass** when they share no file and no
+subject; a red off its clause, or a green, voids that job's reading alone and it
+is re-run singly. The restore is an empty `git diff` against the tip plus one
+green pass of all nine jobs' ids and the census set, both maps. **A proof counts
+only for the tree that lands**: readings carry across a fix commit only if it
+touches nothing but that job's own check file. Partial progress carries to the
+next run and lands nothing — H121 included. One full two-run verify closes the
+run and stands for I5, I7 and the nine (P2's eight-job cap excepted once for this
+batch of eleven, nothing new being built in the run; P13's two-proof ledger was
+P12's staged regime and does not bind a healthy-canary run). A verify red is
+attributed at the tip and at `8b71ddc`, **not** across the interleaved commits,
+whose pre-fix states are known red and prove nothing. A run that has pushed
+`src` always runs its verify; `UNVERIFIED BATCH` stays P7/P8's, for a machine
+that cannot finish one.
+
+**Refused:** landing before the breaks (the line's first run found four reds in
+five checks, one of them vacuous, and the deployed branch is what Josh's friends
+play); one job a run (90–225 minutes of serial proofs for a tip already green);
+prefix landing (no clean prefix exists). **The prefix-versus-tip question
+dissolves** with the prefixes: where it survives, at H121 alone, the answer is
+no, because `agentvisual.js` is edited again by J16, J18 and J17, so the tip is
+not H121's prefix plus absent jobs. D117's last sentence is amended to this.
+Nothing here is Josh's: it is verify policy and landing order, and D79's hour is
+respected rather than stretched.
