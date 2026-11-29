@@ -25499,3 +25499,64 @@ and neither was passing for an unrelated reason. Under the break the hit-stop
 half cost 78,109ms on the plant against its green 45,894ms, which is the
 un-cleared edge pausing and resuming its way through extra frames. `main.js`
 restored from a saved copy and diffed clean against HEAD.
+
+## The batch verified: ten jobs green in one two-run pass, and the only red was the one the summary drops (2026-11-29, the 02:00 run)
+
+P8's full two-run verify ran at `2434afc` on a quiet machine and **passed**:
+plant **282 / 1 / 10** twice (2,183,959 and 2,223,649ms), yard **264 / 1 / 28**
+twice (1,560,857 and 1,522,819ms), **flaky empty, 0 console errors, exit 0**,
+2h07m of wall for the four runs. It covers the whole ten-job batch - **J2**
+`21ae6b1`, **J3** `6284d19`, the smoke fix `105b93a`, **H131** `5da95f1`, **J9**
+`419c188`, **H134** `464471d` (with `1fefb00`), **H136** `54a28e0`, **H137**
+`5efde1e`, **J2b** `68e2d9c` and **J2d** `8b1222b` - which had been pushed and
+unverified since 11-25, through two nights of stall deaths, a differential and
+P18. The `UNVERIFIED BATCH` heading is off HANDOFF.md in the same commit as this
+entry.
+
+**The one red in every run was `the-frame-budget-holds-everywhere-not-just-at-site-a`**,
+which is H140's job and is bench-dropped at summary time, so `suite: OK` and
+exit 0 printed beside it with the `bench only:` line naming it. Four runs named
+four different worst viewpoints - `deck-mid@0` 810.30ms, `stair-hall-head@0`
+**27.00ms**, `store-east-yard@3` 551.90ms, `site-a@2` 584.80ms - each on one
+sample, and the 27.00ms reading is the one worth keeping: thirty times under the
+run beside it and still over the 8.33ms ceiling. One sample of this check spans
+two orders of magnitude on one machine in one night, which is the argument for
+H140's nine-sample median in a single line. It is **not** a regression of
+anything in the batch; the 11-22 verify printed the same shape.
+
+**What the verify says about J2d, which is the reason it could finish at all.**
+The shake half read 49,970 and 53,761ms on the plant and 33,186 and 22,505ms on
+the yard; the hit-stop half 60,742 / 62,448 and 30,863 / 24,717; the
+cheap-picture scope's own check 3,311-3,826ms. The shake half alone was
+**613,151ms** on 11-28 before the scope existed - this run it is a check among
+checks. Both halves are green on both maps in both runs, which is the first time
+either has been read twice on the same tree.
+
+**Numbers worth carrying.** The renderer's pipeline tail was **54.1-54.9%** of
+every one of the four runs - over half the wall, consistently, which is P18's
+0.8-1.4s frame showing up at suite scale and not a leak (P10, P18: do not
+re-diagnose it). Warm-up: 60 frames in 51.6 and 52.4s on the plant, 29.9 and
+28.3s on the yard, slowest single frame 15,013ms. The two runs of each map
+spread **2%** of the longest (plant 39,690ms, yard 38,038ms), so F16's
+comparability condition holds and the pair is readable. The slowest ten of each
+map's first run top out at **80,534ms** (`every-route-reads-lit-from-its-foot`,
+plant) and **55,782ms** (the main-menu thumbnail check, yard) - inside H143's
+120s line with 1.5x to spare, and those two are what H143 will be read against.
+Runs 2 and 4's slowest lists were not extracted. `ceiling:` 17 modules within 50
+of 600, nearest `src/tests/difficulty.js` at **600 with 0 left**, of 251 loaded.
+
+**The prune.** Eleven worktrees were kept and six removed with their branches -
+the spent J3, J9 (two), H134, H137 and a stamp-only tree. All six were clean, and
+every file each of them touched was read against the branch first (H109): the new
+modules were byte-identical, and the four differences were all the branch being
+*ahead* (`DEATHS_FLOOR` 12 to 20, J2c's `answered`/`unanswered` lines in
+`watchdog.mjs`, and later jobs' rows in `config.js`, `tests/index.js`,
+`breathdrawn.js`, `rngdraws.js`). Nothing of a builder's was dropped unrecorded.
+Kept: the seven held jobs' trees, J5's `ab07ca53aaf635a3e` (D103), `wt-k12`, and
+J2c's two instrument trees with their unpushed `diag-j2c-instrument` branch.
+
+**The run's own shape.** 02:14 to 03:00 of work - J2d built and proved, J2b
+closed, the instrument's three runs - then the verify from 03:29 to 05:36
+outside D79's hour, as P18 allows. One lead correction is recorded in `2434afc`:
+the instrument's list was never 41 ids, it is 42 prefixes and 41 checks, and I
+had deduced the count from prose where H138 asks for a count off a details file.

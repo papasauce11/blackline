@@ -1641,6 +1641,18 @@ the end of this list, never ahead of a game-facing job.
   named, and inside a *voided* stage, so
   it is not a verdict either (P14). The re-read above stands unchanged: the check
   is bench-dropped at summary time and is not blocking a verify.
+  **Four more, 2026-11-29's completed two-run verify** - the first full verify
+  since the re-read, and the first time the sightings are all verdicts the
+  summary itself dropped: `deck-mid@0` **810.30ms** and `stair-hall-head@0`
+  **27.00ms** (plant runs 1 and 2), `store-east-yard@3` **551.90ms** and
+  `site-a@2` **584.80ms** (yard runs 3 and 4), each on one sample, four
+  different worst viewpoints in four runs of the same two maps on one quiet
+  machine. `stair-hall-head@0`'s **27.00ms** is the useful one: thirty times
+  under the run beside it and still over the 8.33ms ceiling, so one sample
+  spans two orders of magnitude and the check's own words about wanting nine
+  are the whole story. The suite printed `suite: OK` and exited **0** all four
+  times with the `bench only:` line naming it, so the re-read is now confirmed
+  by a green verify and not only by a voided stage.
 
 - [ ] **H141 (S)** `DEATHS_FLOOR` lags the ledger it guards. `src/tests/donedef.js`
   holds `DEATHS_FLOOR = 20` and `traps-md-holds-the-traps-and-handoff-points-at-it`
