@@ -31,8 +31,10 @@
  * (d) the settle happens inside `SETTLE_FRAMES`. The check runs on the map the
  * suite is on, and the suite runs both.
  *
- * **The breaks to make:** `crouchDrop: 0` in config.js reds clause (c)
- * ("is not `crouchDrop` below"); the raw half-height back in the pivot
+ * **The breaks to make:** `crouchDrop: 0` in config.js reds clause (c) on
+ * D107's range (Josh: 0.15-0.2m), since the rests clause reads the config
+ * and would agree with any value; the drop term taken out of the pivot reds
+ * the rests clause (the rests come out equal); the raw half-height back in the pivot
  * (agentvisual.js, `_updateCamera`: `this._smoothHalfY` becoming `this.half.y`
  * in the `- this._smoothHalfY + cam.up` term) reds clause (a) naming a camera
  * above its standing rest on the commit frame.
@@ -46,6 +48,9 @@ import { CONFIG } from '../config.js';
 const S = CONFIG.shade;
 /** Metres of slack on a rest: float noise, not the 0.4m pop. */
 const TOL = 0.005;
+/** D107's range for the crouch drop: Josh asked for part way, about 0.15-0.2m. */
+const D107_MIN = 0.15;
+const D107_MAX = 0.2;
 /** Frames a settle may take; the position ease alone is 45 to 99.9%, and the fixed camera has no ease left to wait for. Unmeasured, declared (J16). */
 const SETTLE_FRAMES = 60;
 /** Frames driven per phase, past the declared settle so a late creep shows. */
@@ -124,6 +129,8 @@ export function register(debugTools) {
         const implied = (S.standHeight - S.crouchHeight) / 2;
         if (Math.abs(standHalf - crouchHalf - implied) > 1e-3) problems.push(`the half-height moved ${(standHalf - crouchHalf).toFixed(3)}m, the two heights imply ${implied.toFixed(3)}m`);
         const drop = S.camera.crouchDrop;
+        // D107 (Josh, 2026-11-23): part way, 0.15-0.2m. The clause below reads the config, so it would agree with any drop; this is what holds the value.
+        if (!(drop >= D107_MIN && drop <= D107_MAX)) problems.push(`crouchDrop is ${drop}m, outside D107's ${D107_MIN}-${D107_MAX}m (Josh: lower it part way)`);
         if (Math.abs(standY - crouchY - drop) > TOL) problems.push(`the crouched rest ${crouchY.toFixed(3)}m is ${(standY - crouchY).toFixed(3)}m below the standing rest ${standY.toFixed(3)}m, want crouchDrop ${drop} (tolerance ${TOL})`);
 
         const peak = Math.max(upMost, lowMost);
