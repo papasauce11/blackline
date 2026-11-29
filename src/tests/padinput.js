@@ -181,7 +181,7 @@ export function register(debugTools) {
           };
           const inside = read(0.10).forward;
           const full = read(1).forward;
-          const half = read(0.5);
+          const half = { forward: read(0.5).forward };
           const want = (0.5 - P.deadzone) / (1 - P.deadzone);
           if (inside !== 0) problems.push(`(c) a stick at 0.10, inside the ${P.deadzone} deadzone, read forward ${inside}`);
           if (full !== 1) problems.push(`(c) a full push read forward ${full}, not 1`);
