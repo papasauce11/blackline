@@ -249,7 +249,7 @@ export function register(debugTools) {
       // the job that forgets it is exactly the job about to write a module up
       // to 600. The field and not a second count: two answers about a line
       // number is the defect this would otherwise introduce, and
-      // `runnerguard.js` holds this object against the prose above so the
+      // `runnerceiling.js` holds this object against the prose above so the
       // two cannot drift.
       const ceiling = {
         modules: sizes.length,

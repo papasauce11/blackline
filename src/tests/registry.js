@@ -52,7 +52,7 @@ import { codeOf } from './sourcetext.js';
  * by a file reaching its ceiling rather than by anybody noticing the shape,
  * and a declared row is the difference between a decision and a surprise.
  *
- * Read **as code**, and anchored to the line start. `runnerguard.js` carries
+ * Read **as code**, and anchored to the line start. `runnerceiling.js` carries
  * the regex literal `/export function summary/` - it reads the runner's
  * reporter, which has one - and the strong reader leaves a literal where it
  * found it (H68's trap from the other end), so an unanchored pattern over the
