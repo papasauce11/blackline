@@ -156,7 +156,9 @@ export class AudioSystem {
     this._noiseBuffer = buffer;
 
     if (this.map) {
-      this.ambience = new Ambience({ audio: this, mapId: this.map.id, rooms: this.map.rooms, listener: this.listener });
+      // The room a bed swells in is the human's, as the ear is (I7): a human Warden hears his own room, not the Shade's.
+      const audio = this;
+      this.ambience = new Ambience({ audio: this, mapId: this.map.id, rooms: this.map.rooms, listener: { get position() { const body = audio._human(); return body ? body.position : null; } } });
       this.ambience.start();
       this.roomverb = new RoomVerb({ audio: this, rooms: this.map.rooms });
       this.roomverb.start();
@@ -403,7 +405,7 @@ export class AudioSystem {
     if (this.device) this.device.sample();
     if (this.ambience) this.ambience.step();
     this._hears.place(this.context.listener, this._human(), state.camera);
-    if (this.roomverb) this.roomverb.update(this.listener && this.listener.position);
+    if (this.roomverb) { const body = this._human(); this.roomverb.update(body && body.position); }
 
     // Section 14: a low sine pad that fades in as the accumulator rises above
     // 50. It is the one sound that is not spatialised, because it is telling
