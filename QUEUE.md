@@ -1705,6 +1705,25 @@ K4, K5, K7.
   deliberately slowed past the floor and greens on the branch as it stands, its
   detail names the slowest check on both maps, and the `frames:` line names the
   ten heaviest by rendered frames.
+- [ ] **H144 (S)** A subset prefix that matches no check shrinks the instrument
+  silently. J2d's 49-id proof ran 48 checks a map, and the missing one was the
+  prefix `f4-probe` - which is not a check at all: `tests/engine.js:185` hands
+  it to `suite.runChecks()` from **inside** the F4 loop check's own body, so it
+  is never registered and no `--subset` can ever match it. **TRAPS.md's "41-id
+  instrument" has therefore only ever been able to run 40**, and its three
+  recorded deaths at "39, 37, 39 of 41" were one check short of complete rather
+  than two. H138 asked a run to count what it got against what it asked for,
+  and that count was being read against a total wrong by one. *The fix:* the
+  suite reads its own `--subset` as alternatives, and for any alternative that
+  matched no registered id on a map it prints one `subset:` line naming the
+  unmatched prefixes and the count it actually ran - so the instrument's size
+  is a reading and not a tally kept by hand in a trap file. Not a red: a
+  deliberately narrow subset on an older tree is a legitimate run, and H138's
+  lesson is about *knowing*, not about refusing. *done-when:* a check drives
+  the parser with a subset carrying one real id and one that matches nothing
+  and reads the unmatched prefix back out of the line, and the suite's own
+  output names `f4-probe` when it is asked for. The count in TRAPS.md is
+  already corrected (J2d).
 - [x] **K1 (M)** Search like a person — done 2026-11-03, under Done. `src/systems/aisearch.js` (the SEARCH mixin, hiding spots, tops and vantages), `the-warden-searches-behind-cover-and-looks-up-at-tops-it-cannot-reach`.
 - [x] **K6 (M)** Difficulty at range — done 2026-11-03, under Done. `aimSettle` on the three `ai.difficulty` presets, `_enter`/`_fireBurst` in `src/systems/ai.js`, the margin clause and `SEPARATION_FRACTION` in `each-difficulty-is-quicker-to-see-you-and-quicker-to-kill-you`, a fourth number in `difficulty-preset-reaches-the-ai`. H99 folded in and green.
 - [x] **K2 (M)** Hearing with memory — done 2026-11-03, under Done. `src/systems/aihearing.js` (attention per room, the room target), `seq` on noise events, `CONFIG.ai.hearing`, `the-warden-remembers-what-it-heard-room-by-room`.
@@ -1842,7 +1861,14 @@ provisional; the rule for "thin" is mechanical, never a tag.
   finisher; a light shake on a grenade within a few metres only, harder the
   closer; both under a setting.
   *done-when:* the fixed step count is unchanged by hit-stop in a check.
-- [~] **J2b (S)** J2 freezes the page about 25 minutes into a plant run - the fix. **The stall
+- [x] **J2b (S)** J2 freezes the page about 25 minutes into a plant run - the fix -
+  **done 2026-11-29 (the 02:00 run)**, under Done. Nothing about the code changed
+  this run: J2d made the picture cheap enough for the suite to finish reading it.
+  All four checks green on both maps in the 49-id sitting (133ms and 124ms for the
+  pause check, 201ms and 144ms for the banked-stop one), nothing killed, flaky
+  empty - and the break reverting `main.js:376` to a bare `togglePause();` reds
+  both predicted clauses on both maps. P17's condition is met. *The original entry
+  follows.* **The stall
   is J2's** by P16's terms (2026-11-27): the batch tree died at 273 of 280 with
   `a-climbing-cell-outside-its-stairs-declared-width-is-never-firm` in flight,
   and the same evening a plant run at `2cc1d86` and one at `2cd7e41` with J2
@@ -1900,7 +1926,22 @@ provisional; the rule for "thin" is mechanical, never a tag.
   1.61x on a run (820,378 against 510,144ms) and nothing more. PROGRESS.md has
   the readings; **P18** settles the split and the policy. No check was weakened,
   no threshold moved, nothing landed.
-- [ ] **J2d (M)** A cheap picture for a check that reads no pixel (P18). A
+- [x] **J2d (M)** A cheap picture for a check that reads no pixel - done
+  2026-11-29 (the 02:00 run), under Done. **The shake half is 50,529ms on the
+  plant and 27,488ms on the yard, and the hit-stop half 45,894ms and 24,799ms**,
+  all four under H143's 120s with 2.4x of margin at the thinnest.
+  `harness.cheapPicture(body)` cuts the drawing buffer to 320x180, turns the post
+  off and **holds the quality level** - without the hold the first frame inside
+  would have restored the expensive picture silently, which its own break proves
+  (`holdQuality` to `false` reds with *"left the buffer at 896x503, not
+  320x180"*). Opt-in per check, no branch in `main.js`'s frame path, restored in
+  a `finally`. **The gain on a whole check is 12.1x, not the frame's 49.4x**: the
+  frames outside the scope and the check's own work are untouched, and the run's
+  pipeline tail grew from 1ms to 10,971ms. New check
+  `the-cheap-picture-scope-cuts-the-buffer-for-one-check-and-puts-it-back-exactly`
+  (`src/tests/cheappicture.js`, 162), six clauses, two of which report themselves
+  as unexercised rather than passing. Design under **D116**. `8b1222b`. *The original entry
+  follows.* A
   rendered frame costs over a second here, so J2's shake half costs 613s for
   486 frames and any check that renders more than ~180 frames outruns
   `--stall`'s 240s and reads from outside as a held page. *What it is:* a
@@ -2446,6 +2487,31 @@ ends with a gallery Josh looks at (`npm run shot -- --pose all`).
 ---
 
 ## Done
+
+- **J2d** A cheap picture for a check that reads no pixel. `harness.cheapPicture(body)`
+  (`src/harness.js`, beside `renderFrame`) cuts the drawing buffer to
+  `CONFIG.debug.cheapPicture` (320x180, the full buffer's aspect ratio), sets
+  `SETTINGS.post` false, calls `post.setSize()` so the post's targets follow,
+  and **holds the quality level** - `syncQuality()` runs before every draw and
+  `applyQuality` sizes the renderer back to the window, so without the hold the
+  first frame inside would restore the expensive picture silently. Synchronous,
+  because the suite's checks are. Opt-in per check; J2's two halves take it and
+  nothing else, every clause and every 4ms frame verbatim. **Shake half 613,151ms
+  to 50,529ms on the plant** (27,488ms yard), hit-stop half 45,894ms and
+  24,799ms, all under H143's 120s. **12.1x on a check, not the frame's 49.4x.**
+  `the-cheap-picture-scope-cuts-the-buffer-for-one-check-and-puts-it-back-exactly`
+  in `src/tests/cheappicture.js` (162), six clauses, two self-reporting; one
+  census row in `tests/breathdrawn.js`. Two breaks red through the suite on both
+  maps and a third by hand for the hold. D116. `8b1222b`.
+- **J2b** The resume's Esc no longer outlives the toggle - closed 2026-11-29. The
+  code landed 11-28 as a WIP (`68e2d9c`) with only two of its four checks ever
+  settled by the suite, because the shake half held the page for 613 seconds and
+  the proof subset was killed three times. **J2d made it readable and nothing
+  about the code changed**: all four checks green on both maps in one 49-id
+  sitting, and the break reverting `main.js:376` to a bare `togglePause();` reds
+  both predicted clauses on both maps - *"the match paused itself again on frame
+  1 after a resume that ran no step"* and *"a pause mid-stop changed the fixed
+  step count: 55 against 4"*. P17's condition met.
 
 - **I1** Ambience beds. Each map plays a synthesised, seeded 12s bed that loops
   without a seam: the plant a 60Hz transformer hum with a slow beat, sparse

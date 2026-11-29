@@ -25313,3 +25313,182 @@ identically (`restoredIdentical: true`). **The control:** the same reading on
 2,653ms - within 3%, and 68.5x cut. **So J2's runtime is cleared by measurement
 rather than by reading** (P6's lesson), the P17-against-D115 question is
 settled in D115's favour, and J2d is clear to build with a very large margin.
+
+## J2d — A cheap picture for a check that reads no pixel
+
+P18 left the shape of this to the lead and the reading to the measurement: a
+rendered frame costs 0.8-1.4s of software rasterization here, J2's shake half
+renders about 486 of them, and 613,151ms of check is a check no verify can
+reach. **The shake half is now 50,529ms on the plant and 27,488ms on the yard,
+and the hit-stop half 45,894ms and 24,799ms** - all four under H143's 120s with
+the thinnest margin at 2.4x, where the done-when asked only for "under 120s on
+both maps at the default pin".
+
+**What was built.** `harness.cheapPicture(body)` (`src/harness.js`, 102 to 145
+lines), beside `renderFrame` because that is the only other place a check
+reaches the picture. It cuts the drawing buffer to `CONFIG.debug.cheapPicture`
+- 320x180, the full buffer's aspect ratio - sets `SETTINGS.post` false, calls
+`post.setSize()` so the post's targets follow, runs `body`, and puts all three
+back in a `finally`. **Synchronous**, because the suite's checks are: `run: (h)
+=> ...` returns a verdict and not a promise, so an async scope would have meant
+rewriting every check that wanted one. The size goes in and out divided by the
+same pixel ratio, so the round trip is exact on a display where the ratio is
+not 1 - `scripts/zdiag-cut.js` handed `domElement.width` straight back, which
+is only correct at the ratio this machine happens to have.
+
+**The quality hold is the half of it the brief did not start with.** `main.js`
+calls `syncQuality()` before every draw and `applyQuality` sizes the renderer
+back to `window.innerWidth`, so the first frame inside the scope would have
+restored the expensive picture and the scope would have bought **nothing,
+silently**. `holdQuality` is the seam the menu's thumbnail strip already uses
+for the same reason (H23); a hold something else owns is not an error and is
+not this call's to release. This is not a reading taken on trust: the break for
+it replaces `holdQuality(...)` with `false` and the check reds with *"a frame
+that synced a changed quality level inside the scope left the buffer at
+896x503, not 320x180: the hold did not stop it"* - 896x503 being the probe's
+window, which is `applyQuality` doing exactly what was predicted.
+
+**Who took it.** J2's two halves (`src/tests/impactfeel.js`, 407 to 414), and
+nothing else. Every clause, every number and every 4ms and 16ms frame is
+verbatim - the diff is two `run:` lines, two closing lines and a header
+paragraph, because the wrapper opens and closes at the column the old arrow
+function did. The third check renders about ten frames and stays on the full
+picture. **No check that reads a pixel or times a draw may take the scope**
+(`visual.js`, `timedrenders.js`, `performance.js`, `quality*.js`,
+`camerafeed.js`, `xraydraw.js`): that rule is a sentence in `harness.js` and
+nothing enforces it, which is said in the new check's header rather than left
+to be discovered.
+
+**The check** is `the-cheap-picture-scope-cuts-the-buffer-for-one-check-and-
+puts-it-back-exactly` (`src/tests/cheappicture.js`, 162). Six clauses: it cuts
+(a), it puts every reading back character-for-character (b), the post's own
+targets follow it rather than staying full-size behind a cut buffer (c), the
+per-frame quality sync cannot undo it (d), a throw restores it and surfaces its
+own error unchanged (e), and a 16ms frame inside it still runs a fixed step
+(f). The geometry is compared as one string - pixel ratio, canvas, buffer,
+level, post, shadow map, outline counts and every render target - so "exactly"
+is a comparison and not a list of fields somebody forgot one of. It reads no
+pixel and **never calls `performance.now()`**, so it owes
+`every-check-that-times-a-draw` no row; the 49.4x is a reading of this
+machine's renderer, recorded and not asserted.
+
+**Two clauses report themselves rather than passing.** (d) says *"the pin could
+not be moved off `<level>`, so the hold clause proves nothing"* if no second
+level exists, and (c) says the post has no targets to read - the shape
+`impactfeel.js` already uses for *"the shake was not on the camera before ...,
+so the clause below proves nothing"*. That shape was added because the first
+version of (d) **was** vacuous and would have passed every gate saying nothing:
+it moved `SETTINGS.quality`, and `scripts/suite.mjs:407` pins the page to
+`quality=medium` unless the run's own `--query` carries a `quality=`, so
+`activeQuality()` - `pinned ?? SETTINGS.quality` - never read the value the
+clause was setting. It moves the **pin** now. Caught in review, before any
+suite time was spent on it.
+
+**How it was proved.** P8's canary first, as every run opens: the 24-id census
+set, both maps, **24 of 24 on each**, 126,143ms plant and 84,254ms yard -
+**3m30s for the two**, inside P8's eight minutes, 0 flaky, 0 console errors,
+`otherRunners: []`. **And it caught the job**: `every-check-that-poses-a-body-
+declares-what-the-breath-and-the-gait-do-to-it` red on both maps with
+*"cheappicture.js renders a frame and is in neither list; classify it in POSED
+or ALSO_DRAWN"*. That is H52's seventy-minute lesson collected for three and a
+half minutes against an uncommitted tree. The fix is one row in
+`tests/breathdrawn.js` (507 to 513): `cheappicture.js`, `reach: 'none'`, `proof:
+'nobody'`, the classification `impactfeel.js`, `quality.js` and `qualityhold.js`
+already carry - and it was checked against the proof's own terms rather than
+asserted, since a `nobody` entry's text may contain none of `readPixels`,
+`.grab()`, `userData.parts`, `mesh.rotation` or `mesh.position`, and this
+module contains none of the five. It reads the buffer's size, the quality
+record and the post's target dimensions, and never looks at a body.
+
+Then **one proof sitting**, 49 id prefixes over both maps at the default pin -
+the new check, the checks of every module the job touched, J2b's 18-id set and
+the whole 24-check census: **GATEOK, 48 passed and 0 failed on each map**,
+301,411ms plant and 193,626ms yard, flaky empty, 0 console errors. The five
+that matter, in ms:
+
+| check | plant | yard |
+|---|---|---|
+| `the-cheap-picture-scope-...` | 41 | 44 |
+| the hit-stop half | **45,894** | 24,799 |
+| the shake half | **50,529** | 27,488 |
+| J2b's banked-stop check | 201 | 144 |
+| `pause-stops-the-world-...` | 133 | 124 |
+
+The cheap-picture check's detail line, identical on both maps: *"pin medium,
+level moved to low and held at medium; buffer 1280x720 before, 320x180 inside,
+1280x720 after; post targets inside: sceneTarget 320x180s4; a 16ms frame inside
+ran 1 step(s)"*.
+
+**The gain on a check is 12.1x, not 49.4x, and the difference is where the
+record should look next.** 613,151ms to 50,529ms on the plant is the shake
+half's whole cost against its whole cost, and it is twelve times and not
+forty-nine because the frames outside the scope, the check's own non-drawing
+work and the restore are untouched. The run's **pipeline tail grew from the
+canary's 1ms to 10,971ms** (3.6% of the plant, 6,990ms and 3.6% of the yard),
+which is some of the cut frames' cost reappearing where F11 attributes it
+rather than where the check spent it. 12.1x is many times what the done-when
+asked for; 49.4x is the frame's number and was never the check's.
+
+**The break, through the suite, both maps.** Deleting the one line
+`renderer.setSize(was.w / ratio, was.h / ratio, false);` from the scope's
+`finally`: **GATEFAIL=1, 0 passed and 1 failed on each map**, clause (b) red
+with *"the scope did not put the picture back: before [pixelRatio 1 canvas
+1280x720 buffer 1280,720 level medium post true shadowMapSize 1024 outlines
+13/0 targets: sceneTarget 1280x720s4] after [... canvas 320x180 buffer 320,180
+... targets: sceneTarget 320x180s4]"* - and clause (e) red beside it, the same
+defect read through the throw path. Restored from a saved copy and diffed
+against it: identical. **The second break, by hand on the probe**, is the one
+that proves the hold rather than the restore: `holdQuality(...)` replaced with
+`false`, and the check reds with *"a frame that synced a changed quality level
+inside the scope left the buffer at 896x503, not 320x180: the hold did not stop
+it; the level read low mid-scope where the hold should have kept it at medium"*.
+
+**A finding the proof turned up, and it corrects the record.** The subset's
+`f4-probe` prefix matched **no check on either map**. It is not a missing
+check: `f4-probe` is an *inner* check that the F4 loop check hands to
+`suite.runChecks()` inside its own body (`tests/engine.js:185`), so it is never
+registered and **no subset can ever match it**. So TRAPS.md's "41-id
+instrument" has only ever been able to run **40**, and the three deaths on
+record as "39, 37, 39 of 41" were one check short of complete rather than two.
+H138's rule - count what the runner reports against what you asked for - was
+being applied against a total that was wrong by one. The count is corrected in
+TRAPS.md and **H144** is queued for the general case: a subset prefix that
+matches nothing should say so rather than quietly shrinking the instrument.
+
+**Disclosures.** Clause (c) requires *every* post target to be the cut size, so
+a half-resolution target added later would red it rather than be allowed -
+deliberate, and it would force the conversation, but it is a clause that will
+need amending the day the post grows one. The divide-by-ratio round trip is
+correct by construction and has only ever been exercised at a ratio of 1, which
+is the only ratio this machine has. And the scope's rule - no check that reads
+a pixel or times a draw - is enforced by nothing: it is a sentence in
+`harness.js` and a paragraph in the new check's header, and the day somebody
+wraps `visual.js` in it the suite will report a confident wrong answer rather
+than a red. **No check was weakened, no threshold moved, nothing skipped.**
+
+## J2b — closed: the resume's Esc no longer outlives the toggle
+
+J2b's code landed as a WIP on 2026-11-28 (`68e2d9c`) with all four checks green
+on `npm run probe` and **the suite having settled only two of them**, because
+the proof subset was killed three times and the shake half - a 613-second check
+- was one of the page-holders. P17's condition for calling it done was both
+halves and the pause check green on both maps plus the break. **J2d made that
+reachable and this run read it**: in the 49-id sitting, `a-hit-stops-...`
+45,894ms plant and 24,799ms yard, `a-blast-shakes-...` 50,529ms and 27,488ms,
+`pause-stops-the-world-without-banking-time` 133ms and 124ms, and
+`a-new-match-starts-off-the-shake-...` 201ms and 144ms - **all four green on
+both maps, nothing killed, flaky empty**. Nothing about J2b's code changed this
+run; what changed is that the suite could finish reading it.
+
+**The break, both maps.** `main.js:376` reverted from `} else if
+(input.pressed('pause')) { togglePause(); input.clearEdges(); }` to the bare
+`togglePause();`, which is exactly the fix J2b made: **GATEFAIL=1, 0 passed and
+2 failed on each map**. `pause-stops-the-world-without-banking-time` red with
+*"the match paused itself again on frame 1 after a resume that ran no step: the
+Esc that resumed was still pending"*, and the hit-stop half red beside it with
+*"a pause mid-stop changed the fixed step count: 55 against 4 with the same
+pause and no blow"* - the predicted pair, so the one line carries both clauses
+and neither was passing for an unrelated reason. Under the break the hit-stop
+half cost 78,109ms on the plant against its green 45,894ms, which is the
+un-cleared edge pausing and resuming its way through extra frames. `main.js`
+restored from a saved copy and diffed clean against HEAD.

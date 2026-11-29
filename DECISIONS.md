@@ -3384,6 +3384,57 @@ pipeline-drain death recurs there, read which GL call in `drainPipeline`
 blocks. Then P8's full two-run verify.
 **Provisional, 2026-11-28, the lead's call. Override any time.**
 
+### D116 — J2d's cheap picture is a harness scope a check opts into, and it holds the quality level while it is up (2026-11-29)
+
+P18 settled *that* the picture must get cheap for a check that reads no pixel
+and left the shape of it to the lead. Four shapes were available and this is
+the one that landed.
+
+**Taken: a synchronous `cheapPicture(body)` on the harness** (`src/harness.js`,
+beside `renderFrame`), which a check opts into by wrapping its own body in it.
+It cuts the drawing buffer to `CONFIG.debug.cheapPicture` — 320x180, the full
+buffer's aspect ratio — turns `SETTINGS.post` off, calls `post.setSize()` so the
+post's targets follow, and puts all three back in a `finally`. Synchronous
+because the suite's checks are: `run: (h) => ...` returns a verdict, not a
+promise, and an async scope would have meant rewriting every check that wanted
+it. The size goes in and out divided by the same pixel ratio, so the round trip
+is exact on a display where the ratio is not 1 — `scripts/zdiag-cut.js` passed
+`domElement.width` straight back, which is only correct at ratio 1 and this
+machine is the only place that has been true.
+
+**And it holds the quality level for its own length**, which the brief did not
+start with and the frame path demands: `main.js` calls `syncQuality()` before
+every draw, and `applyQuality` sizes the renderer back to `window.innerWidth`
+— so the first frame inside the scope would have restored the expensive picture
+and the scope would have bought nothing, silently. `holdQuality` is the seam the
+menu's thumbnail strip already uses for the same reason (H23). A hold something
+else owns is not an error and not this call's to release.
+
+**Refused: a flag on the registration** (`cheapPicture: true`, read by the
+runner). It reads better at the call site and keeps a check's body untouched,
+but it puts the scope in `ui/autosuite.js`, which is 576 of 600 lines, and makes
+the harness's cheapest property — that a check drives the engine through one
+object and nothing else — a thing the runner also has an opinion about. The
+wrapper costs two lines a check and no new owner.
+
+**Refused: cutting the level to `low` instead of the buffer.** It is one seam
+rather than three and it is what a player would get. But `low` also drops the
+shadow map and the outlines, and the outlines are geometry a check can read off
+the tree (`qualityReadings().outlines`), so the cheap picture would no longer be
+the same *scene* — and the 49.4x J2c measured was the buffer and the post, with
+the level left alone.
+
+**Refused: making it unconditional for every check.** Named here because it is
+the tempting one: most checks read no pixel and the whole suite would get 49x
+cheaper. But the rule is unenforceable from inside — nothing can tell a luma
+read from an arithmetic one — and a check that quietly started reading a 320x180
+game would be a wrong answer rather than a red. Opt-in means the list of checks
+that may not take it is a sentence in `harness.js` and a short one: `visual.js`,
+`timedrenders.js`, `performance.js`, `quality*.js`, `camerafeed.js`,
+`xraydraw.js`.
+
+**Provisional, 2026-11-29, the lead's call. Override any time.**
+
 ## PM calls — the project manager's decisions (Fable, since 2026-11-03)
 
 Josh, 2026-11-03, made himself the sponsor and gave the next-highest
