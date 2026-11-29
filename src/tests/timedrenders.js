@@ -207,6 +207,20 @@ const CLOCKED = [
     proof: 'detail',
     note: 'times the frame that warms the death camera\'s view, because a cold view took 39s here and the camera\'s own guard is 16.5s (F5). The number is printed only in the branch that explains a guard that fired, and no clause compares it with anything',
   },
+  {
+    module: 'roomverb.js',
+    check: 'a-room-holds-its-sound-and-outdoors-only-slaps-it-back',
+    verdict: 'none',
+    proof: 'nodraw',
+    note: 'I3. `performance.now()` caps, at `check.waitSeconds`, a wait for the audio context\'s own `currentTime` to run the room\'s ease and half again; the verdict reads the context\'s clock and the rendered tail, and the wall clock only says when to give up. No draw and no GL call is inside it (found unclassified on the staged line\'s first run, 2026-11-29)',
+  },
+  {
+    module: 'mixer.js',
+    check: 'the-mixer-sets-each-bus-through-the-graph-and-a-blur-mutes-the-master',
+    verdict: 'none',
+    proof: 'nodraw',
+    note: 'I4. `performance.now()` bounds `waitAudio()` at 4s while it yields for the context\'s own `currentTime` to move; what is asserted is that the audio clock moved and what the buses read, never the wall interval. No draw and no GL call is inside it (found unclassified on the staged line\'s first run, 2026-11-29)',
+  },
 ];
 
 /**
