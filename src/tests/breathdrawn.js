@@ -117,6 +117,12 @@ export const DRAWN = [
     note: 'J2. Counts the fixed steps each frame ran and reads the one camera local position and roll: no framebuffer, and no part of a posed body',
   },
   {
+    module: 'cheappicture.js',
+    reach: 'none',
+    proof: 'nobody',
+    note: 'J2d. Renders six frames and reads nothing off any of them: the drawing buffer\'s size, the quality record, the post\'s render-target dimensions and the frame\'s fixed-step count. It is in this list because it draws, not because it looks - and the scope it tests is the reason the two impactfeel halves above draw a 320x180 picture at all',
+  },
+  {
     module: 'sitetint.js',
     reach: 'none',
     proof: 'hidden',

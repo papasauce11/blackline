@@ -39,6 +39,13 @@
  * arithmetic between the two modules, and a rendered frame cannot put a 70ms
  * delta on the clock on purpose. The same disclosure J3's check carries.
  *
+ * **The cheap picture** (J2d). The first two halves draw into
+ * `h.cheapPicture`, the 320x180 buffer with the post off, because neither reads
+ * a pixel: both read the fixed-step count and the camera's own local transform,
+ * and the shake half alone renders about 486 frames, which at a second a frame
+ * outran the suite's watchdog. The third check renders about ten and stays on
+ * the full picture.
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
@@ -145,7 +152,7 @@ export function register(debugTools) {
     id: 'a-hit-stops-the-picture-without-costing-the-simulation-a-step',
     spec: 'J2, D89',
     name: 'A knife hit holds the picture for a beat of wall clock and the fixed step count is unchanged, across a pause and at any frame length; the stop sits under a setting and leaves nothing behind',
-    run: (h) => {
+    run: (h) => h.cheapPicture(() => {
       const problems = [];
       const was = { hitStop: SETTINGS.hitStop };
       let detail = '';
@@ -219,14 +226,14 @@ export function register(debugTools) {
         h.setPaused(false);
       }
       return { pass: problems.length === 0, detail: problems.length === 0 ? detail : problems.join('; ') };
-    },
+    }),
   });
 
   debugTools.registerAutoTest({
     id: 'a-blast-shakes-the-camera-by-its-distance-and-ends-on-exactly-zero',
     spec: 'J2, D89',
     name: 'A blast shakes the camera by its distance and no further than the configured subtle bound; the shake sits under a setting, a cinematic frame mid-shake is untouched by it, and it ends on exactly zero',
-    run: (h) => {
+    run: (h) => h.cheapPicture(() => {
       const problems = [];
       const was = { screenShake: SETTINGS.screenShake };
       let detail = '';
@@ -304,7 +311,7 @@ export function register(debugTools) {
         h.setPaused(false);
       }
       return { pass: problems.length === 0, detail: problems.length === 0 ? detail : problems.join('; ') };
-    },
+    }),
   });
 
   debugTools.registerAutoTest({

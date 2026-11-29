@@ -140,6 +140,7 @@ import { register as registerIdleLife } from './idlelife.js';
 import { register as registerReactions } from './reactions.js';
 import { register as registerDustLight } from './dustlight.js';
 import { register as registerImpactFeel } from './impactfeel.js';
+import { register as registerCheapPicture } from './cheappicture.js';
 import { register as registerSprintFov } from './sprintfov.js';
 
 /** @param {import('../ui/debug.js').DebugTools} debugTools */
@@ -384,6 +385,8 @@ export function registerAutoTests(debugTools) {
   registerReactions(debugTools);
   // J6: dust by fall height, a scuff's puff, one unshadowed frame of muzzle flash, sparks on metal and the pool caps; it steps and photographs through the lens, draws a frame of its own and ends in a fresh match.
   registerDustLight(debugTools);
+  // J2d: the cheap-picture scope cuts the drawing buffer and the post's targets for one check, holds the quality level against the frame's own sync, puts every number back exactly even when the body throws, and leaves the simulation's steps alone; it draws frames of its own and ends in a fresh match.
+  registerCheapPicture(debugTools);
   // J2: a hit-stop holds the picture and costs the simulation no step, a frag shakes the camera by its distance, both sit under a setting and a pause freezes a stop; it drives frames of its own and ends in a fresh match.
   registerImpactFeel(debugTools);
   // J3: a ragdoll falls along the hit, its limbs trail the tip, it is at rest inside a second and then writes exactly nothing, and a reinsert clears it; it steps effects directly on both bodies and restores them, so it ends in the state it began.

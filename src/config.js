@@ -2183,6 +2183,15 @@ export const CONFIG = {
      */
     detailBudget: 400,
     /**
+     * The drawing buffer a check that reads no pixel may draw into for its own
+     * length (J2d, `harness.cheapPicture`): measured at 49.4x the full 1280x720
+     * picture on this machine's software renderer (J2c, P18) - 2,653ms a frame
+     * to 54ms. It is not smaller because 320x180 keeps the full buffer's aspect
+     * ratio, so nothing a check reads off the camera or the projection changes
+     * shape; a smaller picture would buy time nobody is short of.
+     */
+    cheapPicture: { width: 320, height: 180 },
+    /**
      * The bug report (H12): how far back the input journal reaches, in
      * simulation seconds, how many console lines it keeps, and how much of
      * each - a report is pasted into a message, so a stack trace is cut.

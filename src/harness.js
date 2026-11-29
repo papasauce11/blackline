@@ -7,7 +7,8 @@
  * for every live object and the handful of loop functions a check may drive.
  */
 
-import { CONFIG } from './config.js';
+import { CONFIG, SETTINGS } from './config.js';
+import { holdQuality, releaseQuality } from './quality.js';
 
 /**
  * @param {Record<string, () => any>} live one getter per engine object, so
@@ -80,6 +81,48 @@ export function createHarness(live, root) {
       debugState.harnessFrames = (debugState.harnessFrames || 0) + 1;
       renderFrame(delta);
       return delta;
+    },
+
+    /**
+     * Run `body` with the picture cut to `CONFIG.debug.cheapPicture` and the
+     * post off, then put every number back exactly (J2d, P18). A rendered frame
+     * costs a second here and the drawing buffer is nearly all of it, so a
+     * check that reads no pixel and times no draw pays 1/49th of the picture
+     * for its own length. Synchronous, because the suite's checks are; it
+     * returns whatever `body` returns and a throw inside it restores first.
+     *
+     * **Who may not take it:** any check that reads a pixel or times a draw -
+     * `visual.js`, `timedrenders.js`, `performance.js`, `quality*.js`,
+     * `camerafeed.js`, `xraydraw.js`. A cheap picture is a different picture,
+     * and a luma read off it is not the player's. Nothing enforces that; it is
+     * opt-in per check and adds no branch to `main.js`'s frame path.
+     *
+     * The quality hold is part of it: `syncQuality()` runs before every draw and
+     * `applyQuality` sizes the renderer back to the window, which would restore
+     * the expensive picture on the first frame inside. A hold something else
+     * already owns (the menu baking its cards) is not an error - it keeps the
+     * level still on its own, and is not this call's to release. The size goes
+     * in and out divided by the same pixel ratio, so the round trip is exact on
+     * a display where the ratio is not 1.
+     */
+    cheapPicture(body) {
+      const renderer = live.renderer && live.renderer();
+      if (!renderer) return body();
+      const post = live.post && live.post();
+      const held = holdQuality('a check is drawing a cheap picture');
+      const ratio = renderer.getPixelRatio();
+      const was = { w: renderer.domElement.width, h: renderer.domElement.height, post: SETTINGS.post };
+      try {
+        SETTINGS.post = false;
+        renderer.setSize(CONFIG.debug.cheapPicture.width / ratio, CONFIG.debug.cheapPicture.height / ratio, false);
+        if (post && post.setSize) post.setSize();
+        return body();
+      } finally {
+        SETTINGS.post = was.post;
+        renderer.setSize(was.w / ratio, was.h / ratio, false);
+        if (post && post.setSize) post.setSize();
+        if (held) releaseQuality();
+      }
     },
   };
 
