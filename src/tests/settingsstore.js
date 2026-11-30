@@ -53,6 +53,8 @@ function changedValues() {
     // FOVs to different degrees on purpose: a round trip that wrote the same
     // value into both halves of a pair would pass with the pair swapped.
     mouseSensitivityY: defaults.mouseSensitivityY + 0.0004,
+    // L4's: off 1, and by a different amount than either mouse axis.
+    padLookScale: defaults.padLookScale + 0.5,
     fovShade: defaults.fovShade + 12,
     fovWarden: defaults.fovWarden - 8,
     headBob: !defaults.headBob,

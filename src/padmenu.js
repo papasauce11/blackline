@@ -50,9 +50,21 @@ export class PadMenu {
       else stick = x > 0 ? 'more' : 'less';
     }
 
-    // A capture is the keyboard's whole attention (H8); the pad does not
-    // end it, and does not move the ring under it.
-    if (!menu.open || menu.binding) return;
+    if (!menu.open) return;
+    if (menu.binding) {
+      // A keyboard capture is the keyboard's whole attention (H8); the pad does
+      // not end it, and does not move the ring under it. A pad capture (L4) is
+      // the pad's: the first code struck - `pressed` is in the order they
+      // arrived - is the answer, and is spent so the game cannot also act on
+      // it. Start is spent too when it cancels, or `pause` would open the pause
+      // menu on top of the page it was meant to leave.
+      if (menu.bindingDevice !== 'pad') return;
+      for (const code of pad.pressed) {
+        if (menu.bindPad(code)) pad.pressed.delete(code);
+        break;
+      }
+      return;
+    }
 
     if (stick) menu.nav(stick);
     for (const [code, verb] of VERBS) {

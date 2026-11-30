@@ -134,8 +134,10 @@ export class Pad {
     // Capped, so a tab that slept a minute does not turn the camera when it wakes.
     const dt = Math.min(wallDelta, CONFIG.pad.lookMaxDelta);
     // The sign of the mouse: a push right turns right, which is a negative yaw.
-    this.look.yaw = -this._stick.x * CONFIG.pad.lookYawRate * dt;
-    this.look.pitch = (SETTINGS.invertY ? -this._stick.y : this._stick.y) * CONFIG.pad.lookPitchRate * dt;
+    // L4: the player's dial, read live so the settings page moves it mid-turn.
+    const scale = SETTINGS.padLookScale;
+    this.look.yaw = -this._stick.x * CONFIG.pad.lookYawRate * scale * dt;
+    this.look.pitch = (SETTINGS.invertY ? -this._stick.y : this._stick.y) * CONFIG.pad.lookPitchRate * scale * dt;
   }
 
   /** The left stick for an `Input.axis(negative, positive)` pair, or 0 for a pair it does not drive. */

@@ -116,6 +116,14 @@ export function createPanels({
       // back up rather than merely cleared here.
       input().swallowPress();
     },
+    // L4: the pad's half of the same page, from the same Input.
+    padBindings: () => (input() ? input().padBindings : null),
+    padConflicts: () => (input() ? bindingConflicts(input().padBindings) : new Map()),
+    onRebindPad: (action, code) => {
+      if (!input()) return;
+      input().rebindPad(action, code);
+      saveBindings(input());
+    },
     onResetBinding: (action) => {
       if (!input()) return;
       input().resetBinding(action);

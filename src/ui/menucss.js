@@ -110,6 +110,11 @@ export const MENU_CSS = `
 }
 #bl-menu .bindrow .value { min-width: 96px; text-align: right; }
 #bl-menu .bindrow .value.waiting { color: ${hex(P.shadeTeal)}; }
+/* L4: the pad's cell, narrower than the key's - the pad's labels are short -
+   and orange when its button is on another action too. */
+#bl-menu .bindrow .value.pad { min-width: 64px; margin-left: 10px; font-size: 11px; white-space: nowrap; }
+#bl-menu .bindrow .value.pad.shared { color: ${hex(P.wardenOrange)}; }
+#bl-menu .bindrow .value.pad.waiting { color: ${hex(P.shadeTeal)}; }
 #bl-menu .bindrow .value.small {
   min-width: 0; margin-left: 18px; font-size: 10px; opacity: 0.4;
   color: ${hex(P.shadeTeal)};

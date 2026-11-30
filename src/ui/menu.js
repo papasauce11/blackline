@@ -64,6 +64,9 @@ export class Menu {
    * @param {()=>Map<string,string[]>} [handlers.conflicts] codes bound to more than one
    *   action (H8), which the controls page shows rather than refuses
    * @param {(action:string, code:string)=>void} [handlers.onRebind] press-to-bind (H8)
+   * @param {()=>object} [handlers.padBindings] the live pad buttons (L4)
+   * @param {()=>Map<string,string[]>} [handlers.padConflicts] pad codes bound to more than one action
+   * @param {(action:string, code:string)=>void} [handlers.onRebindPad] press-to-bind, on the pad (L4)
    * @param {(action:string)=>void} [handlers.onResetBinding] one row back to its shipped keys
    */
   constructor(handlers) {
@@ -88,6 +91,12 @@ export class Menu {
      * check has to be able to see that it started and that it ended.
      */
     this.binding = null;
+    /**
+     * Whose capture it is (L4): `'keys'`, H8's own, or `'pad'`. Only meaningful
+     * while `binding` is set, and anything but `'pad'` reads as the keyboard's,
+     * so a capture started before this existed behaves as it always did.
+     */
+    this.bindingDevice = 'keys';
 
     this._onKeyDown = (event) => this._key(event);
     window.addEventListener('keydown', this._onKeyDown);
@@ -206,6 +215,23 @@ export class Menu {
     this.render();
   }
 
+  /**
+   * The button a waiting pad cell was given (L4), handed up by `PadMenu`, which
+   * is the only thing that can see one. Start cancels and binds nothing: it is
+   * pause's, as Escape is the keyboard's, and so the one button nothing can be
+   * moved onto. Returns whether a pad capture was waiting to take it.
+   *
+   * @param {string} code a pad code, `PadA` and so on
+   */
+  bindPad(code) {
+    if (!this.binding || this.bindingDevice !== 'pad') return false;
+    const action = this.binding;
+    this.binding = null;
+    if (code !== 'PadStart' && this.handlers.onRebindPad) this.handlers.onRebindPad(action, code);
+    this.render();
+    return true;
+  }
+
   /** Put the ring where `this.focus` says. */
   _paint() {
     for (let i = 0; i < this.rows.length; i++) {
@@ -228,6 +254,13 @@ export class Menu {
     // the only key it spends on itself is Escape, the way out.
     if (this.binding) {
       event.preventDefault();
+      // L4: a pad capture is the pad's. The keyboard has one way in, which is
+      // out - Escape - and every other key is spent on nothing, so a key can
+      // never end up in the pad column.
+      if (this.bindingDevice === 'pad') {
+        if (event.code === 'Escape') { this.binding = null; this.render(); }
+        return;
+      }
       this._bindCaptured(event.code);
       return;
     }

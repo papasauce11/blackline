@@ -110,6 +110,20 @@ export class Input {
     this._rebuildLookup();
   }
 
+  /**
+   * The pad's half of a row (L4): the struck button becomes the action's first
+   * pad code, an alternate is left alone, as `rebind` does for keys.
+   */
+  rebindPad(action, code) {
+    if (!this.padBindings[action]) this.padBindings[action] = [];
+    this.padBindings[action][0] = code;
+  }
+
+  /** Replace an action's whole list of pad codes: one row of a stored keymap (L4). */
+  setPadBinding(action, codes) {
+    this.padBindings[action] = codes.slice();
+  }
+
   /** Codes currently bound to an action. */
   getBinding(action) {
     return this.bindings[action] ? this.bindings[action].slice() : [];
@@ -121,7 +135,16 @@ export class Input {
     for (const action of Object.keys(DEFAULT_BINDINGS)) {
       this.bindings[action] = DEFAULT_BINDINGS[action].slice();
     }
+    this.resetPadBindings();
     this._rebuildLookup();
+  }
+
+  /** The pad's shipped buttons (L4). */
+  resetPadBindings() {
+    this.padBindings = {};
+    for (const action of Object.keys(DEFAULT_PAD_BINDINGS)) {
+      this.padBindings[action] = DEFAULT_PAD_BINDINGS[action].slice();
+    }
   }
 
   /**
@@ -154,6 +177,8 @@ export class Input {
   resetBinding(action) {
     if (!DEFAULT_BINDINGS[action]) return;
     this.bindings[action] = DEFAULT_BINDINGS[action].slice();
+    // L4: a row is keys and pad, and its reset puts both back.
+    if (DEFAULT_PAD_BINDINGS[action]) this.padBindings[action] = DEFAULT_PAD_BINDINGS[action].slice();
     this._rebuildLookup();
   }
 

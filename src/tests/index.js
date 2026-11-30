@@ -151,6 +151,7 @@ import { register as registerOcclusion } from './occlusion.js';
 import { register as registerEar } from './ear.js';
 import { register as registerPadInput } from './padinput.js';
 import { register as registerPadMenu } from './padmenu.js';
+import { register as registerPadRebind } from './padrebind.js';
 import { register as registerMixer } from './mixer.js';
 
 /** @param {import('../ui/debug.js').DebugTools} debugTools */
@@ -422,4 +423,6 @@ export function registerAutoTests(debugTools) {
   registerPadInput(debugTools);
   // L3: the pad walks the menu - d-pad and left stick (once per push, hysteresis, no repeat) move the ring, A opens settings and is spent, a slider steps and returns, B goes back, a rebind capture is left alone, a hidden menu leaves A to the game; it restores the pad, the settings and the page.
   registerPadMenu(debugTools);
+  // L4: a pad button is rebound from the controls page with the pad itself (a key binds nothing into it, Start cancels), the game holds the new button and not the old, a reload keeps it and a record from before L4 loads the shipped buttons, and the pad look row scales a full right push; it restores the keymap, the stored record, the pad, the setting and the page.
+  registerPadRebind(debugTools);
 }

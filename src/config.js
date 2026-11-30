@@ -2392,6 +2392,9 @@ export const CONFIG = {
     /** Bounds and fixed scalars. Not user-adjustable, so they live here. */
     mouseSensitivityMin: 0.0004,
     mouseSensitivityMax: 0.008,
+    /** The pad's look multiplier's ends (L4): a quarter to three times the shipped rates in `CONFIG.pad`. */
+    padLookScaleMin: 0.25,
+    padLookScaleMax: 3,
     adsSensitivityMultiplier: 0.65,
     /**
      * The field-of-view slider's ends (H9, D59). Both roles share them, and
@@ -2416,6 +2419,7 @@ export const CONFIG = {
     bounds: {
       mouseSensitivity: ['mouseSensitivityMin', 'mouseSensitivityMax'],
       mouseSensitivityY: ['mouseSensitivityMin', 'mouseSensitivityMax'],
+      padLookScale: ['padLookScaleMin', 'padLookScaleMax'],
       fovShade: ['fovMin', 'fovMax'],
       fovWarden: ['fovMin', 'fovMax'],
       masterVolume: ['volumeMin', 'volumeMax'],
@@ -2447,6 +2451,13 @@ export const CONFIG = {
        */
       mouseSensitivity: 0.0022,
       mouseSensitivityY: 0.0022,
+      /**
+       * The pad's look sensitivity (L4): a multiplier on both axes of
+       * `CONFIG.pad.lookYawRate`/`lookPitchRate`, which stay Josh's feel
+       * numbers (D84). A scale and not a rate, so the player turns a dial and
+       * the shipped feel stays what 1 means.
+       */
+      padLookScale: 1,
       invertY: false,
       /**
        * The field of view each role's camera sits at (H9). Two, because the
@@ -2809,7 +2820,7 @@ export const BINDING_GROUPS = [
  * every row does what it did (D55).
  */
 export const SETTINGS_GROUPS = [
-  ['look', ['bl-sens', 'bl-sensy', 'bl-fov-shade', 'bl-fov-warden', 'bl-bob', 'bl-sprint-fov', 'bl-stop', 'bl-shake', 'bl-inv', 'bl-post', 'bl-quality']],
+  ['look', ['bl-sens', 'bl-sensy', 'bl-pad-look', 'bl-fov-shade', 'bl-fov-warden', 'bl-bob', 'bl-sprint-fov', 'bl-stop', 'bl-shake', 'bl-inv', 'bl-post', 'bl-quality']],
   ['audio', ['bl-vol', 'bl-vol-fx', 'bl-vol-amb', 'bl-vol-ui', 'bl-mute']],
   ['match', ['bl-len', 'bl-diff', 'bl-brief']],
   ['system', ['bl-dbg', 'bl-reset']],
