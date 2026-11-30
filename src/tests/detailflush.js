@@ -35,6 +35,7 @@
  */
 
 import { detailsPayload, shapeResult } from '../../scripts/details.mjs';
+import { sayReads } from '../../scripts/watchdog.mjs';
 import { uncommented } from './sourcetext.js';
 
 const RUNNER = '/scripts/suite.mjs';
@@ -211,13 +212,36 @@ export function register(debugTools) {
         }
       }
 
+      // 5. The kill line says which silence it saw. A read that resolves null
+      // was a held thread, a refused evaluate or a page with nothing published,
+      // and counted as one number it sent the 2026-11-29 diagnosis after the
+      // wrong cause. Driven through the pure sentence, then the poll is read to
+      // hold that it still keeps the kinds apart. The break that reddens this
+      // clause is the held verdict's `answered === 0 && timedOut > 0` in
+      // sayReads changed to `false`.
+      const held = sayReads({ timedOut: 24 });
+      const refusal = 'Target page, context or browser has been closed';
+      const gone = sayReads({ timedOut: 18, refused: 6, firstRefusal: refusal });
+      const crashed = sayReads({ crashed: true, timedOut: 24 });
+      const kept = sayReads({ answered: 24 });
+      if (!held.includes('0 of 24') || !held.includes('the main thread was held')) problems.push(`a page that answered none of 24 reads, every one timed out, does not read as a held main thread: "${held}"`);
+      if (!gone.includes('0 of 24') || !gone.includes('the page was gone, not held') || !gone.includes(refusal)) problems.push(`a page whose reads were refused is not called gone, with the refusal's own words: "${gone}"`);
+      if (!crashed.includes('the page crashed') || crashed.includes('the main thread was held')) problems.push(`a crash reported by Playwright does not win over a held thread: "${crashed}"`);
+      if (!kept.includes('24 of 24') || !kept.includes('the page kept answering')) problems.push(`a page that answered all 24 reads is not called still answering: "${kept}"`);
+      if (!watchdog.error) {
+        const said = uncommented(watchdog.body);
+        if (!said.includes('refused') || !said.includes('timedOut')) problems.push(`${WATCHDOG}'s poll does not tell a refused read from a timed-out one, so a gone page and a held one are the same number`);
+        if (said.includes('.catch(() => null)')) problems.push(`${WATCHDOG} swallows a rejected read with .catch(() => null), which is what made a dead page and a held page the same number (2026-11-29)`);
+      }
+
       return {
         pass: problems.length === 0,
         detail: problems.length === 0
           ? 'a run cut after 8 checks parses back in order ending on y3, and a complete run is the shape it was; '
             + 'the shaper survives hand-over as source; the page publishes what has settled, '
             + `the watchdog's loop hands it out, and ${RUNNER} writes it through ${WRITE} from inside the per-run loop and after it; `
-            + 'a direct run keeps the outer carrier by identity, and the flag defaults to false'
+            + 'a direct run keeps the outer carrier by identity, and the flag defaults to false; '
+            + 'the kill line tells a held page, a gone page, a crashed page and an answering page apart'
           : problems.join('; '),
       };
     },

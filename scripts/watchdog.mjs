@@ -30,7 +30,9 @@
 // And the signal handlers: SIGINT and SIGTERM tear the tree down, so
 // stopping a backgrounded run stops it instead of orphaning it.
 
-import { execFileSync } from 'node:child_process';
+// No import of a node builtin at the top: src/tests/detailflush.js imports
+// `sayReads` into the page, where a `node:` specifier does not resolve. The one
+// builtin this file needs is fetched where it is used, as details.mjs does.
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -46,6 +48,7 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
  */
 export function otherRunners() {
   if (process.platform !== 'win32') return [];
+  const { execFileSync } = process.getBuiltinModule('node:child_process');
   const script = [
     '$ErrorActionPreference = "SilentlyContinue"',
     'Get-CimInstance Win32_Process -Filter "Name=\'node.exe\'" |',
@@ -73,6 +76,43 @@ export function otherRunners() {
   } catch {
     return [];
   }
+}
+
+/**
+ * The sentence a kill line carries about what the watcher's heartbeat reads
+ * saw while the beat stood still. Pure: no page, no clock, so the page can
+ * drive it (src/tests/detailflush.js).
+ *
+ * A read resolves null for three different events, and until this existed the
+ * kill line counted them as one number. On 2026-11-29 a verify died saying the
+ * page answered 0 of 24 reads, and everything after was spent on the reading
+ * "the main thread was held" - which that number cannot say. A read that loses
+ * the race against the poll is a held thread; one that is refused is a page
+ * that is gone, crashed or navigating, a different fault with a different fix;
+ * one that resolves with no progress object is a page that is up and has not
+ * published. So, in order of precedence:
+ *
+ *   crashed   Playwright said the renderer crashed. A timed-out read and a
+ *             refused one cannot tell that from a hold on their own, and the
+ *             check the line names is only the last beat this watcher read.
+ *   refused   the page was gone, not held: the evaluate rejected, and the
+ *             first refusal is quoted.
+ *   held      nothing answered and every read timed out: the main thread was
+ *             held.
+ *   answering some read answered: the page kept answering, so the run is
+ *             waiting on something and is not wedged.
+ *
+ * @param {{answered?: number, timedOut?: number, refused?: number, empty?: number, firstRefusal?: string|null, crashed?: boolean}} counts
+ * @returns {string} the clause, without its closing full stop
+ */
+export function sayReads({ answered = 0, timedOut = 0, refused = 0, empty = 0, firstRefusal = null, crashed = false } = {}) {
+  const total = answered + timedOut + refused + empty;
+  const head = `the page answered ${answered} of ${total} heartbeat reads while it stood still`;
+  if (crashed) return `${head}; the page crashed, so the check named above is only the last beat the watcher read`;
+  if (refused > 0) return `${head}; the page was gone, not held: ${refused} read(s) were refused, the first with "${firstRefusal || 'no message'}"`;
+  if (answered === 0 && timedOut > 0) return `${head}; the main thread was held`;
+  if (answered > 0) return `${head}; the page kept answering, so the run is waiting on something and is not wedged`;
+  return head;
 }
 
 /**
@@ -123,8 +163,12 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
   /**
    * The heartbeat src/ui/autosuite.js publishes, copied out of the page.
    * Raced against the poll interval, so a page whose main thread is busy
-   * answers null and counts as a beat that has not moved - rather than
-   * hanging this watcher the way it hung the run.
+   * counts as a beat that has not moved - rather than hanging this watcher
+   * the way it hung the run. The answer is tagged, because a bare null was
+   * three things (see sayReads): `{ beat }` when the evaluate resolved (the
+   * beat is null if the page has no progress yet), `{ refused }` with the
+   * first line of the message when it rejected, `{ timedOut: true }` when it
+   * lost the race.
    *
    * And, when asked, the checks settled since `from` (H134): the page holds
    * a run's results until the run returns, so a run killed here would
@@ -135,7 +179,7 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
    * @param {object} page
    * @param {number} [from] how many settled checks the caller already has
    * @param {string|null} [shapeSource] details.mjs's `shapeResult`, as source
-   * @returns {Promise<object|null>}
+   * @returns {Promise<{beat?: object|null, refused?: string, timedOut?: boolean}>}
    */
   function readBeat(page, from = 0, shapeSource = null) {
     const ask = page.evaluate(([skip, src]) => {
@@ -145,8 +189,8 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
       const beat = { seq: p.seq, done: p.done, total: p.total, inFlight: p.inFlight, last: p.last, phase: p.phase, frameMs: p.frameMs, warmMs: p.warmMs };
       if (src && Array.isArray(s.suiteSettled)) beat.settled = s.suiteSettled.slice(skip).map(new Function('return ' + src)());
       return beat;
-    }, [from, shapeSource]).catch(() => null);
-    return Promise.race([ask, sleep(heartbeatMs).then(() => null)]);
+    }, [from, shapeSource]).then(beat => ({ beat }), e => ({ refused: String((e && e.message) || e).split('\n')[0].trim().slice(0, 160) }));
+    return Promise.race([ask, sleep(heartbeatMs).then(() => ({ timedOut: true }))]);
   }
 
   /**
@@ -182,11 +226,22 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
       // check it names is only the last beat this watcher managed to read.
       let answered = 0;
       let unanswered = 0;
+      // Of the unanswered, which kind (sayReads): the poll won the race, the
+      // evaluate was refused, or the page resolved with nothing published.
+      let timedOut = 0;
+      let refused = 0;
+      let empty = 0;
+      let firstRefusal = null;
+      // A crashed renderer is the one thing a timed-out read and a refused one
+      // cannot tell apart on their own; Playwright says it outright.
+      let crashedAt = null;
+      page.on('crash', () => { crashedAt = Date.now(); });
       const have = [];
       while (!settled) {
         await sleep(heartbeatMs);
         if (settled) return null;
-        const beat = await readBeat(page, have.length, carry && carry.shapeSource);
+        const read = await readBeat(page, have.length, carry && carry.shapeSource);
+        const beat = read.beat || null;
         if (settled) return null;
         if (beat && beat.settled) {
           const fresh = beat.settled;
@@ -196,8 +251,14 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
             try { carry.onSettled(have); } catch { /* the file is the caller's; the run is not */ }
           }
         }
-        if (beat && beat.seq !== seq) { seq = beat.seq; seen = beat; movedAt = Date.now(); answered = 0; unanswered = 0; continue; }
-        if (beat) answered++; else unanswered++;
+        if (beat && beat.seq !== seq) { seq = beat.seq; seen = beat; movedAt = Date.now(); answered = 0; unanswered = 0; timedOut = 0; refused = 0; empty = 0; firstRefusal = null; continue; }
+        if (beat) answered++;
+        else {
+          unanswered++;
+          if (read.timedOut) timedOut++;
+          else if (read.refused !== undefined) { if (!refused++) firstRefusal = read.refused; }
+          else empty++;
+        }
         const still = Date.now() - movedAt;
         // Two budgets, because two things are being told apart (D48). A check
         // that has stopped answering is a hang within four minutes. The suite
@@ -206,7 +267,7 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
         // it is a wait that can legitimately be 265s and rises with the run.
         // Still bounded: a GL call that never returns is still called hung.
         const budget = seen && seen.phase === 'pipeline-wait' ? waitStallMs : stallMs;
-        if (still >= budget) return { still, beat: seen, budget, answered, unanswered };
+        if (still >= budget) return { still, beat: seen, budget, answered, unanswered, timedOut, refused, empty, firstRefusal, crashed: crashedAt !== null };
       }
       return null;
     })();
@@ -224,7 +285,7 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
         ? `; the warm-up had spent ${b.warmMs}ms and the last frame it finished cost ${b.frameMs}ms` : '';
       const which = stall.budget === waitStallMs && waitStallMs !== stallMs ? '--stall-wait' : '--stall';
       throw new Error(`run timed out: the suite heartbeat stood still for ${Math.round(stall.still / 1000)}s`
-        + ` on ${where}; ${at}${warm}; the page answered ${stall.answered} of ${stall.answered + stall.unanswered} heartbeat reads while it stood still. Raise ${which} if the run was merely slow.`);
+        + ` on ${where}; ${at}${warm}; ${sayReads(stall)}. Raise ${which} if the run was merely slow.`);
     }
     return done;
   }
