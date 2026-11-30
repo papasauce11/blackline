@@ -218,72 +218,98 @@ export function register(debugTools) {
       } else {
         const verb = audio.roomverb;
         const context = audio.context;
-        const live = () => ({
-          send: verb.nodes.send.gain.value,
-          delay: verb.nodes.delay.delayTime.value,
-          feedback: verb.nodes.feedback.gain.value,
-          tap: verb.nodes.tap.gain.value,
-        });
-        const stand = (spot) => {
-          h.shade.position.set(spot.x, spot.y + CONFIG.shade.standHeight / 2 + 0.05, spot.z);
-          audio.step(1 / 60);
-        };
-        /** Hold the clock open for the ease and half again, in real seconds; false if the device never ran it. */
-        const settle = () => {
-          const from = context.currentTime;
-          const began = performance.now();
-          while (context.currentTime < from + C.easeSeconds * 1.5 && performance.now() - began < K.waitSeconds * 1000) { /* the audio thread runs on */ }
-          return context.currentTime >= from + C.easeSeconds * 1.5;
-        };
-        const worst = (a, b) => {
-          // The largest share of the whole move any one of the four is still short by.
-          let share = 0;
-          for (const key of ['send', 'delay', 'feedback', 'tap']) {
-            const move = Math.abs(b[key] - a[key]);
-            if (move > 1e-9) share = Math.max(share, Math.abs(live()[key] - b[key]) / move);
-          }
-          return share;
-        };
-
-        const inside = { x: (largest.min.x + largest.max.x) / 2, y: largest.floorY, z: (largest.min.z + largest.max.z) / 2 };
-        const indoor = expected(volumeOf(largest));
-        const outdoor = expected(Infinity);
-        // Out of every declared room: a spawn that is in none, else just over the largest room's ceiling.
-        const spawn = [...map.shadeSpawns, ...map.wardenSpawns].map((s) => s.position)
-          .find((p) => !map.rooms.some((room) => inRoom(room, { x: p.x, y: p.y + CONFIG.shade.standHeight / 2 + 0.05, z: p.z })));
-        const outside = spawn ? { x: spawn.x, y: spawn.y, z: spawn.z } : { x: inside.x, y: largest.ceilingY + 3, z: inside.z };
-
-        h.input.clearAll();
-        stand(inside);
-        if (!settle()) {
-          problems.push(`d: the context's clock ran under ${C.easeSeconds * 1.5}s in ${K.waitSeconds}s (state ${context.state}), so no ease could be read`);
-        } else {
-          const there = worst(outdoor, indoor);
-          if (!(there <= K.settledShare)) {
-            const now = live();
-            problems.push(`d: ${C.easeSeconds * 1.5}s after the Shade stood in ${largest.name} the live verb reads send ${now.send.toFixed(3)} delay ${now.delay.toFixed(4)} feedback ${now.feedback.toFixed(3)} tap ${now.tap.toFixed(3)}, want ${indoor.send.toFixed(3)} / ${indoor.delay.toFixed(4)} / ${indoor.feedback.toFixed(3)} / ${indoor.tap.toFixed(3)} (still ${(100 * there).toFixed(0)}% of the move short)`);
-          }
-          // Out of the room, walking: the held key moves the Shade, and each frame's own step runs the ease.
-          stand(outside);
-          h.input.heldCodes.add('KeyW');
-          const soon = worst(indoor, outdoor);
-          for (let i = 0; i < 6; i++) { h.stepFrames(1); audio.step(CONFIG.time.fixedDt); }
-          h.input.clearAll();
-          if (!(soon >= 1 - K.settledShare)) {
-            problems.push(`d: the verb had already moved ${(100 * (1 - soon)).toFixed(0)}% of the way out the instant the Shade left ${largest.name}; it eases over ${C.easeSeconds}s`);
-          }
-          if (!settle()) {
-            problems.push(`d: the context's clock stopped before the ease out could be read (state ${context.state})`);
-          } else {
-            const here = worst(indoor, outdoor);
-            if (!(here <= K.settledShare)) {
-              const now = live();
-              problems.push(`d: ${C.easeSeconds * 1.5}s after the Shade left ${largest.name} the live verb reads send ${now.send.toFixed(3)} delay ${now.delay.toFixed(4)} feedback ${now.feedback.toFixed(3)} tap ${now.tap.toFixed(3)}, want ${outdoor.send.toFixed(3)} / ${outdoor.delay.toFixed(4)} / ${outdoor.feedback.toFixed(3)} / ${outdoor.tap.toFixed(3)} (still ${(100 * here).toFixed(0)}% of the move short)`);
+        // The send is fed by the effects bus and by nothing else, and Chrome stops
+        // pulling a node once every input it has has gone idle: with no effect
+        // playing, the send's gain is not processed, its automation is not
+        // computed, and `.value` reads where it was however long the clock runs.
+        // The loop behind it (delay, feedback, tap) feeds itself and keeps moving.
+        // That was 2026-11-30's red on the yard - send 1.000 against 0.280 with
+        // feedback and tap within 1% of theirs, after `settle()` had seen the
+        // context's clock run - so the clause rested on whether some earlier
+        // check's sound was still on the bus. A tone at `keepAliveGain` (-80 dB)
+        // on the bus for the length of the clause is the player's own case: a
+        // room heard while something sounds in it. The game needs none of this:
+        // with the next sound the send is processed again and eases on, and
+        // whether Chrome resumes the ramp at its own time or from that moment is
+        // unmeasured - at worst one ease late, on a sound that was not there.
+        const hum = context.createOscillator();
+        const hush = context.createGain();
+        hush.gain.value = K.keepAliveGain;
+        hum.connect(hush);
+        hush.connect(audio.buses.sfx);
+        hum.start();
+        try {
+          const live = () => ({
+            send: verb.nodes.send.gain.value,
+            delay: verb.nodes.delay.delayTime.value,
+            feedback: verb.nodes.feedback.gain.value,
+            tap: verb.nodes.tap.gain.value,
+          });
+          const stand = (spot) => {
+            h.shade.position.set(spot.x, spot.y + CONFIG.shade.standHeight / 2 + 0.05, spot.z);
+            audio.step(1 / 60);
+          };
+          /** Hold the clock open for the ease and half again, in real seconds; false if the device never ran it. */
+          const settle = () => {
+            const from = context.currentTime;
+            const began = performance.now();
+            while (context.currentTime < from + C.easeSeconds * 1.5 && performance.now() - began < K.waitSeconds * 1000) { /* the audio thread runs on */ }
+            return context.currentTime >= from + C.easeSeconds * 1.5;
+          };
+          const worst = (a, b) => {
+            // The largest share of the whole move any one of the four is still short by.
+            let share = 0;
+            for (const key of ['send', 'delay', 'feedback', 'tap']) {
+              const move = Math.abs(b[key] - a[key]);
+              if (move > 1e-9) share = Math.max(share, Math.abs(live()[key] - b[key]) / move);
             }
-            notes.push(`d: ${largest.name} ${indoor.delay.toFixed(3)}s/${indoor.feedback.toFixed(2)} -> outdoors ${outdoor.delay}s/${outdoor.feedback}`);
+            return share;
+          };
+
+          const inside = { x: (largest.min.x + largest.max.x) / 2, y: largest.floorY, z: (largest.min.z + largest.max.z) / 2 };
+          const indoor = expected(volumeOf(largest));
+          const outdoor = expected(Infinity);
+          // Out of every declared room: a spawn that is in none, else just over the largest room's ceiling.
+          const spawn = [...map.shadeSpawns, ...map.wardenSpawns].map((s) => s.position)
+            .find((p) => !map.rooms.some((room) => inRoom(room, { x: p.x, y: p.y + CONFIG.shade.standHeight / 2 + 0.05, z: p.z })));
+          const outside = spawn ? { x: spawn.x, y: spawn.y, z: spawn.z } : { x: inside.x, y: largest.ceilingY + 3, z: inside.z };
+
+          h.input.clearAll();
+          stand(inside);
+          if (!settle()) {
+            problems.push(`d: the context's clock ran under ${C.easeSeconds * 1.5}s in ${K.waitSeconds}s (state ${context.state}), so no ease could be read`);
+          } else {
+            const there = worst(outdoor, indoor);
+            if (!(there <= K.settledShare)) {
+              const now = live();
+              problems.push(`d: ${C.easeSeconds * 1.5}s after the Shade stood in ${largest.name} the live verb reads send ${now.send.toFixed(3)} delay ${now.delay.toFixed(4)} feedback ${now.feedback.toFixed(3)} tap ${now.tap.toFixed(3)}, want ${indoor.send.toFixed(3)} / ${indoor.delay.toFixed(4)} / ${indoor.feedback.toFixed(3)} / ${indoor.tap.toFixed(3)} (still ${(100 * there).toFixed(0)}% of the move short)`);
+            }
+            // Out of the room, walking: the held key moves the Shade, and each frame's own step runs the ease.
+            stand(outside);
+            h.input.heldCodes.add('KeyW');
+            const soon = worst(indoor, outdoor);
+            for (let i = 0; i < 6; i++) { h.stepFrames(1); audio.step(CONFIG.time.fixedDt); }
+            h.input.clearAll();
+            if (!(soon >= 1 - K.settledShare)) {
+              problems.push(`d: the verb had already moved ${(100 * (1 - soon)).toFixed(0)}% of the way out the instant the Shade left ${largest.name}; it eases over ${C.easeSeconds}s`);
+            }
+            if (!settle()) {
+              problems.push(`d: the context's clock stopped before the ease out could be read (state ${context.state})`);
+            } else {
+              const here = worst(indoor, outdoor);
+              if (!(here <= K.settledShare)) {
+                const now = live();
+                problems.push(`d: ${C.easeSeconds * 1.5}s after the Shade left ${largest.name} the live verb reads send ${now.send.toFixed(3)} delay ${now.delay.toFixed(4)} feedback ${now.feedback.toFixed(3)} tap ${now.tap.toFixed(3)}, want ${outdoor.send.toFixed(3)} / ${outdoor.delay.toFixed(4)} / ${outdoor.feedback.toFixed(3)} / ${outdoor.tap.toFixed(3)} (still ${(100 * here).toFixed(0)}% of the move short)`);
+              }
+              notes.push(`d: ${largest.name} ${indoor.delay.toFixed(3)}s/${indoor.feedback.toFixed(2)} -> outdoors ${outdoor.delay}s/${outdoor.feedback}`);
+            }
           }
+          h.input.clearAll();
+        } finally {
+          hum.stop();
+          hum.disconnect();
+          hush.disconnect();
         }
-        h.input.clearAll();
       }
 
       return {

@@ -2248,6 +2248,12 @@ export const CONFIG = {
       settledShare: 0.05,
       /** Real seconds the check waits for the context's clock to run the ease; past it the context is not playing and the clause says so. */
       waitSeconds: 4,
+      /**
+       * Clause (d) holds a tone this loud (-80 dB) on the effects bus while it reads the live verb: the send is fed by
+       * that bus alone, and a node whose every input is idle is not processed, so its gain's `.value` stands still
+       * however far the clock runs (2026-11-30, the yard's red). Far under anything heard; enough to be a live input.
+       */
+      keepAliveGain: 1e-4,
     },
   },
 
