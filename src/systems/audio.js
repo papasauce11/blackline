@@ -26,6 +26,7 @@ import { occlusionFor } from './occlusion.js';
 import { Ear } from './ear.js';
 import { RoomVerb } from './roomverb.js';
 import { Mixer } from './mixer.js';
+import { TensionPad } from './tensionpad.js';
 
 const A = CONFIG.audio;
 /** Seed of the offline render's noise texture, so a rendered sound is the same samples every time. */
@@ -101,7 +102,7 @@ export class AudioSystem {
     this.enabled = true;
 
     this._noiseBuffer = null;
-    this._tension = null;
+    this._pad = new TensionPad(this);
     this._unsubscribe = [];
     this._subscribe();
     this.mixer = new Mixer(this);
@@ -407,45 +408,14 @@ export class AudioSystem {
     this._hears.place(this.context.listener, this._human(), state.camera);
     if (this.roomverb) { const body = this._human(); this.roomverb.update(body && body.position); }
 
-    // Section 14: a low sine pad that fades in as the accumulator rises above
-    // 50. It is the one sound that is not spatialised, because it is telling
-    // the player about the AI's mind, not about a place.
-    const accumulator = state.detectionAccumulator || 0;
-    const target = accumulator > A.tension.threshold
-      ? Math.min(1, (accumulator - A.tension.threshold) / (CONFIG.ai.accumulatorMax - A.tension.threshold)) * A.tension.maxGain
-      : 0;
-
-    if (target > 0 && !this._tension) this._startTension();
-    if (this._tension) {
-      const gain = this._tension.gain.gain;
-      gain.setTargetAtTime(target, this.context.currentTime, A.tension.fadeTime);
-      if (target === 0 && gain.value < 0.001) this._stopTension();
-    }
+    // Section 14's tension pad (systems/tensionpad.js): the AI's mind, not a place.
+    this._pad.update(state.detectionAccumulator || 0);
   }
 
-  _startTension() {
-    const context = this.context;
-    const osc = context.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = A.tension.freq;
-    const gain = context.createGain();
-    gain.gain.value = 0;
-    osc.connect(gain).connect(this.buses.ambience);
-    osc.start();
-    this._tension = { osc, gain };
-  }
-
-  _stopTension() {
-    if (!this._tension) return;
-    try {
-      this._tension.osc.stop();
-    } catch (error) {
-      /* already stopped */
-    }
-    this._tension.osc.disconnect();
-    this._tension.gain.disconnect();
-    this._tension = null;
-  }
+  // The pad's three names as tests/audio.js reaches it, since it moved out.
+  get _tension() { return this._pad.nodes; }
+  _startTension() { this._pad.start(); }
+  _stopTension() { this._pad.stop(); }
 
   // -------------------------------------------------------------------------
   // Voice plumbing
