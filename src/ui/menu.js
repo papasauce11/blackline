@@ -119,8 +119,11 @@ export class Menu {
     this.page = page || 'main';
     // A capture belongs to the page that started it (H8): leaving the
     // controls page with a row still waiting would swallow the first key
-    // pressed anywhere else in the menu.
+    // pressed anywhere else in the menu. And whose capture it was goes with
+    // it (L4): a device left at 'pad' would make the next capture that sets
+    // `binding` without a cell a pad capture, and the keyboard would be deaf.
     this.binding = null;
+    this.bindingDevice = 'keys';
     this.root.classList.remove('hidden');
     this.render();
   }
@@ -227,6 +230,7 @@ export class Menu {
     if (!this.binding || this.bindingDevice !== 'pad') return false;
     const action = this.binding;
     this.binding = null;
+    this.bindingDevice = 'keys';
     if (code !== 'PadStart' && this.handlers.onRebindPad) this.handlers.onRebindPad(action, code);
     this.render();
     return true;
@@ -258,7 +262,7 @@ export class Menu {
       // out - Escape - and every other key is spent on nothing, so a key can
       // never end up in the pad column.
       if (this.bindingDevice === 'pad') {
-        if (event.code === 'Escape') { this.binding = null; this.render(); }
+        if (event.code === 'Escape') { this.binding = null; this.bindingDevice = 'keys'; this.render(); }
         return;
       }
       this._bindCaptured(event.code);
