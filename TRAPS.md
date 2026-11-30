@@ -1631,3 +1631,29 @@ every mark, and a 20-frame yielding timing with the picture cut. **Measure with
 yielding frames**; held frames measure the recording. Cutting the picture to
 320x180 with post off is **49.4x** (2,653ms a frame to 54ms), geometry restored
 identically - which is what J2d is built on.
+
+## `npm run stamp` refuses in silence, and exits 0 doing it
+
+**Twice in two runs** (11-29 and 11-30). `scripts/version.mjs` writes only from
+a clean tree, and when the tree is dirty it prints `version.json: left alone -
+the working tree is dirty` and **exits 0** (`version.mjs:115`). So
+`npm run stamp && git add version.json && git commit -m "Stamp <hash>"` commits
+whatever version.json already held - on both days the closing verify's own
+stamp, several commits stale - and the commit message says the hash it did not
+write. The tell is that a verify leaves version.json dirty, so the stamp after
+it is the one that refuses.
+
+**Do this:** stamp only from a clean tree, and **read what it wrote** (`cat
+version.json`) before `git add`. Not `&&`: a zero exit is not a written stamp.
+**H148** makes it exit non-zero so the chain cannot ship a stale stamp.
+
+## And "the page answered 0 of N reads" has two readings, not one
+
+Item 4 above (J2c) says it means **a frame is in flight**. I9a's verify
+(2026-11-30) adds the other half: since the kill line now names which silence it
+saw, `the main thread was held` tells a held thread from a crashed page (`the
+page crashed`, Playwright's own event), a dead one (`the page was gone, not
+held`, the refusal quoted) and one merely waiting (`the page kept answering`).
+**Held plus item 4 is a strong hint**: a rendered frame costs 0.8-1.4s here, so
+240s of held thread is some 170 to 300 frames, and the question becomes which
+line in the check's body draws them.

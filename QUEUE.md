@@ -1772,6 +1772,16 @@ K4, K5, K7.
   is widened past `census: true` so a cut line is never silent again - and either way
   a check reds on the cut and names the check and its length. **Not by trimming
   readings.**
+- [ ] **H148 (S)** `npm run stamp` refuses in silence and **exits 0** doing it, and it has shipped a stale stamp
+  **twice in two runs** (2026-11-29 and 2026-11-30). `scripts/version.mjs` writes only from a clean tree; dirty, it
+  prints `version.json: left alone - the working tree is dirty` at `version.mjs:115` and returns 0. So the protocol's
+  own `npm run stamp` then `git add version.json` ships whatever was already there - both times the closing verify's
+  own stamp, several commits stale - under a commit message naming the hash it did not write, and both times the next
+  commit was a correction. A verify always leaves `version.json` dirty, so the stamp straight after a verify is exactly
+  the one that refuses. *The fix:* refusing is a failure of what was asked, so exit non-zero on it (and keep exit 0 for
+  a write and for "already current"), so a `&&` chain stops instead of committing a lie. *done-when:* `version.mjs`
+  exits non-zero when it declines to write, a check drives it both ways and reads the exit code (a dirty tree refusing
+  and a clean tree writing), and TRAPS.md's entry points at the check instead of at a habit.
 - [x] **K1 (M)** Search like a person — done 2026-11-03, under Done. `src/systems/aisearch.js` (the SEARCH mixin, hiding spots, tops and vantages), `the-warden-searches-behind-cover-and-looks-up-at-tops-it-cannot-reach`.
 - [x] **K6 (M)** Difficulty at range — done 2026-11-03, under Done. `aimSettle` on the three `ai.difficulty` presets, `_enter`/`_fireBurst` in `src/systems/ai.js`, the margin clause and `SEPARATION_FRACTION` in `each-difficulty-is-quicker-to-see-you-and-quicker-to-kill-you`, a fourth number in `difficulty-preset-reaches-the-ai`. H99 folded in and green.
 - [x] **K2 (M)** Hearing with memory — done 2026-11-03, under Done. `src/systems/aihearing.js` (attention per room, the room target), `seq` on noise events, `CONFIG.ai.hearing`, `the-warden-remembers-what-it-heard-room-by-room`.
@@ -2551,7 +2561,13 @@ Josh (D50): no music. The map's own sound carries it.
   drawing checks that precede it plus the occlusion check reds in about five minutes instead of thirty-one, and the
   `--details` file names each one's ms. If a hold, suspect what the body touches that a probe on a fresh page does not -
   `h.initMatch` three times (and `match:init` reaches `torch.setOn(true)`), `audio.unlock()` on an existing context calling
-  `context.resume()`, and `audio.reset()` five times. **If a verify now completes green instead, that is the answer too**:
+  `context.resume()`, and `audio.reset()` five times. **Start with TRAPS.md's item 4** (J2c): "the page answered none of
+  its reads" means **a frame is in flight**, and a rendered frame costs 0.8-1.4s here - so 240s of held thread is some
+  **170 to 300 frames**, and the question is which line in that body draws them. The `finally`'s
+  `h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: true, objective: true })` is the one that differs
+  most from a probe's, and `the-main-menu-draws-a-rendered-thumbnail-for-every-map` costs **53.8s** on its own, so ask
+  first whether anything on `match:init` draws. A probe can settle it without the suite: drive the body line by line with
+  `debugState.harnessFrames` read either side of each call. **If a verify now completes green instead, that is the answer too**:
   say so, take the `## BROKEN BASE` heading out, and close this. Taken ahead of anything game-facing because it is the
   gate's own fix (P1).
 
