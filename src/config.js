@@ -2003,6 +2003,102 @@ export const CONFIG = {
   },
 
   // -------------------------------------------------------------------------
+  // The radio voice (N1; the barks N2 wires to events). Formant bursts between
+  // two squelches, one recipe per line, seeded within the recipe so a line is
+  // never said exactly the same twice. Synthesised offline from a private
+  // generator (never the simulation's streams). Every number is a first value
+  // on Josh's ground (D84: a voice's character is personality), with its why.
+  // -------------------------------------------------------------------------
+  radio: {
+    /** The generator's seed; each line adds its own salt, and each take its own index, so no two utterances share a stream. */
+    seed: 0x52414431, // "RAD1"
+    /** The cheap-radio channel: a two-pole high-pass and low-pass. Telephone-ish; it is what makes a synthetic voice read as a handset. */
+    band: { low: 300, high: 3000 },
+    /** tanh drive ahead of the band: a handset's mic amp clipping. Gentle, so the grit is felt and the words are not lost. */
+    drive: 1.8,
+    /** The last gain: under 1 so the filters' overshoot after the soft clip still stays inside full scale. */
+    gain: 0.7,
+    /**
+     * The key-up and key-down. Both are noise through a band-pass at `centre`,
+     * and both start (or end) on a hard edge, because the click is what a
+     * listener hears as a radio. `level` is against the voice's peak of 1;
+     * the gaps are the quiet either side of the words.
+     */
+    squelch: {
+      inSeconds: 0.075, outSeconds: 0.05, level: 0.45,
+      centre: 1800, q: 0.7,
+      gapInSeconds: 0.07, gapOutSeconds: 0.05,
+    },
+    /**
+     * The voice. Glottal saw through three band-pass formants; `q` and `weight`
+     * are per formant (F1 widest, F3 faintest). The consonant is a short noise
+     * burst at the head of a syllable.
+     */
+    voice: {
+      formantQ: [6, 8, 10], formantWeight: [1, 0.7, 0.4],
+      attackSeconds: 0.02,
+      /** Syllable's decay exponent: under 1 so it keeps a body before it falls. */
+      decay: 0.7,
+      consonantSeconds: 0.018, consonantLevel: 0.35,
+      /** Each syllable is between this and 1 of full stress. */
+      stressFloor: 0.75,
+    },
+    /**
+     * What a take may move, as a fraction either way, and never what a line
+     * is: the recipe's counts, vowels and lengths stay. 15% on a syllable is
+     * enough to hear two readings of one line.
+     */
+    take: { pitch: 0.04, length: 0.15, gap: 0.25, formant: 0.03 },
+    /**
+     * Formant triples (F1, F2, F3 Hz) after Peterson and Barney's adult male
+     * means, rounded. Five vowels give the five lines vowel sequences that
+     * differ by ear without a table of dozens.
+     */
+    vowels: {
+      a: [800, 1200, 2500],
+      e: [500, 1900, 2500],
+      i: [300, 2300, 3000],
+      o: [500, 900, 2400],
+      u: [320, 800, 2300],
+    },
+    /**
+     * A line's shape. `vowels` is one entry per syllable: a letter, or an
+     * array of letters from which the take picks. `pitch` is the line's
+     * starting Hz and `fall` the share of it lost by the end (negative rises,
+     * as a question does). `consonant` is the chance a syllable has a noise
+     * head. Counts differ (2, 3, 4, 3, 5) and so do length and pitch, so the
+     * lines differ in more than one way a listener can hear.
+     */
+    lines: {
+      contact: { salt: 0x434f4e54, syllables: 2, vowels: ['o', 'a'], pitch: 175, fall: 0.15, syllableSeconds: 0.13, gapSeconds: 0.06, consonant: 0.9 },
+      lost: { salt: 0x4c4f5354, syllables: 3, vowels: ['o', 'i', 'i'], pitch: 105, fall: 0.35, syllableSeconds: 0.2, gapSeconds: 0.09, consonant: 0.5 },
+      heard: { salt: 0x48454152, syllables: 4, vowels: ['e', ['a', 'e'], 'u', 'i'], pitch: 150, fall: -0.1, syllableSeconds: 0.09, gapSeconds: 0.05, consonant: 0.7 },
+      site: { salt: 0x53495445, syllables: 3, vowels: ['a', ['e', 'i'], 'o'], pitch: 135, fall: 0.2, syllableSeconds: 0.15, gapSeconds: 0.07, consonant: 0.6 },
+      onDuty: { salt: 0x4f4e4459, syllables: 5, vowels: ['o', 'u', 'u', 'i', 'a'], pitch: 160, fall: 0.25, syllableSeconds: 0.1, gapSeconds: 0.055, consonant: 0.4 },
+    },
+    /**
+     * The check's thresholds (tests/radiovoice.js). Derived from the recipe,
+     * not yet measured: the lead fits them to the first run's readings.
+     */
+    check: {
+      minPeak: 0.05,
+      /** RMS floor a squelch window must clear, against a voice of peak ~0.7. */
+      squelchRms: 0.01,
+      /** The gap's RMS must be under this share of the squelch-in's. */
+      gapShare: 0.25,
+      /** Share of energy under band.low / 2 and over band.high * 1.5; two poles at the corners leave little. */
+      outOfBandShare: 0.1,
+      /** Envelope cosine between two takes of a line; identical takes read 1. */
+      sameTakeCeiling: 0.995,
+      /** Takes of one line differ in length by under this share: twice take.length, since each syllable moves either way. */
+      lengthShare: 0.3,
+      /** Distance between two lines' features (see the check for its terms, each scaled so 1 is a clear difference). */
+      minLineDistance: 1.0,
+      frameSeconds: 0.01,
+    },
+  },
+
+  // -------------------------------------------------------------------------
   // Effects and pools (Section 15)
   // -------------------------------------------------------------------------
   effects: {

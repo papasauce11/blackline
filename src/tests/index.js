@@ -96,6 +96,7 @@ import { register as registerGrabWorld } from './grabworld.js';
 import { register as registerAudioContext } from './audiocontext.js';
 import { register as registerAmbience } from './ambience.js';
 import { register as registerRoomVerb } from './roomverb.js';
+import { register as registerRadioVoice } from './radiovoice.js';
 import { register as registerSolverQuery } from './solverquery.js';
 import { register as registerAutoPick } from './autopick.js';
 import { register as registerPerformance } from './performance.js';
@@ -288,6 +289,9 @@ export function registerAutoTests(debugTools) {
   // I1: each map's ambience bed, rendered offline: audible, seamless, seeded,
   // in character, and louder in a bigger room.
   registerAmbience(debugTools);
+  // N1: the radio voice's five lines, synthesised in plain JS: alive, in band,
+  // squelched, seeded, never the same take twice, and five different voices.
+  registerRadioVoice(debugTools);
   // And the same shape one layer down: the swept solver's read-only queries
   // live in physicsquery.js, the world answers them from there, and both
   // halves write the one scratch set physicsscratch.js owns (H56).
