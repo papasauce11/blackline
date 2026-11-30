@@ -32,6 +32,25 @@ const RENDER_NOISE_SEED = 0x53414d50; // "SAMP"
 /** Beyond this many simultaneous voices, new one-shots are dropped. */
 const VOICE_CAP = 24;
 
+/** Gives up the rest of this task and takes the next, as `AutoSuite.yieldTask()` does: a timer would be a second one in `src/` (F13). */
+function nextTask() {
+  return new Promise((resolve) => {
+    const channel = new MessageChannel();
+    channel.port1.onmessage = () => { channel.port1.close(); resolve(); };
+    channel.port2.postMessage(0);
+  });
+}
+
+/** What `renderBound` answers when the wall clock won the race, which no `AudioBuffer` can be. */
+const GAVE_UP = Symbol('gave up');
+
+/** Resolves GAVE_UP once `ms` of wall clock have passed, checked a task at a time. */
+async function renderBound(ms) {
+  const start = performance.now();
+  while (performance.now() - start < ms) await nextTask();
+  return GAVE_UP;
+}
+
 export class AudioSystem {
   /**
    * @param {object} options
@@ -55,6 +74,8 @@ export class AudioSystem {
     this._beamAt = { x: 0, y: 0, z: 0, dx: 0, dy: 0, dz: 0 };
     /** Set while `renderOffline` runs: who is listening to the render, if anybody (I5). */
     this._rendering = null;
+    /** Wall-clock bound on one offline render (I9). CONFIG is frozen, so a check that needs the bound to bite sets it here. */
+    this.renderBoundMs = A.renderBoundMs;
     /** The map's looping bed (I1), started with the graph; not a voice, so `reset()` leaves it playing. */
     this.ambience = null;
 
@@ -163,7 +184,11 @@ export class AudioSystem {
    *   it a render is the recipe alone at the origin, and no wall is asked about: the origin is an
    *   instrument's place, not one on the map, and the live listener is wherever the Shade is, so
    *   an answer taken between them would change what a recipe measures from run to run.
-   * @returns {Promise<AudioBuffer|null>}
+   * @returns {Promise<AudioBuffer|null>} null for an unknown sound, no constructor, or a render
+   *   that had not finished after `renderBoundMs` (I9): this machine's audio device has been
+   *   measured leaving a context unfed while it reads `running`, and an unbounded await here holds
+   *   the whole suite. The abandoned render may still settle afterwards, into nothing; that is
+   *   the price of not waiting for it.
    */
   async renderOffline(name, seconds, surface, where) {
     const Ctor = typeof OfflineAudioContext !== 'undefined' ? OfflineAudioContext : null;
@@ -217,7 +242,8 @@ export class AudioSystem {
     try {
       const at = where ? where.at : { x: 0, y: 0, z: 0 };
       AudioSystem.BUILDERS[name].call(this, { x: at.x, y: at.y, z: at.z, surface });
-      rendered = await offline.startRendering();
+      const raced = await Promise.race([offline.startRendering(), renderBound(this.renderBoundMs)]);
+      rendered = raced === GAVE_UP ? null : raced;
     } finally {
       this.context = live.context;
       this.master = live.master;

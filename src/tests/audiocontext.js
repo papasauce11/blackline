@@ -137,7 +137,7 @@ export function register(debugTools) {
   debugTools.registerAutoTest({
     id: 'one-module-owns-the-audio-device-and-an-offline-render-gives-it-back',
     spec: 'Section 14 / Section 15 / H32 / H51',
-    name: 'Only src/systems/audio.js names the realtime audio constructor, that owner still names it, every Section 14 recipe is declared in systems/audiosounds.js and none in the owner, and rendering a sound offline leaves the live context the same object',
+    name: 'Only src/systems/audio.js names the realtime audio constructor, that owner still names it, every Section 14 recipe is declared in systems/audiosounds.js and none in the owner, and rendering a sound offline leaves the live context the same object, and a render past its wall bound answers null, hands the live graph back, and a healthy render costs nothing for the bound (I9)',
     run: async (h) => {
       const problems = [];
       const audio = h.audio;
@@ -232,6 +232,7 @@ export function register(debugTools) {
       // ------------------------------------------------------------------
       // 3. The live context survives an offline render, by identity.
       // ------------------------------------------------------------------
+      let bounded = 'not read';
       const context = audio.unlock();
       if (!context) {
         problems.push('no realtime audio context available in this browser, so the identity half of this check could not run');
@@ -251,6 +252,35 @@ export function register(debugTools) {
           problems.push('the master gain belongs to a different context than the live one after an offline render');
         }
         if (context.state === 'closed') problems.push('the live device context is closed');
+
+        // I9: a render that never returns must answer null, not hold the
+        // suite. The bound is zero for the length of the clause so the wall
+        // clock wins at once, and is put back whatever happens.
+        const live = {
+          master: audio.master, buses: audio.buses, noise: audio._noiseBuffer,
+          voices: audio.voices, enabled: audio.enabled,
+        };
+        const bound = audio.renderBoundMs;
+        let given;
+        let healthy;
+        try {
+          audio.renderBoundMs = 0;
+          given = await audio.renderOffline('plantBeep', 0.3);
+        } finally {
+          audio.renderBoundMs = bound;
+        }
+        if (given !== null) {
+          problems.push(`a render asked to give up at once answered ${given ? 'a buffer' : String(given)}, not null - the bound is not in the wait`);
+        }
+        const isLive = audio.context === context && !(audio.context instanceof OfflineAudioContext)
+          && audio.master === live.master && audio.buses === live.buses && audio._noiseBuffer === live.noise
+          && audio.voices === live.voices && audio.enabled === live.enabled;
+        if (!isLive) problems.push('a render that gave up did not give the live graph back, so every sound in the game is going to a context nobody is listening to');
+        healthy = await audio.renderOffline('plantBeep', 0.3);
+        if (!healthy || healthy.length !== buffer.length) {
+          problems.push(`with the bound put back (${bound}ms) a render answered ${healthy ? `${healthy.length} frames` : 'nothing'}, not the ${buffer ? buffer.length : 'unrendered'} it gave before`);
+        }
+        bounded = `a render asked to give up at once answered ${given === null ? 'null' : 'something'}, the live graph was ${isLive ? 'back' : 'NOT back'}, and with ${bound}ms restored it answered ${healthy ? `${healthy.length} frames` : 'nothing'}`;
       }
 
       const state = context ? `${context.state}, ${context.sampleRate}Hz` : 'none';
@@ -261,6 +291,7 @@ export function register(debugTools) {
             + ` (${owner ? owner.lines : 0} lines); ${offlineNamers} modules name the offline one, which opens no device`
             + `; all ${recipeNames.length} Section 14 recipes are declared in ${RECIPES.path} and none in the owner (H51)`
             + `; the live context is ${state} and is the same object after rendering a sound offline`
+            + `; ${bounded} (I9)`
           : problems.join('; '),
       };
     },

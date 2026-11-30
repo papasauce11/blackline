@@ -1871,6 +1871,17 @@ export const CONFIG = {
      * wall is asked about, and the point the live Web Audio listener stands at.
      */
     earRise: 0.6,
+    /**
+     * How long an offline render may take before `renderOffline` gives up and
+     * answers null, wall-clock milliseconds (I9). Measured: 300 calls of
+     * `renderOffline('lightBreak', 0.3)` had a median of 3.1ms and a worst of
+     * 704.8ms (the first, the context's first use), so 20s is some
+     * twenty-eight times the worst reading. It is a bound on a hung device and
+     * not on a slow render, and it exists because an unbounded await here holds
+     * a whole verify: this machine's audio device has been caught unfed for
+     * 43% of a page while the context still read `running`.
+     */
+    renderBoundMs: 20000,
     /** The Warden's rifle reloading (I5): the click the player's own reload has always been, now placeable. */
     reload: { freq: 320, duration: 0.06, gain: 0.12 },
     /** A human Warden's torch key (I5): the armour click's square wave, brighter and shorter. */
