@@ -25850,3 +25850,170 @@ audio surface has grown this week faster than anything has asked what it costs.
 heading, which P7/P8 reserve for a machine that could not finish one: this
 machine finished nothing because the page died, and that is a broken base and is
 named as one.
+
+## I9a: the wedge reproduces, three candidates die, and the kill line learns to name the silence (2026-11-30, the 02:00 run)
+
+**The gate crashed, and that is the run's best news.** `GATEFAIL=2`:
+`suite: crashed: Error: run timed out: the suite heartbeat stood still for 241s
+on map plant, run 1; the check in flight was
+"a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands"
+(283/285, phase running); the page answered 0 of 24 heartbeat reads while it
+stood still.` **Same map, same run, same check, same position, same count** as
+2026-11-29, 31 minutes in. So the wedge is a property of this branch and not a
+bad night, which is what a diagnosis needs most and what the previous two runs
+did not have. The partial `--details` file holds the **283 checks that settled
+first**: they cost **16.2 minutes** of the 26 to the stall, 16 of them over 20s,
+and the check immediately before is J9's sprint-kick (18.4s) behind three drawing
+checks of 48s, 62s and 53s. All fourteen audio-touching checks run **earlier**
+and are cheap - `every-sound-renders-to-samples` 561ms,
+`one-module-owns-the-audio-device` 424ms, H35's own device census **2ms** - so a
+device that merely degrades across a page does not explain it either.
+
+**The gate and the reproduction are the same run.** The tree was clean, but
+`git diff --stat 2434afc..HEAD -- src scripts tests index.html package.json
+package-lock.json` is not empty - I5 and I7 landed at `8b71ddc` and were never
+verified - so P2's gate applied. It was not run first: the base's red is already
+recorded under `## BROKEN BASE` and attributed (I5's own check, 283/285 on the
+plant, 0 of 24 heartbeat reads), I9 is its fix, and I9's *done-when* names the
+full suite with `--details` as the reproduction. One run is the gate, the
+reproduction and I5 and I7's owed closing verify. Taken as the lead's call and
+recorded under Provisional; no PM call, because the protocol does not leave this
+open - the gate exists to say whether the base is green before a build, and the
+answer was already written down.
+
+**What the diagnosis cost: two probes, six minutes of Chrome, nothing committed.**
+Both on the plant at `1223a70`.
+
+**(a) `renderOffline` does not leak, and it was the standing candidate.**
+HANDOFF's live candidate was the fresh `OfflineAudioContext` and 1-second noise
+buffer `renderOffline` builds per call, 283 checks into a software-rendered
+page. **300 calls of `renderOffline('lightBreak', 0.3)` - I5's own sound and
+length - cost 2,754ms in all**: median **3.1ms**, min 2.2ms, max 704.8ms (the
+first call, the context's first use), **first-quarter median 3.2ms against
+last-quarter 3.5ms**, and not one null buffer. The JS heap sawtoothed 26.6 to
+77.7 and back to **26.1MB** against a 4,192MB limit, which is a collector doing
+its job and not an accumulation. Whatever wedged the page, it is not the cost of
+an offline render.
+
+**(b) The check does not synchronise with the renderer, so H102's mechanism is
+not it either.** The second probe queued un-flushed frames in front of the check
+and read where the wait landed - the check's own ms, or the suite's
+`pipelineWaitMs`:
+
+| in front of it | wall | `pipelineWaitMs` | the check's own ms |
+|---|---|---|---|
+| drained | 700ms | 1ms | 697ms |
+| 60 frames queued | 45,224ms | **45,161ms** | **56ms** |
+| 180 frames queued | 131,242ms | **130,465ms** | **773ms** |
+| drained again | 394ms | 1ms | 392ms |
+
+The tail is **0.73s a queued frame** (753ms and 725ms per frame on the two
+readings, either side of HANDOFF's 0.8-1.4s), and **every millisecond of it is
+paid in `runChecks`'s own drain after the last check, which beats every 250ms**.
+The check's own body stays **under a second with 180 frames queued in front of
+it**. So it never pays a backlog, and the H102 family - a backlog landing inside
+whichever check synchronises next, with the heartbeat still - is not what killed
+the verify. The one word that would have fixed that (`glSync: true`) would have
+fixed nothing.
+
+**(c) And it is cheap repeatedly, in a page saturated with renders.** The check
+ran six times in the page the 300 renders had just filled: **42,287ms, then 390,
+13, 11, 12, 12ms**, passing every time. The first run's 42s is not the check -
+it is the probe's own 60-frame warm-up tail, drained by the first GL
+synchronisation of the run exactly as F11 and D48 describe; the check's own
+detail reads **10.9ms**. Ten `initMatch` calls after it left the heap flat at
+27.2MB with no voices held, so nothing accumulates across matches either.
+
+**What is left, and it is where the day's other two hangs were:** the audio
+device. H35 measured this machine leaving its device unfed for **43% of a page**
+while the context reads `running`; the audio-device census hung **241s** the same
+day with the page answering 48 of 48 reads, and I3's clause (d) flaked on a 1.5s
+wait on the audio clock. I5's check opens with `audio.unlock()` and calls
+`audio.reset()` five times. That is the next thing to measure, and it is not
+measured here.
+
+**What landed instead of a cause: an instrument that can name one.** The reason
+the cause is unnamed is not that nobody looked. It is that **the kill line could
+not say what it saw**. `readBeat` resolved `null` for three different events - a
+`page.evaluate` that lost the race against the poll (a held main thread), one
+that **rejected** and was swallowed by `.catch(() => null)` (a page gone, crashed
+or navigating), and one that resolved with no `suiteProgress` (a page up and
+silent) - and the poll counted all three as `unanswered`. So "**the page answered
+0 of 24 heartbeat reads**" is not evidence of a held thread, which is how it was
+read all day on 2026-11-29 and is why three runs of diagnosis went where they
+went. The number was never wrong; the sentence around it was.
+
+`scripts/watchdog.mjs` (243 to 317) now tags each read, counts the three kinds
+apart, registers Playwright's own `page.on('crash')` for the one case neither
+read can distinguish by itself, and puts the verdict in a **pure exported
+`sayReads`** the page can drive. Five clauses, in order of precedence: **`the
+page crashed`**, **`the page was gone, not held`** with the refusal's own words,
+**`the main thread was held`**, **`the page kept answering`**, **`the page had no
+progress to report`**. The opening clause is the old sentence, word for word, so
+no reading on record changes. The crash listener is removed when the race ends -
+a stale handler stamping a crash after its own run would be a wrong answer for
+the next one.
+
+Two things fell out of putting it in the page. `watchdog.mjs`'s top-level
+`import { execFileSync } from 'node:child_process'` had to go, because a `node:`
+specifier does not resolve in a browser: `otherRunners()` now reaches it through
+`process.getBuiltinModule`, as `scripts/details.mjs` already does for `fs`, and
+the call sits outside its own `try` so a node without it throws loudly rather
+than returning an empty list and turning P2's exit 3 into a silent pass. It was
+exercised directly: `otherRunners()` found this run's own suite, pid 9872 started
+02:23:40. And the file is **not** caught by F13's timer ban or the 600-line
+ceiling, because `ranModules` keeps only `.js` under `/src/` and this is an
+`.mjs` under `/scripts/` - checked rather than assumed.
+
+**And the latent hazard the queue asked for.** `renderOffline`'s
+`await offline.startRendering()` had no wall bound where I4's `audioSeconds` has
+one. It now races `CONFIG.audio.renderBoundMs` **20000** - some twenty-eight
+times the worst of the 300 readings above - against a `MessageChannel` yield
+loop, because `setTimeout` is banned in `src/` (F13) and `src/systems/` may not
+import `src/ui/`'s `yieldTask`. A render past the bound answers `null`, the
+existing `finally` hands the live graph back, and callers already read a null
+buffer. **The loop is cancelled the moment the render settles**, and that is the
+part worth writing down: as first built it ran to the full bound, so every
+healthy render would have left a task-queue spinner behind it - and with
+`footsteps.js` rendering once a surface, `soak.js` once a row and 300 in one page
+measured above, a suite would have carried dozens at once, each eating a task
+slot, starving `yieldTask` and the heartbeat's own `page.evaluate`. A bound built
+to explain a silent page would have manufactured one.
+
+**It was proved by subset, because it cannot be proved by a verify.** The 37
+prefixes - the two new clauses, every touched module's checks, and the 24-check
+census set - ran **37 of 37 on each map**, exit 0, `flaky` empty, 0 console
+errors, **132,079ms** on the plant and **88,302ms** on the yard with 1ms of
+pipeline tail each. **37 prefixes, 37 checks a map, counted off the details file
+and not off the prose** (H144). `ceiling: 18 modules within 50 of 600, nearest
+src/tests/difficulty.js at 600 (0 left) - of 255 this run loaded`: the count rose
+from 251 because `scripts/watchdog.mjs` is now page-loaded, and `audio.js` joined
+the within-50 cluster at 579.
+
+**Both breaks were batched into one run** (P19's practice) and each read red on
+the clause it was aimed at and nothing else - two reds a map, nothing further:
+
+- `sayReads`'s held verdict turned off (`if (false && answered === 0 && timedOut
+  > 0)`) reds `a-killed-run-keeps-the-verdicts-it-already-earned` with *"a page
+  that answered none of 24 reads, every one timed out, does not read as a held
+  main thread: \"the page answered 0 of 24 heartbeat reads while it stood
+  still\""* - the head clause surviving alone, which is precisely the sentence
+  2026-11-29 was read from.
+- the unbounded `await offline.startRendering()` put back reds
+  `one-module-owns-the-audio-device-and-an-offline-render-gives-it-back` with
+  *"a render asked to give up at once answered a buffer, not null - the bound is
+  not in the wait"*, on both maps.
+
+Both files were restored from copies taken before the breaks and checked back to
+the same md5 the green run read, so the green above is the green of this exact
+tree and not of a tree like it.
+
+**Found and filed, not fixed: the detail lines are being cut and nothing says
+so.** Both of the job's checks now write past `debug.detailBudget` **400** - 493
+and 480 characters - so the suite keeps 400 and both lines end mid-sentence in
+the details file itself, losing **the newest readings**, which is the worst end
+to lose. H91 makes exactly that a red for a check declaring `census: true`;
+neither of these declares it, so nothing reds. The cheap fix is the wrong one -
+the first line was already at 392 characters before this job touched it, so there
+is no room to buy, and buying it would mean deleting another job's reading.
+**H147** carries it, and says not to take it by trimming readings.

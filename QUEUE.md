@@ -1751,6 +1751,27 @@ K4, K5, K7.
   `_boomProbe` is written without a reader, held by a clause that reads the literal's own keys against the greps of `src/` and
   `scripts/` - which generalises the finding rather than deleting one line, and `pulledBy`, `casts`, `originAt` and the rest are
   the same shape unexamined.
+- [ ] **H147 (S)** Two checks now carry more claims than `debug.detailBudget` **400**
+  can hold, and the cut is **silent** (2026-11-30, found by I9a's proof). Measured on
+  both maps, identical on each: `a-killed-run-keeps-the-verdicts-it-already-earned`
+  writes **493** characters and
+  `one-module-owns-the-audio-device-and-an-offline-render-gives-it-back` **480**; the
+  runner keeps 400, so both lines end mid-sentence in the details file itself -
+  "...and the flag defaults to false; the kill " and "...a render asked to give up at
+  once answered null, ". **The readings cut off are the newest ones**, which is the
+  worst end to lose: a line is read tail-first when something has just changed. H91
+  makes exactly this a **red** for a check that declares `census: true` ("a census
+  that passes with a line the runner would cut is read short") and neither of these
+  declares it, so nothing reds and nothing says a word. **The cheap fix is the wrong
+  one**: the first of those lines was already at **392** characters before I9a added
+  to it, so there is no room to buy, and buying it would mean deleting another job's
+  reading. The budget is what wants arguing - 400 was set for a census's one-line
+  membership list, and a check that makes six claims cannot report six readings in
+  it. *done-when:* either `detailBudget` carries a number argued for a multi-claim
+  check, with the measurement above in its comment, and both lines fit; or H91's red
+  is widened past `census: true` so a cut line is never silent again - and either way
+  a check reds on the cut and names the check and its length. **Not by trimming
+  readings.**
 - [x] **K1 (M)** Search like a person — done 2026-11-03, under Done. `src/systems/aisearch.js` (the SEARCH mixin, hiding spots, tops and vantages), `the-warden-searches-behind-cover-and-looks-up-at-tops-it-cannot-reach`.
 - [x] **K6 (M)** Difficulty at range — done 2026-11-03, under Done. `aimSettle` on the three `ai.difficulty` presets, `_enter`/`_fireBurst` in `src/systems/ai.js`, the margin clause and `SEPARATION_FRACTION` in `each-difficulty-is-quicker-to-see-you-and-quicker-to-kill-you`, a fourth number in `difficulty-preset-reaches-the-ai`. H99 folded in and green.
 - [x] **K2 (M)** Hearing with memory — done 2026-11-03, under Done. `src/systems/aihearing.js` (attention per room, the room target), `seq` on noise events, `CONFIG.ai.hearing`, `the-warden-remembers-what-it-heard-room-by-room`.
@@ -2475,23 +2496,57 @@ Josh (D50): no music. The map's own sound carries it.
   setting), `tailForVolume` or the feedback accounts for it, and the allowance is either gone or carries the measurement that
   sets its size. Lands after I3, whose `roomverb.js` it is.
 
-- [ ] **I9 (M)** **THE BROKEN BASE, AND THE NEXT THING BUILT** - a full verify cannot finish on `5cbb5b3` (2026-11-29).
-  The closing verify died exit 2 with the heartbeat still for 240s on **plant run 1, check 283 of 285**, in
-  `a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands` (I5's own), **the page answering 0 of 24**
-  heartbeat reads. The same check costs **29ms on the plant and 44ms on the yard** in a 34-check subset, so it is
-  position-dependent and not slow. **0 of 24 rules things out**: a check merely awaiting leaves the main thread free and the
-  page still answers, so `audio.js:219`'s unbounded `await offline.startRendering()` is not the direct cause - though it has
-  no wall bound where I4's `audioSeconds` has one, and should get one here. `findPair` is ruled out too: rooms-squared plus
-  boxes with at most `BEARINGS` raycasts, a pure function of the map, identical at check 283 and check 28. **The live
-  candidate is the renderer's memory**: `renderOffline` builds a fresh `OfflineAudioContext` **and a 1-second noise buffer per
-  call**, I5's check calls it repeatedly, and 283 checks into a software-rendered page is where that runs out - cheap on a
-  fresh page, fatal on a saturated one. **Unproved.** *done-when:* the hang is **reproduced** first (the full suite with
-  `--details`, or a probe calling `renderOffline` in a loop and reading `performance.memory`), the cause named from a
-  measurement and not from this list, the fix made (a wall bound on the render, and a reused noise buffer and context if
-  memory is it), and a **full two-run verify completes green** - which is also I5 and I7's closing verify, still owed. Related
-  and probably one family: the audio-device census hung 241s once the same day with the page answering 48 of 48 and then ran
-  at 659ms, and I3's clause (d) flaked on a 1.5s audio-clock wait (H35: the device unfed 43% of a page). Taken ahead of
-  anything game-facing because it is the gate's own fix (P1).
+- [x] **I9a (S)** The kill line says which silence it saw, and an offline render gives up (2026-11-30, the 02:00 run).
+  **Why I9 was split (D79):** I9 asked for the wedge reproduced, its cause named from a measurement, the fix made and a
+  full green verify. The wedge **reproduced exactly** - plant run 1, 283/285, phase running, 0 of 24 reads, 241s, the same
+  place as 11-29 - and three candidate causes were measured and struck out, but the cause is still unnamed, and **the reason
+  it is unnamed is that the instrument could not say what it saw**: `readBeat` resolved `null` for a held main thread, a
+  refused evaluate and a page with nothing published alike, and `.catch(() => null)` swallowed the difference, so "**0 of
+  24**" was read all of 11-29 as "the main thread was held" when it cannot say that. So I9a is the instrument and I9b is
+  the cause. **Built:** `scripts/watchdog.mjs` (243 to **317**) tags each read, counts the three kinds apart, registers
+  Playwright's own `page.on('crash')` for the one case no read can distinguish, removes it when the race ends, and puts the
+  verdict in a pure exported `sayReads` the page drives - **`the page crashed`** > **`the page was gone, not held`** (the
+  refusal quoted) > **`the main thread was held`** > **`the page kept answering`** > **`the page had no progress to
+  report`**, the opening clause word for word as before so no reading on record changes. Its top-level
+  `import ... from 'node:child_process'` had to go for the page to import it: `otherRunners()` now reaches the builtin
+  through `process.getBuiltinModule`, as `scripts/details.mjs` does, outside its own `try` so a node without it throws
+  loudly rather than turning P2's exit 3 into a silent pass (exercised: it found this run's own suite, pid 9872).
+  `src/systems/audio.js` (540 to **579**) bounds the formerly unbounded `await offline.startRendering()` on
+  `CONFIG.audio.renderBoundMs` **20000** - raced against a `MessageChannel` loop, no timer in `src/` (F13), and
+  `src/systems/` may not import `src/ui/`'s `yieldTask` - and **the loop is cancelled the moment the render settles**: as
+  first built it ran to the full bound, so every healthy render would have left a task-queue spinner eating a task slot,
+  starving `yieldTask` and the heartbeat's own `page.evaluate`. A bound built to explain a silent page would have
+  manufactured one. *done-when:* done. **Proved by subset, not by a verify** (none can complete until I9b): 37 of 37 on
+  each map, exit 0, flaky empty, 0 console errors, 37 prefixes matching 37 checks counted off the details file (H144).
+  **Both breaks read red on the clause each was aimed at, batched in one run** (P19), two reds a map and nothing further:
+  `sayReads`'s held verdict turned off reds `a-killed-run-keeps-the-verdicts-it-already-earned` with "a page that answered
+  none of 24 reads, every one timed out, does not read as a held main thread", the head clause surviving alone; the
+  unbounded await put back reds `one-module-owns-the-audio-device-and-an-offline-render-gives-it-back` with "a render asked
+  to give up at once answered a buffer, not null - the bound is not in the wait". Both files were restored from copies and
+  checked back to the same md5 the green run read. Found and filed, not fixed: **H147**, both those detail lines now exceed
+  `debug.detailBudget` 400 and are cut silently. Done: `7a0bdd5`, `15deb91`, `a251e33`, `0857221`.
+
+- [ ] **I9b (M)** **THE BROKEN BASE: what wedged the page, now that the kill line can say.** A full verify dies exit 2 at
+  **283/285** on the plant, in `a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands` (I5's own),
+  the page answering **0 of 24** heartbeat reads over 241s - **twice, at the same place, so it is deterministic** (11-29
+  18:03 and 11-30 02:54). **Three candidates are measured and dead** (I9a, the probes are in PROGRESS.md): (1) a
+  `renderOffline` leak, HANDOFF's standing candidate - 300 calls cost **2,754ms**, median **3.1ms**, first-quarter median
+  3.2ms against last-quarter 3.5ms, no null buffers, the heap back to **26.1MB** of a 4,192MB limit; (2) the check's body
+  synchronising on the renderer and paying its 282 predecessors' backlog, H102's family - with **180 frames queued in front
+  of it** the check's own ms is **773ms** and **130,465ms of 131,242ms lands in the suite's own drain, which beats every
+  250ms**, so `glSync: true` would have fixed nothing; (3) `findPair` growing - the check ran six times in one saturated
+  page at 11, 12, 12 and 13ms. Nor does a device that degrades over a page: all fourteen audio checks run earlier and are
+  cheap, H35's device census at **2ms**. *done-when:* **read the next kill line's verdict first** - I9a put five there, and
+  which one it names chooses the move: `the page crashed` is the renderer's memory (Playwright says so outright), `the page
+  was gone, not held` is a dead page with the refusal quoted, `the main thread was held` is a synchronous call inside the
+  check's body, `the page kept answering` means it was never wedged at all. Then the cause named from a measurement, the fix
+  made, and a full two-run verify completes green. **The bisection is cheap now that it repeats**: a subset of the ~20
+  drawing checks that precede it plus the occlusion check reds in about five minutes instead of thirty-one, and the
+  `--details` file names each one's ms. If a hold, suspect what the body touches that a probe on a fresh page does not -
+  `h.initMatch` three times (and `match:init` reaches `torch.setOn(true)`), `audio.unlock()` on an existing context calling
+  `context.resume()`, and `audio.reset()` five times. **If a verify now completes green instead, that is the answer too**:
+  say so, take the `## BROKEN BASE` heading out, and close this. Taken ahead of anything game-facing because it is the
+  gate's own fix (P1).
 
 ## Block L — gamepad, no aim assist
 

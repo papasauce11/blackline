@@ -196,6 +196,32 @@ stick curves.
 
 ## Provisional — done as recommended, override any time
 
+### D118 — P2's gate, the reproduction and the owed verify are one run when the base's red is already written down (2026-11-30, the 02:00 run)
+Taken by the lead; not Josh's ground (D84) and not the PM's, because the protocol
+does not leave it open. **The situation:** the tree was clean, the diff since the
+last verified commit (`2434afc`) was not empty — I5 and I7 landed at `8b71ddc`
+and were never verified — so P2's gate applied, and HANDOFF carried a
+`## BROKEN BASE` heading saying the previous run's closing verify died exit 2 at
+283/285 on the plant.
+
+**The call:** the gate was not run first and separately. P2's gate asks one
+question — is the base green before a build — and the answer was already
+recorded and already attributed to a named check. I9, the picked job, is that
+red's own fix, and I9's *done-when* names the full suite with `--details` as the
+reproduction it must start from. Running the gate before the job and the
+reproduction after it would have been the same 70-minute command twice, to
+re-read a red that is written down. So **one full two-run suite with `--details`
+was started as the gate, the reproduction, and I5 and I7's owed closing verify at
+once**, and the diagnosis ran beside it in probes, which touch no file the suite
+reads. **It paid:** the crash reproduced exactly — plant run 1, 283/285, phase
+running, 0 of 24 reads, 241s — so the wedge is deterministic and not a one-off,
+and the partial details file holds the 283 checks that settled before it.
+
+**What would make this wrong:** a `BROKEN BASE` heading that does not name the
+red, or a picked job that is not the red's fix. Then the gate stands on its own
+and comes first, as P2 says. **Override:** run the gate separately and the
+reproduction after it; it costs an extra 70 minutes of wall clock and no tokens.
+
 ### D113 — Block I's plumbing: four mixer rows, the occlusion numbers, and where the ear is
 Taken by the lead under D84 (audio plumbing and presentation, not feel; the
 Warden's hearing in `detection.js` is untouched by all three). Josh's session,
