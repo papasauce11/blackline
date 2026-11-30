@@ -224,10 +224,12 @@ export function register(debugTools) {
       const gone = sayReads({ timedOut: 18, refused: 6, firstRefusal: refusal });
       const crashed = sayReads({ crashed: true, timedOut: 24 });
       const kept = sayReads({ answered: 24 });
+      const unpublished = sayReads({ empty: 24 });
       if (!held.includes('0 of 24') || !held.includes('the main thread was held')) problems.push(`a page that answered none of 24 reads, every one timed out, does not read as a held main thread: "${held}"`);
       if (!gone.includes('0 of 24') || !gone.includes('the page was gone, not held') || !gone.includes(refusal)) problems.push(`a page whose reads were refused is not called gone, with the refusal's own words: "${gone}"`);
       if (!crashed.includes('the page crashed') || crashed.includes('the main thread was held')) problems.push(`a crash reported by Playwright does not win over a held thread: "${crashed}"`);
       if (!kept.includes('24 of 24') || !kept.includes('the page kept answering')) problems.push(`a page that answered all 24 reads is not called still answering: "${kept}"`);
+      if (!unpublished.includes('0 of 24') || !unpublished.includes('the page had no progress to report')) problems.push(`a page that resolved every read with no progress object is not called empty-handed: "${unpublished}"`);
       if (!watchdog.error) {
         const said = uncommented(watchdog.body);
         if (!said.includes('refused') || !said.includes('timedOut')) problems.push(`${WATCHDOG}'s poll does not tell a refused read from a timed-out one, so a gone page and a held one are the same number`);
@@ -241,7 +243,7 @@ export function register(debugTools) {
             + 'the shaper survives hand-over as source; the page publishes what has settled, '
             + `the watchdog's loop hands it out, and ${RUNNER} writes it through ${WRITE} from inside the per-run loop and after it; `
             + 'a direct run keeps the outer carrier by identity, and the flag defaults to false; '
-            + 'the kill line tells a held page, a gone page, a crashed page and an answering page apart'
+            + 'the kill line tells a held page, a gone page, a crashed page, an answering page and an empty one apart'
           : problems.join('; '),
       };
     },

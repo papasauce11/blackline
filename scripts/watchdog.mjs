@@ -101,6 +101,9 @@ export function otherRunners() {
  *             held.
  *   answering some read answered: the page kept answering, so the run is
  *             waiting on something and is not wedged.
+ *   empty     every read resolved with no progress object: the page had no
+ *             progress to report, as a page that has navigated or has not
+ *             booted does.
  *
  * @param {{answered?: number, timedOut?: number, refused?: number, empty?: number, firstRefusal?: string|null, crashed?: boolean}} counts
  * @returns {string} the clause, without its closing full stop
@@ -112,6 +115,7 @@ export function sayReads({ answered = 0, timedOut = 0, refused = 0, empty = 0, f
   if (refused > 0) return `${head}; the page was gone, not held: ${refused} read(s) were refused, the first with "${firstRefusal || 'no message'}"`;
   if (answered === 0 && timedOut > 0) return `${head}; the main thread was held`;
   if (answered > 0) return `${head}; the page kept answering, so the run is waiting on something and is not wedged`;
+  if (empty > 0) return `${head}; the page had no progress to report, which is what a page that has navigated or has not booted looks like`;
   return head;
 }
 
@@ -214,6 +218,14 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
     // The throw below leaves `work` pending until teardown rejects it.
     done.catch(() => {});
 
+    // A crashed renderer is the one thing a timed-out read and a refused one
+    // cannot tell apart on their own; Playwright says it outright. Removed
+    // when the race is over: a stale handler stamping a crash after the run it
+    // belonged to has ended would be a wrong answer for the next one.
+    let crashedAt = null;
+    const onCrash = () => { crashedAt = Date.now(); };
+    page.on('crash', onCrash);
+
     const watch = (async () => {
       let seq = null;
       let movedAt = Date.now();
@@ -232,10 +244,6 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
       let refused = 0;
       let empty = 0;
       let firstRefusal = null;
-      // A crashed renderer is the one thing a timed-out read and a refused one
-      // cannot tell apart on their own; Playwright says it outright.
-      let crashedAt = null;
-      page.on('crash', () => { crashedAt = Date.now(); });
       const have = [];
       while (!settled) {
         await sleep(heartbeatMs);
@@ -272,7 +280,12 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
       return null;
     })();
 
-    const stall = await Promise.race([done.then(() => null, () => null), watch]);
+    let stall;
+    try {
+      stall = await Promise.race([done.then(() => null, () => null), watch]);
+    } finally {
+      page.off('crash', onCrash);
+    }
     if (stall) {
       const b = stall.beat;
       const at = b
