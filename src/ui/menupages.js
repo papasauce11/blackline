@@ -353,8 +353,9 @@ export const MENU_PAGES = {
    * it is, so neither device can bind into the other's column. The pad cell's
    * reach is `PadMenu`'s and its way out is Start (`bindPad`). A shared
    * button is shown by the cell's colour and a tooltip rather than by the
-   * clash text, because three of the shipped pad rows share one and the text
-   * would crowd a row already four cells wide.
+   * clash text, which would crowd a row already four cells wide - and only a
+   * share the player made: the three the shipped map makes on purpose are not
+   * clashes (`panels.js`, `SHIPPED_PAD_SHARES`).
    */
   _renderControls() {
     // The live map when the root has wired one, the defaults otherwise: this
