@@ -196,6 +196,51 @@ stick curves.
 
 ## Provisional — done as recommended, override any time
 
+### D119 — the sprint-kick check takes the cheap picture rather than the suite taking a longer leash (2026-11-30, the 17:00 run)
+Taken by the lead; not Josh's ground (D84 — this changes no feel, no number he
+gave and nothing a player sees: the kick is still four degrees over a quarter
+second) and not the PM's, because the protocol does not leave it open. P18
+already says which checks may draw a full picture and this one is not among
+them.
+
+**The situation:** the branch cannot finish a verify. The thread is held for
+240s inside the check at 283/285, and I9b found the cause one check earlier —
+`the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back` records
+hundreds of full-size frames in 18s of recorded time and declares no
+`cheapPicture`, no `glSync` and no `drainAfter`, so some 400 seconds of software
+rasterization sits queued with nothing to pay it but the next check, in silence.
+
+**The options were three.** (1) **Raise `--stall`** past the backlog. Rejected:
+it is not a bound on a bug, it is the only thing that tells a wedged run from a
+slow one, and D100/P3/P16/P17 have pinned it at 240s four times. A run that
+takes 400 seconds longer and still cannot say where would be the same night
+again. (2) **`drainAfter` alone**, which moves the backlog onto the run's clock
+where `drainPipeline` beats. I recommended this as the honest fallback and **the
+break measured it wrong**: with the cheap picture taken off and `drainAfter`
+still declared, the run died exit 2, the heartbeat stood still for **601s**, and
+the check in flight read `after the-sprint-kick-widens-the-lens-...` **in
+`phase: pipeline-wait`** with 0 of 60 reads answered and `the main thread was
+held`. The drain is built to beat every 250ms off a polled fence, and behind
+this queue **the poll itself holds the thread**. So (2) does not work at all,
+let alone at a cost: a drain that cannot tick is no better than a check that
+cannot.
+(3) **The cheap picture, and `drainAfter` for the residue.** Taken. P18's rule
+is that a check rendering more than sixty full-picture frames takes
+`h.cheapPicture` unless it reads a pixel or times a draw; this check reads
+neither, so the rule is simply the answer, and J2d measured the saving at 49.4x
+on this renderer. `drainAfter` stays on top because what is left is still real
+and belongs on the clock that beats, not inside the next check.
+
+**What would make this wrong:** a reading in that check that comes off the
+drawing buffer's size. There is none — `camera.fov`, `movementBand`, `adsBlend`
+and one projection element, and 320x180 keeps the full buffer's aspect ratio by
+construction (`config.js`, `debug.cheapPicture`). The new clause (i) reads the
+buffer back and reds if the wrap ever goes, so the claim is held and not
+assumed. **Override:** there is no cheap one. Dropping the cheap picture and
+keeping `drainAfter` was the obvious fallback and it is measured dead above, so
+an override here means finding somewhere else for 601 seconds of rasterization
+to go, not a looser setting.
+
 ### D118 — P2's gate, the reproduction and the owed verify are one run when the base's red is already written down (2026-11-30, the 02:00 run)
 Taken by the lead; not Josh's ground (D84) and not the PM's, because the protocol
 does not leave it open. **The situation:** the tree was clean, the diff since the

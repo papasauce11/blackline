@@ -1717,6 +1717,13 @@ K4, K5, K7.
   deliberately slowed past the floor and greens on the branch as it stands, its
   detail names the slowest check on both maps, and the `frames:` line names the
   ten heaviest by rendered frames.
+  **I9b is the second instance and the first that killed a branch** (2026-11-30):
+  `the-sprint-kick-widens-the-lens...` recorded hundreds of full-size frames with
+  no `cheapPicture` and no `drainAfter`, and 380,341ms of queued rasterization
+  starved the next check until `--stall` killed the run, three times. H102's was
+  the first. So the amendment is not a tidy-up: **it is the only thing that would
+  have caught either of them before a verify died**, and it should read every
+  registered check's recorded frame count rather than trusting a declaration.
 - [ ] **H145 (S)** `src/tests/breathcensus.js` is **596 of 600** on `stage-held-nine` after the `crouchcam.js` and `crouchfeet.js` rows (2026-11-29). Every new check that poses a body adds a row, so the next one meets the wall. *done-when:* `POSED` moves to its own module the way `DRAWN` lives in `breathdrawn.js` - verbatim, read from there, the new file added to `OWN_FILES` so the census does not enrol its own table - and `breathcensus.js` is under about 450 with every clause and id unchanged.
 - [ ] **H144 (S)** A subset prefix that matches no check shrinks the instrument
   silently. J2d's 49-id proof ran 48 checks a map, and the missing one was the
@@ -1772,6 +1779,12 @@ K4, K5, K7.
   is widened past `census: true` so a cut line is never silent again - and either way
   a check reds on the cut and names the check and its length. **Not by trimming
   readings.**
+  I9b nearly made it three. The sprint-kick check's detail read **368** of the
+  **400** `debug.detailBudget` in the 11-29 verify, and the frame count the fix
+  adds was first written `; records N frames at 320x180` - which would have taken
+  it past the budget and had the reading cut in silence. It went in as
+  `; N frames` (about 382) instead. The budget is now a thing a job has to check
+  by hand, which is what this job is for.
 - [ ] **H148 (S)** `npm run stamp` refuses in silence and **exits 0** doing it, and it has shipped a stale stamp
   **twice in two runs** (2026-11-29 and 2026-11-30). `scripts/version.mjs` writes only from a clean tree; dirty, it
   prints `version.json: left alone - the working tree is dirty` at `version.mjs:115` and returns 0. So the protocol's
@@ -1782,6 +1795,35 @@ K4, K5, K7.
   a write and for "already current"), so a `&&` chain stops instead of committing a lie. *done-when:* `version.mjs`
   exits non-zero when it declines to write, a check drives it both ways and reads the exit code (a dirty tree refusing
   and a clean tree writing), and TRAPS.md's entry points at the check instead of at a habit.
+- [ ] **H149 (S)** `renderOffline`'s wall bound cannot fire on the thing it was
+  built for, and I9a read it as an alibi. `CONFIG.audio.renderBoundMs` 20000 is
+  raced against a `MessageChannel` yield loop (`renderBound`, `src/systems/audio.js`),
+  because F13 bans `setTimeout` in `src/`. A yield loop only ticks if the main
+  thread can run a task, so the bound bounds a **slow** render and not a **held**
+  one - and I9a's entry struck the offline render off its candidate list on the
+  reasoning that "a hang inside `await offline.startRendering()` would have given
+  up at 20,000ms", which is true only when something can tick. I9b measured both
+  faces: with 380s of rasterization queued the bound fired twice and reddened the
+  check at 41s, while the verify at the same place held 240s and answered 0 of 24
+  reads. *done-when:* the bound's own comment says what it does and does not
+  bound, in those words, and a check reads it - either a clause that drives a
+  held thread and asserts the bound does **not** save it, or, if that cannot be
+  staged honestly, the comment plus a line in TRAPS.md. Nothing is to be
+  loosened and `renderBoundMs` is not to be raised.
+- [ ] **H150 (S)** A check's `ms` in a run with an unpaid queue is the backlog
+  in front of it, not its cost, and the `--details` file says nothing about
+  which. I9b read four of eight checks cheaper in a probe than in the verify -
+  the hit-stop check **7,231ms** against **59,971ms**, the shake **29,446**
+  against **51,027** - because in the verify they were paying the 275 checks
+  before them. H131 wrote this down for one check (the cheap-picture check at
+  41ms in a sitting and 43s on the probe); I9b makes it general, and it is why a
+  diagnosis reading the details file's biggest numbers looks at the wrong checks.
+  *done-when:* each entry in the details file carries the pipeline tail
+  outstanding when the check was entered (the suite already polls a fence in
+  `drainPipeline`; a zero-timeout `clientWaitSync` before `_runOne` costs one
+  call), and `every-check-that-times-a-draw...` or a new clause holds the field's
+  presence. If the read cannot be made cheap, say so and close with a line in
+  TRAPS.md instead.
 - [x] **K1 (M)** Search like a person — done 2026-11-03, under Done. `src/systems/aisearch.js` (the SEARCH mixin, hiding spots, tops and vantages), `the-warden-searches-behind-cover-and-looks-up-at-tops-it-cannot-reach`.
 - [x] **K6 (M)** Difficulty at range — done 2026-11-03, under Done. `aimSettle` on the three `ai.difficulty` presets, `_enter`/`_fireBurst` in `src/systems/ai.js`, the margin clause and `SEPARATION_FRACTION` in `each-difficulty-is-quicker-to-see-you-and-quicker-to-kill-you`, a fourth number in `difficulty-preset-reaches-the-ai`. H99 folded in and green.
 - [x] **K2 (M)** Hearing with memory — done 2026-11-03, under Done. `src/systems/aihearing.js` (attention per room, the room target), `seq` on noise events, `CONFIG.ai.hearing`, `the-warden-remembers-what-it-heard-room-by-room`.
@@ -2536,40 +2578,33 @@ Josh (D50): no music. The map's own sound carries it.
   checked back to the same md5 the green run read. Found and filed, not fixed: **H147**, both those detail lines now exceed
   `debug.detailBudget` 400 and are cut silently. Done: `7a0bdd5`, `15deb91`, `a251e33`, `0857221`.
 
-- [ ] **I9b (M)** **THE BROKEN BASE: what wedged the page, now that the kill line can say.** A full verify dies exit 2 at
-  **283/285** on the plant, in `a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands` (I5's own),
-  the page answering **0 of 24** heartbeat reads - **three times, at the same place, so it is deterministic** (11-29 18:03,
-  11-30 02:54 and 11-30 03:34). **The verdict is in, and it is `the main thread was held`**: I9a's instrument ran on the
-  third crash and named one of its five, which kills two whole families on evidence. **The page did not crash** -
-  Playwright's `crash` event never fired, so the renderer running out of memory, HANDOFF's live candidate since 11-29 and
-  the reason `renderOffline`'s per-call context was ever suspected, is out. **The page was not gone** - no read was
-  refused, so nothing navigated, closed or died. **And the offline render is out twice over**: the wall bound landed an hour
-  before that verify, so a hang inside `await offline.startRendering()` would have given up at 20,000ms and the check would
-  have carried on; it held for 240s instead, which is what "held" means, because an await leaves the thread free. **What is
-  left is one shape**: a synchronous call inside that check's body that blocks the main thread for four minutes at position
-  283 and costs 11ms on a fresh page. **Three further candidates are measured and dead** (I9a, the probes are in PROGRESS.md): (1) a
-  `renderOffline` leak, HANDOFF's standing candidate - 300 calls cost **2,754ms**, median **3.1ms**, first-quarter median
-  3.2ms against last-quarter 3.5ms, no null buffers, the heap back to **26.1MB** of a 4,192MB limit; (2) the check's body
-  synchronising on the renderer and paying its 282 predecessors' backlog, H102's family - with **180 frames queued in front
-  of it** the check's own ms is **773ms** and **130,465ms of 131,242ms lands in the suite's own drain, which beats every
-  250ms**, so `glSync: true` would have fixed nothing; (3) `findPair` growing - the check ran six times in one saturated
-  page at 11, 12, 12 and 13ms. Nor does a device that degrades over a page: all fourteen audio checks run earlier and are
-  cheap, H35's device census at **2ms**. *done-when:* the verdict is already read (`the main thread was held`), so
-  the move is chosen: not the renderer's memory (no crash event), not a dead page (no refusal), not the
-  offline render (the bound would have fired) - but **a synchronous call inside the check's own body**. Name which one from a
-  measurement, fix it, and a full two-run verify completes green. **The bisection is cheap now that it repeats**: a subset of the ~20
-  drawing checks that precede it plus the occlusion check reds in about five minutes instead of thirty-one, and the
-  `--details` file names each one's ms. If a hold, suspect what the body touches that a probe on a fresh page does not -
-  `h.initMatch` three times (and `match:init` reaches `torch.setOn(true)`), `audio.unlock()` on an existing context calling
-  `context.resume()`, and `audio.reset()` five times. **Start with TRAPS.md's item 4** (J2c): "the page answered none of
-  its reads" means **a frame is in flight**, and a rendered frame costs 0.8-1.4s here - so 240s of held thread is some
-  **170 to 300 frames**, and the question is which line in that body draws them. The `finally`'s
-  `h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: true, objective: true })` is the one that differs
-  most from a probe's, and `the-main-menu-draws-a-rendered-thumbnail-for-every-map` costs **53.8s** on its own, so ask
-  first whether anything on `match:init` draws. A probe can settle it without the suite: drive the body line by line with
-  `debugState.harnessFrames` read either side of each call. **If a verify now completes green instead, that is the answer too**:
-  say so, take the `## BROKEN BASE` heading out, and close this. Taken ahead of anything game-facing because it is the
-  gate's own fix (P1).
+- [x] **I9b (M)** The held check was never the cause: the check before it never paid for its frames (2026-11-30, the 17:00 run).
+  **What it was.** The verify died exit 2 at 283/285 on the plant three times in
+  `a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands` with `the main thread was held`. That
+  check draws **zero** frames and its whole body costs **833ms** on a drained page (every call in it wrapped and timed:
+  `audio.unlock()` 398ms, two `renderOffline` 417ms, three `initMatch` 2ms, nine `audio.reset()` 0ms, one `stepFrames`
+  0ms, nine `emit` 4ms). The queue's question - *which line in that body draws 170 to 300 frames* - had no answer because
+  **none of them does**. The frames were the **previous** check's:
+  `the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back` records **563 full-size frames** in 18.0s of command
+  recording, reads no pixel and times no draw, and declared no `cheapPicture`, no `glSync` and no `drainAfter`. One
+  `runAutoTests` call holding the seven real predecessors and the occlusion check eighth - **no drain between them, which
+  is the only thing earlier probes had added** - read `pipelineWaitMs` **380,341ms** still queued when the eighth returned,
+  and the eighth took **40,954ms and FAILED** on `an offline render gave no buffer`: two of I9a's 20s `renderBoundMs`
+  bounds, because `offline.startRendering()` cannot settle behind six minutes of rasterization. Starved where a task can
+  still run it reds at 41s; where none can it holds, and `--stall` kills the run. **Same starvation, two faces.**
+  **Why 11-29 was green with J9 in it:** `registerOcclusion` sits immediately after `registerSprintFov`, so I5 put a check
+  that does not beat between the sprint kick and whatever used to drain after it. The backlog did not arrive on 11-29; a
+  check that pays it in silence did.
+  **The fix** is P18's own rule where P18 says it applies, plus H102's: `h.cheapPicture` (49.4x, J2d) and
+  `drainAfter: true`. Nothing loosened - 320x180 keeps the aspect ratio and the only projection element this check reads is
+  `elements[5]`, which is `1/tan(fov/2)` and has no aspect in it. New clause **(i)** reads the drawing buffer back after the
+  first `stand()` has drawn its thirty frames; `pipelinewait.js` **clause 7** holds the `drainAfter`, in clause 6's shape.
+  *done-when:* done. **Proof:** 27 of 27 prefixes and 27 checks on each map, exit 0, 0 failed, flaky empty, 0 console
+  errors - the occlusion check **31ms plant / 24ms yard green** where it was killed at 240s, and the run's pipeline tail
+  **3,193ms / 1,555ms** where the unfixed probe left 380,341ms. **The breaks:** the cheap picture taken off reds clause (i) - `the lens is being read off a 1280x720 buffer, not the 320x180 cheap picture` - and then **kills the run**, `GATEFAIL=2`, 601s stood still inside `drainPipeline` itself with 0 of 60 reads and `the main thread was held`, which is the disease on demand and also the proof that `drainAfter` alone would not have fixed it. The `drainAfter` line deleted reds `pipelinewait.js` clause 7 on both maps, `GATEFAIL=1`.
+  **Found:** I9a's wall bound is a `MessageChannel` loop and so cannot fire on a held thread, which is why it read as an
+  alibi - **H149**; and a check's `ms` in a run with an unpaid queue is the backlog in front of it and not its cost, which
+  is why the details file's big numbers point at the wrong checks - **H150**. Done: `72d078b`.
 
 ## Block L — gamepad, no aim assist
 

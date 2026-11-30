@@ -26058,3 +26058,221 @@ checks before it plus the occlusion check reds in about five minutes.
 **The batch is pushed and proved by subset, with no full verify**, because no
 full verify can complete on this branch until I9b. That is the honest state and
 the `## BROKEN BASE` heading says so.
+
+## I9b: the held check was never the problem - the check before it never paid for its frames (2026-11-30, the 17:00 run)
+
+**The verdict was `the main thread was held`, and the question it set was the
+wrong one.** I9a's instrument named the silence and the queue drew the obvious
+inference: a rendered frame costs 0.8-1.4s here, 240s of held thread is some
+170 to 300 frames, so **which line in that check's body draws them**. The answer
+is **none of them**. `a-sound-from-the-next-room-is-muffled-and-the-warden-
+reloads-where-he-stands` draws **zero** frames, and on a page its real
+twenty-four predecessors had just filled its whole body cost **833ms**:
+`audio.unlock()` 398ms, two `renderOffline` calls 417ms, three `initMatch` 2ms,
+nine `audio.reset()` 0ms, one `stepFrames` 0ms, nine `emit` 4ms. Every call the
+body makes, wrapped and timed, and not one of them is a hold.
+
+**The frames were the previous check's.**
+`the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back`
+(`src/tests/sprintfov.js`, J9) records **563 full-size frames** -
+`stand()` draws thirty and is called six times, `sprintFor()` rounds its
+`seconds` and `after` to frames at 1/60 and 1/30 across six calls, the aim loop
+is forty more and the `finally` one - in **18.0s** of reported check time, which
+is command recording and not rasterization. It reads **no pixel and times no
+draw**: `camera.fov`, `movementBand`, `adsBlend` and one projection element. So
+it declared no `cheapPicture`, no `glSync` and no `drainAfter`, and at 0.73s a
+queued frame (I9a's own two readings, 753 and 725ms) it left some **400 seconds**
+of software rasterization queued behind it. The occlusion check is the next
+registration in `tests/index.js`, and it was simply the next in line to meet it.
+`--stall` fires at 240s. **That is the whole of it.**
+
+**The measurement, in one `runAutoTests` call with no drain inside it.** The
+seven checks that settled in front of it, in their registered order, and the
+occlusion check eighth. Plant, at `d19e523`:
+
+| the check | its own ms | in the crashed verify |
+|---|---|---|
+| `a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see` | 46,665 | 48,498 |
+| `the-cheap-picture-scope-cuts-the-buffer...` | 1,527 | 3,874 |
+| `a-hit-stops-the-picture...` | 7,231 | 59,971 |
+| `a-blast-shakes-the-camera...` | 29,446 | 51,027 |
+| `a-new-match-starts-off-the-shake...` | 94 | 34 |
+| `a-ragdoll-follows-the-hit...` | 39 | 11 |
+| **`the-sprint-kick-widens-the-lens...`** | **32,704** | **18,019** |
+| **`a-sound-from-the-next-room...`** | **40,954, FAILED** | killed at 240s |
+
+**539,031ms of wall for eight checks, 1,586 frames recorded, and
+`pipelineWaitMs` 380,341** - three hundred and eighty seconds of software
+rasterization still queued when the last of the eight had returned, drained
+afterwards by `runChecks` where nothing was watching. That is the backlog, read
+off the suite's own counter rather than inferred from a frame price.
+
+**And the eighth check failed.** `an offline render gave no buffer` - 40,954ms
+is **two 20-second bounds**, I9a's `renderBoundMs` firing on both of
+`renderOffline`'s calls. With 380s of rasterization queued in front of it,
+`offline.startRendering()` does not settle inside twenty seconds; on a drained
+page the same check is **833ms and green**. So the check is not slow and not
+broken: **it is starved**, and the thing starving it is the queue the check
+before it left.
+
+**Which also closes the one thing I9a left open.** Its entry argued the offline
+render was "out twice over" because the wall bound was in the tree for the third
+crash and a hang inside `startRendering()` would have given up at 20,000ms.
+Both halves are true and the conclusion was still wrong: the bound is a
+`MessageChannel` yield loop (it has to be, F13 bans `setTimeout` in `src/`), so
+**the bound can only fire if the main thread can run a task**. In this probe it
+could, and the bound fired twice and reddened the check at 41s. In the verify it
+could not, and that is exactly what `the main thread was held` and 0 of 24
+answered reads mean. **Same starvation, two faces: a red where tasks still run,
+a 240-second hold where they do not.** A bound that cannot tick is not an alibi
+for the thing it was built to bound.
+
+**A reading to keep.** Four of the eight cost less here than in the verify -
+the hit-stop check 7.2s against 60.0s, the shake 29.4s against 51.0s - because
+in the verify they were paying the backlog of the 275 checks before them. H131's
+"a per-check ms is not a per-check cost" is not a caveat on the cheap-picture
+check alone; it is true of every check in a run with an unpaid queue, and it is
+why the `--details` file's big numbers point at the wrong checks.
+
+**Why it is the only check in that neighbourhood that could do this.** The
+`--details` file of the crashed verify gives the seven that settled in front of
+it: `a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see` 48.5s, which imports
+`meanLumaIn` from `pixels.js` and so **synchronises inside itself** and may not
+take the cheap picture under P18; the cheap-picture scope check 3.9s; J2d's two
+impact checks 60.0s and 51.0s, both already **on** the cheap picture at 54ms a
+frame; the shake-off check 34ms; `a-ragdoll-follows-the-hit` 11ms with **no
+`renderFrame` at all**. Only the sprint kick records hundreds of **full-size**
+frames and never synchronises on them.
+
+**Why the green verify of 2026-11-29 did not die of it.** J9's check was in the
+ten-job batch verified at `2434afc`, and the pipeline tail was 54.1-54.9% of
+every run - some twenty minutes a run, charged to the run, which is where those
+400 seconds went. What changed is **I5**: `registerOcclusion` sits immediately
+after `registerSprintFov`, so I5 put a check that does not beat between the
+sprint kick and whatever used to drain after it. The backlog did not appear on
+2026-11-29 at 18:03; a check that pays it in silence did.
+
+**Why three runs of diagnosis read it as dead.** I9a wrote H102's family off
+with a table showing `130,465ms of 131,242ms` landing in the suite's own drain,
+"which beats" - and that reading is correct for a lone subset and false at
+position 284 of 285. `runChecks` ends **every** `runAutoTests` with
+`drainPipeline('after the last check')`, so a probe shaped as *run the
+predecessors, then run the suspect* inserts a drain the real run does not have.
+This run's first probe repeated the shape: twenty-four predecessors cost
+**598s** against some 250s for the same checks in the verify, and the 350s
+difference **was the drain the probe had added**. The bug lived in the gap the
+probe closed. Filed in TRAPS.md, with the one-call shape that does not hide it.
+
+**The fix** is P18's own rule applied where P18 says it applies, plus H102's.
+`src/tests/sprintfov.js` takes `h.cheapPicture` - measured at **49.4x** on this
+renderer (J2d), 2,653ms a frame to 54ms - so the frames cost the run almost
+nothing instead of 400 seconds; and it declares **`drainAfter: true`**, so what
+is left is paid in `drainPipeline`, which beats every 250ms and yields, where
+`--stall` can never see it. Nothing was loosened: every existing clause reads
+the same numbers, because 320x180 keeps the full buffer's aspect ratio and
+nothing this check reads comes off the buffer's size (`config.js`'s own note).
+
+**The new clause (i)** reads the drawing buffer back after the first `stand()`
+has drawn its thirty frames: a `1280x720` buffer there is the backlog the next
+check pays, and the clause says so in those words. It is the break's own clause.
+**`src/tests/pipelinewait.js` clause 7** holds the `drainAfter`, in the shape
+clause 6 already uses for `frame-budget-under-the-check-29-load`.
+
+**Proved by subset, on both maps, `--runs 1`, 27 of 27 prefixes matched and 27
+checks run on each** (counted off the `--details` file, never the prose, H144):
+the job's own clause, **the check that was dying right after it**, both touched
+modules' checks, and TRAPS.md's 24-entry census set. **Exit 0, 27 passed and 0
+failed on plant and yard, `flaky` empty, 0 console errors**, `drift`,
+`expectedRed`, `unexpectedGreen`, `skipped` and `otherRunners` all empty.
+
+**The reading that is the whole job.**
+`a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands` -
+the check `--stall` killed at 240s three times, and which the unfixed one-call
+probe read at **40,954ms and failed** - runs in **31ms on the plant and 24ms on
+the yard**, green. And the run's pipeline tail is **3,193ms on plant and 1,555ms
+on yard** against the unfixed probe's **380,341ms**: the backlog is not moved
+onto another clock, it is **gone**, because the frames that made it are 54ms
+instead of 2,653ms (J2d). The two subsets are not identical - the probe's eight
+were the real predecessors, the proof's twenty-seven are the censuses plus these
+three - so read the pair as two orders of magnitude and not as a ratio. What is
+exact is that **nothing is left queued** after the check that used to leave
+six minutes of it.
+
+**The frame count is now measured and it is exactly the static count**: the
+sprint kick's detail says **563 frames** on both maps, which is what reading its
+loops predicted (6 x 30 + 342 + 40 + 1). Its detail is **380 characters** of the
+**400** `debug.detailBudget` allows - the builder's first wording,
+`; records 563 frames at 320x180`, would have passed the budget and had the
+reading cut in silence, which is H147's own disease, so it went in as
+`; 563 frames`.
+
+**Its own ms did not fall, and that is honest rather than awkward**: 44,306ms on
+plant and 19,038ms on yard, against 18,019ms in the crashed verify. It is the
+first check in the subset to draw, so it synchronises on the **warm-up's** tail
+(60 frames in 52,616ms on plant, 28,876ms on yard) exactly as I9a saw a probe's
+first check do. The check's own frames are cheap now; what it pays for is the
+run's warm-up, and the 3,193ms tail afterwards is the proof that it leaves
+nothing behind it. H131's rule again: a per-check ms is not a per-check cost.
+
+**The break, read red on the clause it is for.** Two of them, each made from a
+copy of the file and restored from it.
+
+- **The cheap picture gone.** `run: (h) => h.cheapPicture(() => {` to
+  `run: (h) => (() => {` with the closing `}),` to `})(),` - the body still runs,
+  every clause reads exactly what it read, at 1280x720. **Red on clause (i) and on nothing else**,
+  in its own words: `the lens is being read off a 1280x720 buffer, not the
+  320x180 cheap picture: this check records some 563 full-size frames and the
+  backlog is paid inside the next check (I9b, H102)` - 24,919ms on the plant.
+  **And then the run died, which is the break's second reading and the better
+  one:** `GATEFAIL=2`, `run timed out: the suite heartbeat stood still for 601s
+  on map plant, run 1; the check in flight was "after
+  the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back" (0/1,
+  phase pipeline-wait); the page answered 0 of 60 heartbeat reads while it stood
+  still; the main thread was held.` **The whole disease on demand, from one
+  wrapper removed** - and it prices the backlog at over **601 seconds**, not the
+  400 the frame price estimated. It also kills option (2) (D119): the drain
+  cannot beat through it either. The yard was never reached because the plant's
+  drain killed the run first; clause (i) reads the renderer's buffer and nothing
+  map-specific, so the clause is read and the kill is the bonus.
+- **The `drainAfter` gone.** The one line deleted. **Red on `pipelinewait.js`
+  clause 7 and on nothing else, on both maps**, `GATEFAIL=1`:
+  `the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back no longer
+  declares drainAfter: the 601s of full-size rendering its frames queue goes
+  back inside whichever check synchronises next - measured, by taking the cheap
+  picture off and watching the run die in the drain itself - with the heartbeat
+  still, and --stall kills the run there (I9b, H102)`. 17,471ms on the plant and
+  13,494ms on the yard.
+
+**One thing changed after the first reading of break C, and it was a number in a
+message and not a clause.** Clause 7 and the file's header both said "some 400s",
+which was the frame price's estimate; break B had just measured **601s**. Both
+were rewritten to say 601s and where it came from, and **break C was run again**
+so the red on record is the wording that shipped - the reading quoted above is
+the second one. Break B's red quotes "563 full-size frames" and no backlog
+figure, so it is unaffected; it was not re-run, because it costs ten minutes and
+a killed run to read.
+
+**What was left.** Two findings filed as jobs.
+**H149**: I9a's `renderBoundMs` is a `MessageChannel` yield loop, so it bounds a
+slow render and not a held thread - which is why its entry read the offline
+render as struck off, and break B shows the same thing one level up, where the
+drain could not tick either. **H150**: a check's `ms` in a run with an unpaid
+queue is the backlog in front of it and not its cost - four of the eight checks
+read cheaper in a probe than in the verify, the hit-stop check 7,231ms against
+59,971ms - which is why a diagnosis that reads the details file's biggest
+numbers looks at the wrong checks, and this one did for three runs. Lines added
+to **H143** (P18's amendment is the only thing that would have caught either
+instance, and it should read every registered check's frame count rather than
+trust a declaration) and **H147** (this job nearly made it the third check to
+pass the 400-character budget).
+
+**Not read:** the yard half of break B, because the plant's drain killed the run
+before it got there. Clause (i) reads the renderer's buffer and nothing
+map-specific, so the clause itself is read; what the yard would have added is a
+second copy of the kill.
+
+**Left open, and it is H150's:** the sprint kick's own ms did not fall - 44,306ms
+on the plant - because it is now the first check in its subset to draw and so
+pays the **warm-up's** 52.6s tail inside itself. Its own frames are cheap and the
+3,193ms tail behind it proves it leaves nothing; but the first drawing check of
+any run still eats the warm-up's queue, and nothing names that.

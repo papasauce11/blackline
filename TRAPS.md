@@ -1657,3 +1657,39 @@ held`, the refusal quoted) and one merely waiting (`the page kept answering`).
 **Held plus item 4 is a strong hint**: a rendered frame costs 0.8-1.4s here, so
 240s of held thread is some 170 to 300 frames, and the question becomes which
 line in the check's body draws them.
+
+**And the frames need not be in the held check's own body.** I9b (2026-11-30)
+asked "which line in that body draws them" for four hours and the answer was
+**none of them**: the check the kill line named draws **zero** frames and its
+whole body costs 833ms. The frames were the **previous** check's, recorded and
+never flushed, and the held check was only the next one in line to meet them.
+So read item 4 one step wider: `the main thread was held` plus a frame in flight
+asks **which check recorded the queue**, not which line of the held one draws.
+The `--details` file answers it - look back from the kill for a check with a
+large ms and no pixel read, and count the frames its loops record.
+
+## A probe that runs the predecessors as their own suite call hides exactly the bug it is hunting (I9b, 2026-11-30)
+
+`runChecks` ends every `runAutoTests` with `drainPipeline('after the last
+check')`. So a probe shaped as the obvious two steps -
+
+```js
+await h.debugTools.runAutoTests({ subset: predecessors });   // step 1
+await target.run(h);                                         // step 2
+```
+
+- **inserts a drain between them that the real run does not have**, and step 2
+measures the check on a drained page. That is how I9a came to write H102's
+family down as "measured dead": its table queued frames in front of the check
+and read `130,465ms of 131,242ms` landing *in the suite's own drain, which
+beats* - which is true of a lone subset and false at position 284 of 285, where
+the next drain is a check or more away. I9b's first probe repeated the shape and
+read the check at **833ms** on a page its real 24 predecessors had just filled;
+the 24 cost **598s** against some 250s of the same checks in the verify, and the
+**350s difference was the drain** the probe had added. The bug was in the gap the
+probe closed.
+
+**Do this:** put the predecessors and the suspect in **one** `runAutoTests`
+subset, in their registered order, and read each check's own ms out of
+`results` and the run's `pipelineWaitMs` beside them. One call, one drain, at
+the end, where the real run has it.
