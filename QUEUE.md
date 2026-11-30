@@ -1795,21 +1795,38 @@ K4, K5, K7.
   a write and for "already current"), so a `&&` chain stops instead of committing a lie. *done-when:* `version.mjs`
   exits non-zero when it declines to write, a check drives it both ways and reads the exit code (a dirty tree refusing
   and a clean tree writing), and TRAPS.md's entry points at the check instead of at a habit.
-- [ ] **H149 (S)** `renderOffline`'s wall bound cannot fire on the thing it was
-  built for, and I9a read it as an alibi. `CONFIG.audio.renderBoundMs` 20000 is
-  raced against a `MessageChannel` yield loop (`renderBound`, `src/systems/audio.js`),
-  because F13 bans `setTimeout` in `src/`. A yield loop only ticks if the main
-  thread can run a task, so the bound bounds a **slow** render and not a **held**
-  one - and I9a's entry struck the offline render off its candidate list on the
-  reasoning that "a hang inside `await offline.startRendering()` would have given
-  up at 20,000ms", which is true only when something can tick. I9b measured both
-  faces: with 380s of rasterization queued the bound fired twice and reddened the
-  check at 41s, while the verify at the same place held 240s and answered 0 of 24
-  reads. *done-when:* the bound's own comment says what it does and does not
-  bound, in those words, and a check reads it - either a clause that drives a
-  held thread and asserts the bound does **not** save it, or, if that cannot be
-  staged honestly, the comment plus a line in TRAPS.md. Nothing is to be
-  loosened and `renderBoundMs` is not to be raised.
+- [ ] **H149 (M)** **THE VERIFY'S NEW BLOCKER, and it is a loop times a bound.**
+  I9b's closing verify died `exit 2` at **226/285** on the plant in
+  `every-sound-renders-to-samples-that-match-section-14` (`src/tests/soak.js`),
+  241s stood still, **48 of 48 reads answered**, `the page kept answering, so the
+  run is waiting on something and is not wedged`. That check renders **16** of
+  Section 14's sounds in an **awaited loop**, and since I9a a render that will
+  not settle gives up on `CONFIG.audio.renderBoundMs` **20,000ms** instead of
+  hanging - so on a device H35 measured unfed **43% of a page**, sixteen starved
+  rows are up to **320s** of stall with the thread free, and `--stall` 240s kills
+  the run. All 226 checks that settled first passed, no red and no flaky, and
+  226 is 58 positions before anything I9b touched, so this is not I9b's.
+  **And the bound has a second face, which is why I9a read it as an alibi.**
+  `renderBoundMs` is raced against a `MessageChannel` yield loop (`renderBound`,
+  `src/systems/audio.js`), because F13 bans `setTimeout` in `src/`. A yield loop
+  only ticks if the main thread can run a task, so it bounds a **slow** render
+  and not a **held** one - and I9a's entry struck the offline render off its
+  candidate list reasoning that "a hang inside `await offline.startRendering()`
+  would have given up at 20,000ms", which is true only when something can tick.
+  I9b measured both faces: with 380s of rasterization queued the bound fired
+  twice and reddened a check at 41s, while the verify at the same place held
+  240s and answered 0 of 24 reads.
+  **The bound is not the starvation and `--stall` is not the bug** - it stays at
+  240s (D100, P3, P16, P17), because the instrument is not the fault. The fault
+  is that one check's worst case is sixteen bounds deep with no beat of its own.
+  *The likely fix:* a budget across the whole table rather than per row, so the
+  check gives up as a whole and says which rows starved, and the loop beats
+  while it waits. A row that gave up must be a **named red**, never a silent
+  20s. Measure before choosing, and nothing is to be loosened: `renderBoundMs`
+  is not to be raised and no clause is to be softened.
+  *done-when:* a full two-run verify completes; `soak.js`'s worst case is
+  bounded by one budget a clause reads; and the bound's own comment says what it
+  does and does not bound, in those words.
 - [ ] **H150 (S)** A check's `ms` in a run with an unpaid queue is the backlog
   in front of it, not its cost, and the `--details` file says nothing about
   which. I9b read four of eight checks cheaper in a probe than in the verify -
