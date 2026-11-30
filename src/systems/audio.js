@@ -44,10 +44,17 @@ function nextTask() {
 /** What `renderBound` answers when the wall clock won the race, which no `AudioBuffer` can be. */
 const GAVE_UP = Symbol('gave up');
 
-/** Resolves GAVE_UP once `ms` of wall clock have passed, checked a task at a time. */
-async function renderBound(ms) {
+/**
+ * Resolves GAVE_UP once `ms` of wall clock have passed, checked a task at a time.
+ * The loop is cancelled (`wait.over`) the moment the render settles, and that is
+ * not a nicety: every healthy render would otherwise leave a task-queue spinner
+ * behind it for the whole bound, and a suite renders hundreds of times in one
+ * page, starving the very tasks (`yieldTask`, the watchdog's heartbeat) whose
+ * silence this bound exists to explain.
+ */
+async function renderBound(ms, wait) {
   const start = performance.now();
-  while (performance.now() - start < ms) await nextTask();
+  while (!wait.over && performance.now() - start < ms) await nextTask();
   return GAVE_UP;
 }
 
@@ -242,7 +249,13 @@ export class AudioSystem {
     try {
       const at = where ? where.at : { x: 0, y: 0, z: 0 };
       AudioSystem.BUILDERS[name].call(this, { x: at.x, y: at.y, z: at.z, surface });
-      const raced = await Promise.race([offline.startRendering(), renderBound(this.renderBoundMs)]);
+      const wait = { over: false };
+      let raced;
+      try {
+        raced = await Promise.race([offline.startRendering(), renderBound(this.renderBoundMs, wait)]);
+      } finally {
+        wait.over = true;
+      }
       rendered = raced === GAVE_UP ? null : raced;
     } finally {
       this.context = live.context;
