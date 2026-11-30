@@ -2528,19 +2528,26 @@ Josh (D50): no music. The map's own sound carries it.
 
 - [ ] **I9b (M)** **THE BROKEN BASE: what wedged the page, now that the kill line can say.** A full verify dies exit 2 at
   **283/285** on the plant, in `a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands` (I5's own),
-  the page answering **0 of 24** heartbeat reads over 241s - **twice, at the same place, so it is deterministic** (11-29
-  18:03 and 11-30 02:54). **Three candidates are measured and dead** (I9a, the probes are in PROGRESS.md): (1) a
+  the page answering **0 of 24** heartbeat reads - **three times, at the same place, so it is deterministic** (11-29 18:03,
+  11-30 02:54 and 11-30 03:34). **The verdict is in, and it is `the main thread was held`**: I9a's instrument ran on the
+  third crash and named one of its five, which kills two whole families on evidence. **The page did not crash** -
+  Playwright's `crash` event never fired, so the renderer running out of memory, HANDOFF's live candidate since 11-29 and
+  the reason `renderOffline`'s per-call context was ever suspected, is out. **The page was not gone** - no read was
+  refused, so nothing navigated, closed or died. **And the offline render is out twice over**: the wall bound landed an hour
+  before that verify, so a hang inside `await offline.startRendering()` would have given up at 20,000ms and the check would
+  have carried on; it held for 240s instead, which is what "held" means, because an await leaves the thread free. **What is
+  left is one shape**: a synchronous call inside that check's body that blocks the main thread for four minutes at position
+  283 and costs 11ms on a fresh page. **Three further candidates are measured and dead** (I9a, the probes are in PROGRESS.md): (1) a
   `renderOffline` leak, HANDOFF's standing candidate - 300 calls cost **2,754ms**, median **3.1ms**, first-quarter median
   3.2ms against last-quarter 3.5ms, no null buffers, the heap back to **26.1MB** of a 4,192MB limit; (2) the check's body
   synchronising on the renderer and paying its 282 predecessors' backlog, H102's family - with **180 frames queued in front
   of it** the check's own ms is **773ms** and **130,465ms of 131,242ms lands in the suite's own drain, which beats every
   250ms**, so `glSync: true` would have fixed nothing; (3) `findPair` growing - the check ran six times in one saturated
   page at 11, 12, 12 and 13ms. Nor does a device that degrades over a page: all fourteen audio checks run earlier and are
-  cheap, H35's device census at **2ms**. *done-when:* **read the next kill line's verdict first** - I9a put five there, and
-  which one it names chooses the move: `the page crashed` is the renderer's memory (Playwright says so outright), `the page
-  was gone, not held` is a dead page with the refusal quoted, `the main thread was held` is a synchronous call inside the
-  check's body, `the page kept answering` means it was never wedged at all. Then the cause named from a measurement, the fix
-  made, and a full two-run verify completes green. **The bisection is cheap now that it repeats**: a subset of the ~20
+  cheap, H35's device census at **2ms**. *done-when:* the verdict is already read (`the main thread was held`), so
+  the move is chosen: not the renderer's memory (no crash event), not a dead page (no refusal), not the
+  offline render (the bound would have fired) - but **a synchronous call inside the check's own body**. Name which one from a
+  measurement, fix it, and a full two-run verify completes green. **The bisection is cheap now that it repeats**: a subset of the ~20
   drawing checks that precede it plus the occlusion check reds in about five minutes instead of thirty-one, and the
   `--details` file names each one's ms. If a hold, suspect what the body touches that a probe on a fresh page does not -
   `h.initMatch` three times (and `match:init` reaches `torch.setOn(true)`), `audio.unlock()` on an existing context calling

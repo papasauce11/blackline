@@ -26017,3 +26017,44 @@ neither of these declares it, so nothing reds. The cheap fix is the wrong one -
 the first line was already at 392 characters before this job touched it, so there
 is no room to buy, and buying it would mean deleting another job's reading.
 **H147** carries it, and says not to take it by trimming readings.
+
+**The closing verify crashed a third time, and the instrument earned itself in
+one outing.** `GATEFAIL=2`, plant run 1, 283 of 285, phase running, 240s, and the
+kill line now ends:
+
+> `the page answered 0 of 24 heartbeat reads while it stood still; **the main
+> thread was held**. Raise --stall if the run was merely slow.`
+
+**"The main thread was held"** - and not one of the other four. Playwright's
+`crash` event never fired, no read was refused, and no read came back empty. So
+two whole families are dead on the evidence rather than on argument:
+
+- **The page did not crash.** The renderer's memory running out, HANDOFF's live
+  candidate since 11-29 and the reason `renderOffline`'s per-call context was
+  suspected, would have fired `page.on('crash')`. It did not. Note what this
+  cost before I9a: "0 of 24" alone could never tell a crashed renderer from a
+  held thread, because `readBeat` swallowed a rejected read with
+  `.catch(() => null)` - so the memory story could not be killed, only argued
+  with.
+- **The page was not gone.** No refusal, so nothing navigated, closed or died.
+
+What is left is exactly one shape: **a synchronous call inside that check's body
+that blocks the main thread for four minutes at position 283 and costs 11ms on a
+fresh page.** And the verify was itself a second experiment, because the wall
+bound landed an hour earlier: if the hang had been inside
+`await offline.startRendering()`, the bound would have given up at 20,000ms and
+the check would have carried on. It hung for 240s instead - which is what "held"
+means (an await leaves the thread free) and which **independently rules the
+offline render out** as the thing that stops. The bound is still right to have;
+it is simply not this.
+
+So I9b starts with a named shape and a short list, all inside the body: three
+`h.initMatch` calls (and `match:init` reaches `torch.setOn(true)`),
+`audio.unlock()` calling `context.resume()` on the existing context,
+`audio.reset()` five times, and `h.stepFrames(1)`. The bisection is cheap now:
+the crash has landed at the same place three times, and a subset of the drawing
+checks before it plus the occlusion check reds in about five minutes.
+
+**The batch is pushed and proved by subset, with no full verify**, because no
+full verify can complete on this branch until I9b. That is the honest state and
+the `## BROKEN BASE` heading says so.
