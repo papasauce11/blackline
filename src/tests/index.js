@@ -150,6 +150,7 @@ import { register as registerSprintFov } from './sprintfov.js';
 import { register as registerOcclusion } from './occlusion.js';
 import { register as registerEar } from './ear.js';
 import { register as registerPadInput } from './padinput.js';
+import { register as registerPadMenu } from './padmenu.js';
 import { register as registerMixer } from './mixer.js';
 
 /** @param {import('../ui/debug.js').DebugTools} debugTools */
@@ -419,4 +420,6 @@ export function registerAutoTests(debugTools) {
   registerMixer(debugTools);
   // L1: a synthetic pad climbs a ledge and plants a charge through the real input path, the deadzone and curve read to the formula, a vanished pad lets go of what it held, and one rendered frame lets Start pause; it draws that one frame at the cheap picture and ends in a fresh match.
   registerPadInput(debugTools);
+  // L3: the pad walks the menu - d-pad and left stick (once per push, hysteresis, no repeat) move the ring, A opens settings and is spent, a slider steps and returns, B goes back, a rebind capture is left alone, a hidden menu leaves A to the game; it restores the pad, the settings and the page.
+  registerPadMenu(debugTools);
 }

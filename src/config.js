@@ -2384,6 +2384,8 @@ export const CONFIG = {
     triggerThreshold: 0.5,
     /** The longest frame the look integrates, so a tab that slept does not spin the camera on waking. Not a feel number. */
     lookMaxDelta: 0.1,
+    /** First guess. The left stick as a d-pad in the menus: fires once past `press`, again only after it falls under `release` - hysteresis and not auto-repeat, so a held stick is one step and a wobble near the line is not a burst. */
+    menuStick: { press: 0.6, release: 0.3 },
   },
 
   settings: {

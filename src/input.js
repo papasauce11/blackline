@@ -54,6 +54,8 @@ export class Input {
      * both and either answer counts.
      */
     this.pad = null;
+    /** L3: called at the end of every pad poll; the menu reads the pad's edges here, before a step can. */
+    this.onPadPoll = null;
     this.padBindings = {};
     for (const action of Object.keys(DEFAULT_PAD_BINDINGS)) {
       this.padBindings[action] = DEFAULT_PAD_BINDINGS[action].slice();
@@ -263,6 +265,7 @@ export class Input {
    */
   pollPad(wallDelta) {
     if (this.pad) this.pad.poll(wallDelta);
+    if (this.onPadPoll) this.onPadPoll();
   }
 
   /** Called after a fixed step has had the chance to read the edges. */

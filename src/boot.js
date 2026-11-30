@@ -20,6 +20,7 @@ import { VERSION } from './version.js';
 import { Freefly } from './freefly.js';
 import { Input } from './input.js';
 import { Pad } from './gamepad.js';
+import { PadMenu } from './padmenu.js';
 import { bakeMap, listMaps, isNightMap, BAKE_SLICES } from './maps/index.js';
 import { createWardenGroundView } from './groundview.js';
 import {
@@ -267,6 +268,9 @@ export async function bootWorld({
   input = new Input(canvas);
   // L1: built here and handed in, because input.js may import config only.
   input.pad = new Pad();
+  // L3: the menu is built before the pad, so the pad's reader is wired here and reaches it through the poll.
+  const padMenu = new PadMenu({ pad: input.pad, menu });
+  input.onPadPoll = () => padMenu.poll();
   // H19: the keymap a player left last time, row by row.
   debugState.bindingStore = loadBindings(input);
   // H13: every round journaled from its `initMatch`, a step at a time. A step

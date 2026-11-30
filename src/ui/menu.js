@@ -234,16 +234,41 @@ export class Menu {
     if (!this.rows.length) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const code = event.code;
-    const row = this.rows[this.focus];
-    if (NAV.prev.indexOf(code) !== -1) this._move(-1);
-    else if (NAV.next.indexOf(code) !== -1) this._move(1);
-    else if (NAV.less.indexOf(code) !== -1) (row.less || row.activate)();
-    else if (NAV.more.indexOf(code) !== -1) (row.more || row.activate)();
-    else if (NAV.go.indexOf(code) !== -1) row.activate();
-    else return;
+    const name = Object.keys(NAV).find((key) => NAV[key].indexOf(code) !== -1);
+    if (!name || !this.nav(name)) return;
     // Only the keys the menu acted on: everything else is still the game's,
     // and Input has already suppressed the browser default for the arrows.
     event.preventDefault();
+  }
+
+  /**
+   * One menu verb, whoever asked for it (L3): the keyboard's `_key` maps a code
+   * to a name and the pad's `PadMenu` maps a button to one, so the two cannot
+   * drift apart on what Left does to a slider. Returns whether it acted.
+   *
+   * `back` is the pad's alone (B has no key; Escape is the pause key's). It
+   * presses the page's own Back - the row every page but three already draws -
+   * rather than keeping a second table of where each page returns to, so a page
+   * that changes where Back goes changes B with it. Main, pause and crash have
+   * none, and B does nothing there: pause is Start's to close.
+   *
+   * @param {'prev'|'next'|'less'|'more'|'go'|'back'} name
+   */
+  nav(name) {
+    if (!this.open || this.binding || !this.rows.length) return false;
+    const row = this.rows[this.focus];
+    if (name === 'prev') this._move(-1);
+    else if (name === 'next') this._move(1);
+    else if (name === 'less') (row.less || row.activate)();
+    else if (name === 'more') (row.more || row.activate)();
+    else if (name === 'go') row.activate();
+    else if (name === 'back') {
+      // `no` is the confirm's way out; `back` is every other page's.
+      const way = this.root.querySelector('[data-action=back],[data-action=no]');
+      if (!way) return false;
+      way.click();
+    } else return false;
+    return true;
   }
 
   // -------------------------------------------------------------------------
