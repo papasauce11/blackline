@@ -23,6 +23,19 @@
  * not from the key going down: the body is still gathering speed for the
  * first tenth of a second and that is the controller's, not the lens's.
  *
+ * It draws on `h.cheapPicture` and declares `drainAfter`: the check records
+ * some 563 frames (`stand` is thirty and is called six times, `sprintFor`
+ * rounds to frames at 1/60 and 1/30, and the aim is forty more) and reads no
+ * pixel, only `camera.fov`, `movementBand` and `adsBlend`. A queued
+ * full-size frame costs 0.73s of software rasterization on this machine
+ * (I9a), so the full picture left **601s** queued behind it - measured by
+ * taking this wrap off, when the run died inside `drainPipeline` with the beat
+ * stood still 601s and 0 of 60 reads answered, so not even the drain that is
+ * built to beat through a backlog can tick through this one - paid inside
+ * whichever check synchronised next, and `--stall` killed the plant's run
+ * there at 283/285 three times (I9b, H102, P18). The
+ * cheap picture keeps the aspect ratio, so the lens reads the same.
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
@@ -101,10 +114,12 @@ export function register(debugTools) {
   debugTools.registerAutoTest({
     id: 'the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back',
     spec: 'D90, Section 6.2, H9',
-    name: 'A sprint widens the lens by about four degrees over a quarter second and gives them back exactly, on the wall clock, not on the Warden aim, not across a handover, and only under its setting',
-    run: (h) => {
+    name: 'A sprint widens the lens by about four degrees over a quarter second and gives them back exactly, on the wall clock, not on the Warden aim, not across a handover, and only under its setting, drawn on the cheap picture so the frames it records cost the run almost nothing',
+    drainAfter: true,
+    run: (h) => h.cheapPicture(() => {
       const problems = [];
       const seen = [];
+      const frames0 = h.debugState.harnessFrames || 0;
       const was = {
         kick: SETTINGS.sprintFovKick, shade: SETTINGS.fovShade, warden: SETTINGS.fovWarden,
         locked: h.input.locked,
@@ -138,6 +153,14 @@ export function register(debugTools) {
         // ----------------------------------------------------------------
         const dt = 1 / 60;
         const shade = stand(h, 'shade', lane);
+        // (i) The picture is the cheap one. This check records hundreds of
+        // frames and reads no pixel, so a full-size buffer here is the
+        // backlog the next check pays (I9b, H102); say so if the wrap goes.
+        const cheap = CONFIG.debug.cheapPicture;
+        const canvas = h.renderer.domElement;
+        if (canvas.width !== cheap.width || canvas.height !== cheap.height) {
+          problems.push(`the lens is being read off a ${canvas.width}x${canvas.height} buffer, not the ${cheap.width}x${cheap.height} cheap picture: this check records some 563 full-size frames and the backlog is paid inside the next check (I9b, H102)`);
+        }
         const rest = restOf('shade');
         if (h.camera.fov !== rest) problems.push(`at rest the Shade's lens is ${h.camera.fov}, want exactly ${rest}`);
         const trace = sprintFor(h, shade, dt, 1.0, 1.2);
@@ -297,10 +320,11 @@ export function register(debugTools) {
         asShade(h);
         h.renderFrame(1 / 60);
       }
+      const recorded = (h.debugState.harnessFrames || 0) - frames0;
       return {
         pass: problems.length === 0,
-        detail: problems.length === 0 ? `down ${lane.from}: ${seen.join('; ')}` : problems.join('; '),
+        detail: problems.length === 0 ? `down ${lane.from}: ${seen.join('; ')}; ${recorded} frames` : problems.join('; '),
       };
-    },
+    }),
   });
 }

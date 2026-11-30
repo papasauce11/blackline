@@ -191,6 +191,11 @@ export function register(debugTools) {
       if (!frame) problems.push('frame-budget-under-the-check-29-load is not registered');
       else if (!frame.drainAfter) problems.push('frame-budget-under-the-check-29-load no longer declares drainAfter: the ~234s of rendering its load queues goes back inside whichever check synchronises next - on the yard the torch\'s readPixels - with the heartbeat still, and --stall kills the run there (H102)');
 
+      // 7. And the check that records some 563 full-size frames and reads no pixel.
+      const kick = h.debugTools._autoTests.find((test) => test.id === 'the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back');
+      if (!kick) problems.push('the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back is not registered');
+      else if (!kick.drainAfter) problems.push('the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back no longer declares drainAfter: the 601s of full-size rendering its frames queue goes back inside whichever check synchronises next - measured, by taking the cheap picture off and watching the run die in the drain itself - with the heartbeat still, and --stall kills the run there (I9b, H102)');
+
       return {
         pass: problems.length === 0,
         detail: problems.length === 0
