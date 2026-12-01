@@ -103,7 +103,7 @@ export function register(debugTools) {
       pad.source = () => [synthetic];
       const poll = () => { input.pollPad(FRAME); };
       /** Strike a button and let it go, polling both ways, the way a frame does. */
-      const strike = (index) => {
+      const pressPad = (index) => {
         setButton(synthetic, index, true);
         poll();
         input.clearEdges();
@@ -117,7 +117,7 @@ export function register(debugTools) {
         const at = menu.rows.findIndex((row) => row.el.id === `bl-pad-${ACTION}`);
         if (at === -1) return false;
         menu.focus = at;
-        strike(BTN.A);
+        pressPad(BTN.A);
         return true;
       };
       const held = (index) => {
@@ -215,7 +215,7 @@ export function register(debugTools) {
         let steps = 0;
         const idOf = () => (menu.rows[menu.focus] && menu.rows[menu.focus].el.id) || '?';
         while (idOf() !== 'bl-pad-look' && steps < menu.rows.length) {
-          strike(BTN.DOWN);
+          pressPad(BTN.DOWN);
           steps++;
         }
         if (idOf() !== 'bl-pad-look') problems.push(`(f) PadDown ${steps} times never reached the pad look row (on ${idOf()})`);
@@ -230,7 +230,7 @@ export function register(debugTools) {
             return yaw;
           };
           const base = push();
-          for (let i = 0; i < 20; i++) strike(BTN.RIGHT);
+          for (let i = 0; i < 20; i++) pressPad(BTN.RIGHT);
           const scaled = push();
           const scale = SETTINGS.padLookScale;
           if (!(scale > 1)) problems.push(`(f) twenty PadRight left padLookScale at ${scale}`);

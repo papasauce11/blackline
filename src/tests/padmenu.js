@@ -90,7 +90,7 @@ export function register(debugTools) {
 
       const poll = () => { input.pollPad(FRAME); };
       /** Strike a button, poll, and report whether the code is still an edge afterwards. */
-      const strike = (index, code) => {
+      const pressPad = (index, code) => {
         setButton(synthetic, index, true);
         poll();
         const left = pad.pressed.has(code);
@@ -112,17 +112,17 @@ export function register(debugTools) {
 
         // ---- (a) the d-pad --------------------------------------------------
         menu.show('main');
-        const count = menu.rows.length;
-        if (count < 3) problems.push(`(a) the main menu has ${count} rows: nothing to walk`);
+        const rows = menu.rows.length;
+        if (rows < 3) problems.push(`(a) the main menu has ${rows} rows: nothing to walk`);
         menu.focus = 1;
-        strike(BTN.DOWN, 'PadDown');
+        pressPad(BTN.DOWN, 'PadDown');
         if (menu.focus !== 2) problems.push(`(a) PadDown from row 1 left the focus on ${menu.focus}, not 2`);
-        strike(BTN.UP, 'PadUp');
+        pressPad(BTN.UP, 'PadUp');
         if (menu.focus !== 1) problems.push(`(a) PadUp left the focus on ${menu.focus}, not back on 1`);
         menu.focus = 0;
-        strike(BTN.UP, 'PadUp');
-        if (menu.focus !== count - 1) problems.push(`(a) PadUp from row 0 left the focus on ${menu.focus}, not the last row ${count - 1}`);
-        bits.push(`d-pad walks ${count} rows and wraps`);
+        pressPad(BTN.UP, 'PadUp');
+        if (menu.focus !== rows - 1) problems.push(`(a) PadUp from row 0 left the focus on ${menu.focus}, not the last row ${rows - 1}`);
+        bits.push(`d-pad walks ${rows} rows and wraps`);
 
         // ---- (b) the stick ---------------------------------------------------
         menu.focus = 0;
@@ -152,7 +152,7 @@ export function register(debugTools) {
         if (at === -1) problems.push('(c) the main menu has no settings row');
         else {
           menu.focus = at;
-          const kept = strike(BTN.A, 'PadA');
+          const kept = pressPad(BTN.A, 'PadA');
           if (menu.page !== 'settings') problems.push(`(c) PadA on the settings row left the page on ${menu.page}`);
           if (kept) problems.push('(c) PadA is still in pad.pressed after the menu used it: the game would read it too');
         }
@@ -164,28 +164,28 @@ export function register(debugTools) {
           menu.focus = 0;
           let steps = 0;
           while (idOf(menu.rows[menu.focus]) !== 'bl-vol' && steps < menu.rows.length) {
-            strike(BTN.DOWN, 'PadDown');
+            pressPad(BTN.DOWN, 'PadDown');
             steps++;
           }
           if (idOf(menu.rows[menu.focus]) !== 'bl-vol') problems.push(`(d) PadDown ${steps} times never reached the master volume row (on ${idOf(menu.rows[menu.focus])})`);
           else {
             const start = SETTINGS.masterVolume;
-            strike(BTN.RIGHT, 'PadRight');
+            pressPad(BTN.RIGHT, 'PadRight');
             const up = SETTINGS.masterVolume;
             if (!(up > start)) problems.push(`(d) PadRight left the master volume at ${up}, from ${start}`);
-            strike(BTN.LEFT, 'PadLeft');
+            pressPad(BTN.LEFT, 'PadLeft');
             if (SETTINGS.masterVolume !== start) problems.push(`(d) PadLeft left the master volume at ${SETTINGS.masterVolume}, not back on ${start}`);
             bits.push(`volume ${start} -> ${up} -> ${SETTINGS.masterVolume} after ${steps} PadDown`);
           }
 
           // ---- (e) B goes back ---------------------------------------------------
-          const kept = strike(BTN.B, 'PadB');
+          const kept = pressPad(BTN.B, 'PadB');
           if (menu.page !== 'main') problems.push(`(e) PadB on settings left the page on ${menu.page}, not main`);
           if (kept) problems.push('(e) PadB is still in pad.pressed after the menu used it');
         }
         // The main page has no way back: a documented no-op, and B stays the game's.
         menu.show('main');
-        const stays = strike(BTN.B, 'PadB');
+        const stays = pressPad(BTN.B, 'PadB');
         if (menu.page !== 'main') problems.push(`(e) PadB on the main page left the page on ${menu.page}`);
         if (!stays) problems.push('(e) PadB on the main page, where it does nothing, was taken out of pad.pressed anyway');
 
@@ -199,7 +199,7 @@ export function register(debugTools) {
           const waiting = menu.binding;
           if (!waiting) problems.push('(f) activating a binding row started no capture');
           else {
-            strike(BTN.DOWN, 'PadDown');
+            pressPad(BTN.DOWN, 'PadDown');
             stick(0);
             stick(0.9);
             stick(0);
@@ -212,7 +212,7 @@ export function register(debugTools) {
 
         // ---- (g) a hidden menu leaves A to the game --------------------------------
         menu.hide();
-        if (!strike(BTN.A, 'PadA')) problems.push('(g) PadA with the menu hidden was taken out of pad.pressed: the game would never see it');
+        if (!pressPad(BTN.A, 'PadA')) problems.push('(g) PadA with the menu hidden was taken out of pad.pressed: the game would never see it');
       } finally {
         menu.binding = null;
         letGo(synthetic);
