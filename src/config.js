@@ -2317,8 +2317,21 @@ export const CONFIG = {
     outdoorSlapSeconds: 0.22,
     outdoorSlapGain: 0.35,
     outdoorWet: 1.0,
-    /** The lowpass on the wet, Hz: air and plaster take the top off a room. */
+    /** The lowpass on the wet, Hz: air and plaster take the top off a room. It sits on the output tap, outside the feedback loop, so it colours and levels the wet once and does not set the decay. */
     damping: 3500,
+    /**
+     * The share of its amplitude the line loses on each pass round the loop, which `tailForVolume`'s feedback does not
+     * count: `delayTime` is rarely a whole number of samples (the Hall's is 3721.68), so every pass the DelayNode reads
+     * between two samples, linear interpolation is a lowpass, and the pulse the check reads its peak from flattens
+     * a little more each time round. Measured 2026-12-01 off offline renders of an impulse at damping 3500, the tap
+     * train's amplitude ratio per pass over `g` (the ladder: 500 m3 1.0000 at a whole 1323 samples, 800 0.9865, 1500
+     * 0.9816, 2800 0.9827, 4392 0.9807, 4500 0.9781 at a half sample, the worst); the Hall with its delay forced to
+     * 3722 whole samples took ratio exactly `g` and held 1.833s against the 1.784s aimed at; the 1.659s is the fractional read.
+     * 0.022 is that worst, 1 - 0.9781. It belongs to the damping: the lowpass sets how sharp the pulse is, and a
+     * sharper one loses more to interpolation, the Hall's tail reading 1.833s at 500 Hz, 1.746s at 2000, 1.659s at
+     * 3500, 1.571s at 8000 and 1.484s at 16000 Hz and with the filter bypassed. Move `damping` and this is re-measured.
+     */
+    lossPerPass: 0.022,
     /** Seconds for the verb to settle on a new room's values; the filter's time constant is a third of it, as the ambience's is. */
     easeSeconds: 1.0,
     /** What the check reads (tests/roomverb.js). A tail is measured from its peak to its last sample above -60 dB. */
@@ -2327,15 +2340,19 @@ export const CONFIG = {
       minTailRatio: 3,
       /** The slap's peak is at least this share of `outdoorSlapGain` (the dry impulse is 1, and the lowpass takes some of an impulse's peak). */
       slapFloor: 0.1,
-      /** A measured tail may sit this far above its target, and one delay line plus this far below (the last tap above -60 dB is a whole number of taps). */
+      /**
+       * A measured tail may sit this far above its target, and one delay line plus this far below the target less the
+       * shortfall `lossPerPass` accounts for (the last tap above -60 dB is a whole number of taps). The loop's period
+       * in Chrome is the delay plus one render quantum (3850 samples for the Hall's 3721.7), which lengthens a tail
+       * by up to 3.4% there and 9.7% at 500 m3: whole-sample, the Hall reads 0.049s over, past this slack.
+       */
       slackSeconds: 0.03,
       /**
-       * And this share short of it as well. The `damping` lowpass is inside the loop, so every pass takes some of the top
-       * off and a broadband impulse falls under -60 dB before the feedback gain alone would put it there - the likeliest
-       * reason, not yet proved by a damping-free render. First readings, 2026-11-29: the plant's Turbine Hall (4392 m3)
-       * 1.659s of 1.784s, 7.0% short; the yard's Bay C 1.439s of 1.479s (2.7%) and Bay B 1.452s of 1.497s (3.0%).
+       * The flat share below its target the check let a tail sit before the shortfall was derived (2026-11-29: the
+       * Hall 7.0% short, the yard's Bay C 2.7% and Bay B 3.0%). The derived shortfall has to stay inside it: a
+       * derived allowance wider than the guess it replaced explains nothing.
        */
-      dampingShortfall: 0.1,
+      shortfallCeiling: 0.1,
       /** Samples either side of the slap's time the second peak may be found in: one render block. */
       slapBlock: 128,
       /** After twice the slap's time nothing is above the slap's peak less this much, dB. */

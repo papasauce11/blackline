@@ -21,7 +21,11 @@
  *   b. **Measured.** The map's smallest and its largest declared room each
  *      render a tail within `slackSeconds` above, and one delay line below, of
  *      `tailForVolume` for their own volume (the last tap above -60 dB is a
- *      whole number of taps). The largest is at least the smaller (and, where
+ *      whole number of taps) less `shortfallFor`: the loss the line's own
+ *      fractional-sample read takes on every pass, derived from `lossPerPass`
+ *      over the passes in the tail. That allowance must be narrower than the
+ *      flat `shortfallCeiling` of the tail it replaced, and is printed beside
+ *      it. The largest is at least the smaller (and, where
  *      the map's rooms are far enough apart in volume, a floor over it). The
  *      yard's bays are within 3% of one another, so the floor that is held on
  *      every map is the one between the config's own two pins: a render at
@@ -40,7 +44,10 @@
  *      different volume, read from the map's own list, so the clauses above
  *      cannot pass on a map with nothing to size.
  *
- * **The break to make** (it must go red): in `systems/roomverb.js`, make
+ * **The break to make** (it must go red): in `config.js`, set `lossPerPass`
+ * to 0: the derived shortfall is nothing, and the Hall's 1.659s is under the
+ * 1.670s edge. (Set to 0.1 instead and the allowance is wider than the flat
+ * share it replaced.) Or in `systems/roomverb.js`, make
  * `tailForVolume` return `CONFIG.acoustics.shortTail` for every volume.
  * Clause a goes red at `largeVolume` (and at Infinity, which is no longer the
  * open air's none) and clause b on the ratio between the two pins, each with
@@ -50,7 +57,7 @@
  */
 
 import { CONFIG } from '../config.js';
-import { tailForVolume, RoomVerb } from '../systems/roomverb.js';
+import { tailForVolume, shortfallFor, RoomVerb } from '../systems/roomverb.js';
 
 const C = CONFIG.acoustics;
 const K = C.check;
@@ -112,7 +119,7 @@ export function register(debugTools) {
   debugTools.registerAutoTest({
     id: 'a-room-holds-its-sound-and-outdoors-only-slaps-it-back',
     spec: 'I3; Section 14',
-    name: 'A room keeps a sound for as long as its volume allows (measured off an offline render), outdoors is dry with one slap off the ring, and the live graph eases between them as the Shade changes room',
+    name: 'A room keeps a sound for as long as its volume allows less the shortfall its own line derives and that is tighter than the flat tenth it replaced (measured off an offline render), outdoors is dry with one slap off the ring, and the live graph eases between them as the Shade changes room',
     run: async (h) => {
       const problems = [];
       const notes = [];
@@ -164,12 +171,18 @@ export function register(debugTools) {
           const volume = volumeOf(room);
           const m = await render3(volume);
           const want = tailForVolume(volume);
-          const low = want * (1 - K.dampingShortfall) - m.delay - K.slackSeconds;
+          const short = shortfallFor(volume);
+          const flat = K.shortfallCeiling * want;
+          const low = want - short - m.delay - K.slackSeconds;
           if (!(m.seconds <= want + K.slackSeconds && m.seconds >= low)) {
-            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s (allowed ${low.toFixed(3)}s to ${(want + K.slackSeconds).toFixed(3)}s)`);
+            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s (allowed ${low.toFixed(3)}s to ${(want + K.slackSeconds).toFixed(3)}s, shortfall derived ${short.toFixed(3)}s)`);
+          }
+          // The derived allowance has to be tighter than the flat guess it replaced, and a line that loses nothing is not what the render shows.
+          if (!(short > 0 && short < flat)) {
+            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3) derives a shortfall of ${short.toFixed(3)}s, want more than nothing and under the flat ${flat.toFixed(3)}s (${K.shortfallCeiling} of ${want.toFixed(3)}s) it replaced`);
           }
           measured.push(m);
-          notes.push(`${room.name} ${volume.toFixed(0)} m3: ${m.seconds.toFixed(3)}s of ${want.toFixed(3)}s`);
+          notes.push(`${room.name} ${volume.toFixed(0)} m3: ${m.seconds.toFixed(3)}s of ${want.toFixed(3)}s (shortfall derived ${short.toFixed(3)}s, flat was ${flat.toFixed(3)}s)`);
         }
         if (different) {
           // The floor between a map's own rooms is the pins' floor, or 90% of what the curve itself puts between them where they are closer than that.

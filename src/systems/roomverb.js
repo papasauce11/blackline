@@ -26,6 +26,13 @@
  * two configured ends, so a bigger room is a longer line as well as a longer
  * tail.
  *
+ * **What the derivation leaves out.** The line is not lossless. `delayTime` is
+ * rarely a whole number of samples, so each pass the DelayNode reads between
+ * two of them, linear interpolation is a lowpass, and the peak the check reads
+ * a tail from falls a little faster than `g` alone: the 3500 Hz `damping`
+ * lowpass is on the output tap, outside the loop, and does not touch the decay.
+ * `shortfallFor` is that loss, from `lossPerPass` over the passes in the tail.
+ *
  * **Outdoors** the feedback is 0 and the line is one tap at
  * `outdoorSlapSeconds`: the single reflection off the ring's far wall, and
  * nothing after it.
@@ -55,6 +62,23 @@ function position(volume) {
 export function tailForVolume(volume) {
   if (volume === Infinity) return 0;
   return C.shortTail + (C.longTail - C.shortTail) * position(volume);
+}
+
+/**
+ * Seconds a rendered tail is short of `tailForVolume` for want of the line's
+ * own loss. `passes = tail / delay` trips round the loop each lose
+ * `lossPerPass` of their amplitude, `lost` nepers in all, on top of the 3 ln 10
+ * the feedback was sized to drop; the line then reaches -60 dB in
+ * `3 ln 10 / (3 ln 10 + lost)` of the time, so the shortfall is the rest of
+ * it. A longer tail is more passes and so more short, which is the shape the
+ * Hall (7.0%) and the yard's bays (2.7%, 3.0%) were read at. Outdoors has no
+ * tail and so no shortfall.
+ */
+export function shortfallFor(volume) {
+  const tail = tailForVolume(volume);
+  if (!(tail > 0)) return 0;
+  const lost = -Math.log(1 - C.lossPerPass) * (tail / valuesFor(volume).delay);
+  return tail * lost / (3 * Math.LN10 + lost);
 }
 
 /**
