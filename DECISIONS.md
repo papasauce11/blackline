@@ -196,6 +196,9 @@ stick curves.
 
 ## Provisional — done as recommended, override any time
 
+### D120 — `line-1130` replaces `line-1129`, and I3's clause (d) reads through a live input instead of waiting longer (2026-11-30, Josh's session)
+Taken by the lead; not Josh's ground. **The cause the queue named was ruled out by the red itself**: clause (d) prints its "1.5s after" text only once the context's clock has run the ease, so H35's unfed device was not it. Only the send stood still, and it is the one node fed by the effects bus alone, which Chrome stops processing when every input it has is idle. H41's answer moves a verdict off a clock it cannot trust, and this one never rested on a clock: it rested on whether a sound was playing. So the fix gives the bus an input (-80 dB, for the clause's length) rather than a longer wait or a reading. **And the line is replayed rather than repaired**: `line-1129` sat on `de71d5a`, before I9a and I9b. `line-1130` (`6906888`) is the same 16 commits on `cf62871` with no conflict, plus the fix and the tension pad's move (the replay put `audio.js` at 602). L3, L4 and N1 were built beside the 17:00 run's verify, and are stacked on it rather than on the branch, because L3 and L4 need L1's pad and the line lands whole (P19). `line-1129` is kept as the routine left it and is superseded. Overrule: land `line-1129` and fix (d) on it.
+
 ### D119 — the sprint-kick check takes the cheap picture rather than the suite taking a longer leash (2026-11-30, the 17:00 run)
 Taken by the lead; not Josh's ground (D84 — this changes no feel, no number he
 gave and nothing a player sees: the kick is still four degrees over a quarter

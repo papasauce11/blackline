@@ -26321,3 +26321,47 @@ says read `version.json` rather than chain on `&&`. That is the third run in
 three days it has bitten. And F16's yard spread is **5%** against the 2% of
 11-29 (pipeline wait spread 20,175ms); the plant is 1%. Worth a glance if it
 grows.
+
+## I3's clause (d) found; the line replayed as `line-1130`; L3, L4 and N1 built on it (2026-11-30, Josh's session)
+
+Josh: "Do another 2 hours", 18:13 - with the 17:00 run's closing verify for
+I9b already 4 minutes in and holding the one suite. So everything here was
+built in worktrees, and nothing touched the main tree until the run had
+written its own record.
+
+**I3's clause (d).** The queue's diagnosis was H35's unfed device, but the red
+rules that out by its own wording. Clause (d) prints "1.5s after the Shade
+stood in Bay B" only once `settle()` has seen the context's clock run the ease.
+The device was fed. What stood still was the **send alone**: 1.000 against
+0.280, with feedback at 0.705 of 0.712 and tap at 0.993 of 1.000.
+
+The send is the one verb node fed by the effects bus and nothing else. Chrome
+stops processing a node whose every input has gone idle; its gain's automation
+is then not computed, and `.value` keeps the old number. The delay, feedback
+and tap loop feeds itself and kept moving. So (d) passed or failed on whether
+some earlier check's sound was still connected to the bus - green on the plant
+and red on the yard in the same pass, and green on both six hours before.
+
+`4d6c347` holds a -80 dB tone on the effects bus for the length of the clause,
+stopped in a `finally`. Nothing is loosened, and the game needs none of it.
+**The probe** (`npm run probe` on the yard, 20:15, after the verify) reproduced it on demand. With a -80 dB tone on the effects bus, the send reached 0.2879 of 0.28 indoors and 0.9927 of 1 outdoors. With the bus's last source disconnected and nothing on it, the send stayed at **0.9927 against 0.28** while feedback reached 0.7123 of 0.7123. The first idle trial, 3s after a reload sound, still moved: that sound was still on the bus.
+
+**The line, replayed.** `line-1129` sat on `de71d5a`, before I9a and I9b.
+`line-1130` is the same 16 commits on `cf62871`, with no conflict. The replay
+took `systems/audio.js` to **602** of 600, so `6906888` moves the tension pad
+whole into `systems/tensionpad.js`: three nodes, one number in, nothing out,
+and away from the offline render H149 is about to change. `audio.js` is now
+572. Head: `6906888` (D120).
+
+**Built beside the verify, by three Sonnet builders, with no suite:**
+- **L3**, menus on the pad: `Menu.nav` is the one verb table for the keyboard and the pad; the stick has hysteresis and no repeat; a code the menu used is spent; B presses the page's own Back.
+- **L4**, pad rebinding and a stick-sensitivity slider: Start cancels a pad capture, as Escape cancels a key capture. The lead fixed one thing on review: the three buttons the shipped map shares on purpose (X, RT, Y) would have shown as clashes on a fresh install.
+- **N1**, the radio voice: five lines synthesised from seeded recipes, nothing playing them yet. The voice is Josh's (D84), and the five lines, three takes each, went to him as a WAV.
+
+The stack is `line-1130`, then L3, L4 and N1: `wt-l4` `179d11b`.
+
+**The 17:00 run's verify died at 226/285** on the plant, in `soak.js`'s
+sixteen-row offline render loop. It filed that as H149's promotion and
+started a second verify at 18:32, which held the machine through most of
+this session.
+**Not run in the suite yet**: the 17:00 run's two verifies held the machine all session (the second went green at 20:14). The stack's first run is the next run's: P19's green pass at `wt-l4` `179d11b` - the census set, every audio check, the pad, menu and settings checks, and the three new ones, twice on both maps for I3's (d) - then its batched breaks.
