@@ -95,10 +95,14 @@ import { register as registerSettleCircuit } from './settlecircuit.js';
 import { register as registerGrabWorld } from './grabworld.js';
 import { register as registerAudioContext } from './audiocontext.js';
 import { register as registerAmbience } from './ambience.js';
+import { register as registerRoomVerb } from './roomverb.js';
+import { register as registerRadioVoice } from './radiovoice.js';
 import { register as registerSolverQuery } from './solverquery.js';
 import { register as registerAutoPick } from './autopick.js';
 import { register as registerPerformance } from './performance.js';
 import { register as registerRagdollSettle } from './ragdollsettle.js';
+import { register as registerCrouchCam } from './crouchcam.js';
+import { register as registerCrouchFeet } from './crouchfeet.js';
 import { register as registerDoneDef } from './donedef.js';
 import { register as registerRequestBuffer } from './requestbuffer.js';
 import { register as registerSoak } from './soak.js';
@@ -119,6 +123,8 @@ import { register as registerCrashGuard } from './crashguard.js';
 import { register as registerPauseMenu } from './pausemenu.js';
 import { register as registerReplays } from './replays.js';
 import { register as registerRunnerGuard } from './runnerguard.js';
+import { register as registerRunnerCeiling } from './runnerceiling.js';
+import { register as registerWarmupCost } from './warmupcost.js';
 import { register as registerDetailDrift } from './detaildrift.js';
 import { register as registerDetailFlush } from './detailflush.js';
 import { register as registerTimedRenders } from './timedrenders.js';
@@ -144,6 +150,10 @@ import { register as registerCheapPicture } from './cheappicture.js';
 import { register as registerSprintFov } from './sprintfov.js';
 import { register as registerOcclusion } from './occlusion.js';
 import { register as registerEar } from './ear.js';
+import { register as registerPadInput } from './padinput.js';
+import { register as registerPadMenu } from './padmenu.js';
+import { register as registerPadRebind } from './padrebind.js';
+import { register as registerMixer } from './mixer.js';
 
 /** @param {import('../ui/debug.js').DebugTools} debugTools */
 export function registerAutoTests(debugTools) {
@@ -279,6 +289,9 @@ export function registerAutoTests(debugTools) {
   // I1: each map's ambience bed, rendered offline: audible, seamless, seeded,
   // in character, and louder in a bigger room.
   registerAmbience(debugTools);
+  // N1: the radio voice's five lines, synthesised in plain JS: alive, in band,
+  // squelched, seeded, never the same take twice, and five different voices.
+  registerRadioVoice(debugTools);
   // And the same shape one layer down: the swept solver's read-only queries
   // live in physicsquery.js, the world answers them from there, and both
   // halves write the one scratch set physicsscratch.js owns (H56).
@@ -321,6 +334,9 @@ export function registerAutoTests(debugTools) {
   // H13: every shipped replay, played back to its recorded end.
   registerReplays(debugTools);
   registerRunnerGuard(debugTools);
+  // H133: the two checks that moved out of it, in the order they ran there.
+  registerRunnerCeiling(debugTools);
+  registerWarmupCost(debugTools);
   // H79: and which readings moved between the two runs of a map without
   // moving a verdict, which `flaky` cannot see.
   registerDetailDrift(debugTools);
@@ -399,4 +415,18 @@ export function registerAutoTests(debugTools) {
   registerOcclusion(debugTools);
   // I7: the live listener stands at the human's ear and turns with the camera, on the Shade and on the Warden; it walks each body with the movement key, turns the camera with a mouse delta, and ends in a fresh match.
   registerEar(debugTools);
+  // J16: a crouch and a stand-up carry the camera rest to rest with no frame above the standing height or below the crouched one, on whichever map the suite is on; it drives frames of its own and ends in a fresh match.
+  registerCrouchCam(debugTools);
+  // J17: the drawn Shade's feet stay on the floor through a crouch and a stand-up, none above the standing rest going down or below the crouched one coming up, on whichever map the suite is on; it drives frames of its own and ends in a fresh match.
+  registerCrouchFeet(debugTools);
+  // I3: a room holds its sound by its volume and outdoors only slaps it back, measured off offline renders and then through the live graph as the Shade walks out; it drives frames of its own and ends in a fresh match.
+  registerRoomVerb(debugTools);
+  // I4: each bus slider reads through the live graph, a blur mutes the master and a focus gives it back, and the offline render ignores the lot; it drives the settings page and the window's focus events and restores both, so it ends in the state it began.
+  registerMixer(debugTools);
+  // L1: a synthetic pad climbs a ledge and plants a charge through the real input path, the deadzone and curve read to the formula, a vanished pad lets go of what it held, and one rendered frame lets Start pause; it draws that one frame at the cheap picture and ends in a fresh match.
+  registerPadInput(debugTools);
+  // L3: the pad walks the menu - d-pad and left stick (once per push, hysteresis, no repeat) move the ring, A opens settings and is spent, a slider steps and returns, B goes back, a rebind capture is left alone, a hidden menu leaves A to the game; it restores the pad, the settings and the page.
+  registerPadMenu(debugTools);
+  // L4: a pad button is rebound from the controls page with the pad itself (a key binds nothing into it, Start cancels), the game holds the new button and not the old, a reload keeps it and a record from before L4 loads the shipped buttons, and the pad look row scales a full right push; it restores the keymap, the stored record, the pad, the setting and the page.
+  registerPadRebind(debugTools);
 }

@@ -638,6 +638,13 @@ export const CONFIG = {
     camera: {
       back: 2.2,
       up: 1.4,
+      /**
+       * Metres the eye sinks on a full crouch (D107, Josh 2026-11-23: lower it
+       * part way, 0.15-0.2m, keep most of the horizon). Scaled by how far the
+       * eased half-height has come down, so it rides J16's smoothing and cannot
+       * pop; a tune of this is a decision, not a drift.
+       */
+      crouchDrop: 0.18,
       /** Lateral offset so the body does not sit under the crosshair. */
       side: 0.45,
       /** Collision-aware pullback. */
@@ -1856,6 +1863,19 @@ export const CONFIG = {
   audio: {
     masterGain: 0.7,
     busGain: { sfx: 0.85, ambience: 0.35, ui: 0.6 },
+    /**
+     * The player's mixer (I4): which setting multiplies each bus's design gain
+     * above. 1 on all three is exactly the mix every audio check measures, and
+     * the offline render never reads these (audio.js says why).
+     */
+    busSetting: { sfx: 'effectsVolume', ambience: 'ambienceVolume', ui: 'interfaceVolume' },
+    /**
+     * How fast the master follows a window losing or regaining focus, as a
+     * `setTargetAtTime` time constant: 0.03s is inaudible inside a tenth of a
+     * second and a few hundredths to full - quick enough to be a mute, slow
+     * enough not to click.
+     */
+    blurTimeConstant: 0.03,
     /** Spatialisation defaults for PannerNode. */
     panner: { refDistance: 2.5, maxDistance: 55, rolloffFactor: 1.15 },
     /**
@@ -1979,6 +1999,102 @@ export const CONFIG = {
           count: 2, gain: 0.05, decay: 0.35, partials: [830, 1290, 2010],
         },
       },
+    },
+  },
+
+  // -------------------------------------------------------------------------
+  // The radio voice (N1; the barks N2 wires to events). Formant bursts between
+  // two squelches, one recipe per line, seeded within the recipe so a line is
+  // never said exactly the same twice. Synthesised offline from a private
+  // generator (never the simulation's streams). Every number is a first value
+  // on Josh's ground (D84: a voice's character is personality), with its why.
+  // -------------------------------------------------------------------------
+  radio: {
+    /** The generator's seed; each line adds its own salt, and each take its own index, so no two utterances share a stream. */
+    seed: 0x52414431, // "RAD1"
+    /** The cheap-radio channel: a two-pole high-pass and low-pass. Telephone-ish; it is what makes a synthetic voice read as a handset. */
+    band: { low: 300, high: 3000 },
+    /** tanh drive ahead of the band: a handset's mic amp clipping. Gentle, so the grit is felt and the words are not lost. */
+    drive: 1.8,
+    /** The last gain: under 1 so the filters' overshoot after the soft clip still stays inside full scale. */
+    gain: 0.7,
+    /**
+     * The key-up and key-down. Both are noise through a band-pass at `centre`,
+     * and both start (or end) on a hard edge, because the click is what a
+     * listener hears as a radio. `level` is against the voice's peak of 1;
+     * the gaps are the quiet either side of the words.
+     */
+    squelch: {
+      inSeconds: 0.075, outSeconds: 0.05, level: 0.45,
+      centre: 1800, q: 0.7,
+      gapInSeconds: 0.07, gapOutSeconds: 0.05,
+    },
+    /**
+     * The voice. Glottal saw through three band-pass formants; `q` and `weight`
+     * are per formant (F1 widest, F3 faintest). The consonant is a short noise
+     * burst at the head of a syllable.
+     */
+    voice: {
+      formantQ: [6, 8, 10], formantWeight: [1, 0.7, 0.4],
+      attackSeconds: 0.02,
+      /** Syllable's decay exponent: under 1 so it keeps a body before it falls. */
+      decay: 0.7,
+      consonantSeconds: 0.018, consonantLevel: 0.35,
+      /** Each syllable is between this and 1 of full stress. */
+      stressFloor: 0.75,
+    },
+    /**
+     * What a take may move, as a fraction either way, and never what a line
+     * is: the recipe's counts, vowels and lengths stay. 15% on a syllable is
+     * enough to hear two readings of one line.
+     */
+    take: { pitch: 0.04, length: 0.15, gap: 0.25, formant: 0.03 },
+    /**
+     * Formant triples (F1, F2, F3 Hz) after Peterson and Barney's adult male
+     * means, rounded. Five vowels give the five lines vowel sequences that
+     * differ by ear without a table of dozens.
+     */
+    vowels: {
+      a: [800, 1200, 2500],
+      e: [500, 1900, 2500],
+      i: [300, 2300, 3000],
+      o: [500, 900, 2400],
+      u: [320, 800, 2300],
+    },
+    /**
+     * A line's shape. `vowels` is one entry per syllable: a letter, or an
+     * array of letters from which the take picks. `pitch` is the line's
+     * starting Hz and `fall` the share of it lost by the end (negative rises,
+     * as a question does). `consonant` is the chance a syllable has a noise
+     * head. Counts differ (2, 3, 4, 3, 5) and so do length and pitch, so the
+     * lines differ in more than one way a listener can hear.
+     */
+    lines: {
+      contact: { salt: 0x434f4e54, syllables: 2, vowels: ['o', 'a'], pitch: 175, fall: 0.15, syllableSeconds: 0.13, gapSeconds: 0.06, consonant: 0.9 },
+      lost: { salt: 0x4c4f5354, syllables: 3, vowels: ['o', 'i', 'i'], pitch: 105, fall: 0.35, syllableSeconds: 0.2, gapSeconds: 0.09, consonant: 0.5 },
+      heard: { salt: 0x48454152, syllables: 4, vowels: ['e', ['a', 'e'], 'u', 'i'], pitch: 150, fall: -0.1, syllableSeconds: 0.09, gapSeconds: 0.05, consonant: 0.7 },
+      site: { salt: 0x53495445, syllables: 3, vowels: ['a', ['e', 'i'], 'o'], pitch: 135, fall: 0.2, syllableSeconds: 0.15, gapSeconds: 0.07, consonant: 0.6 },
+      onDuty: { salt: 0x4f4e4459, syllables: 5, vowels: ['o', 'u', 'u', 'i', 'a'], pitch: 160, fall: 0.25, syllableSeconds: 0.1, gapSeconds: 0.055, consonant: 0.4 },
+    },
+    /**
+     * The check's thresholds (tests/radiovoice.js). Derived from the recipe,
+     * not yet measured: the lead fits them to the first run's readings.
+     */
+    check: {
+      minPeak: 0.05,
+      /** RMS floor a squelch window must clear, against a voice of peak ~0.7. */
+      squelchRms: 0.01,
+      /** The gap's RMS must be under this share of the squelch-in's. */
+      gapShare: 0.25,
+      /** Share of energy under band.low / 2 and over band.high * 1.5; two poles at the corners leave little. */
+      outOfBandShare: 0.1,
+      /** Envelope cosine between two takes of a line; identical takes read 1. */
+      sameTakeCeiling: 0.995,
+      /** Takes of one line differ in length by under this share: twice take.length, since each syllable moves either way. */
+      lengthShare: 0.3,
+      /** Distance between two lines' features (see the check for its terms, each scaled so 1 is a clear difference). */
+      minLineDistance: 1.0,
+      frameSeconds: 0.01,
     },
   },
 
@@ -2178,6 +2294,66 @@ export const CONFIG = {
   },
 
   // -------------------------------------------------------------------------
+  // Room acoustics (I3). A parallel send off the sfx bus into a delay with
+  // feedback, sized by the volume of the room the listener is in (the same
+  // volume `ambience.js` reads): a small office keeps a sound a moment, the
+  // Turbine Hall holds it, and anywhere outdoors is dry with one slap off the
+  // ring. The dry path is untouched. Every number is a first guess for Josh to
+  // hear on the live site (D84), with its one-line why beside it.
+  // -------------------------------------------------------------------------
+  acoustics: {
+    /** The two volumes (m^3) the tail is pinned at, the plant's offices and its Turbine Hall, as `ambience.roomGain` pins its level. */
+    smallVolume: 500,
+    largeVolume: 4500,
+    /** Seconds for the level to fall 60 dB (the RT60): a small office, and the Hall. Straight in log of volume between. */
+    shortTail: 0.35,
+    longTail: 1.8,
+    /** The delay line's length at each end, seconds; the feedback is derived from it and the tail, never set by hand. */
+    shortDelay: 0.03,
+    longDelay: 0.085,
+    /** How much of the sfx bus is sent in when indoors. */
+    wet: 0.28,
+    /** Outdoors: the one echo comes off the ring (the yard's perimeter wall); 0.22 s is 38 m there and back. It is sent in at `outdoorWet` and comes out at `outdoorSlapGain`. */
+    outdoorSlapSeconds: 0.22,
+    outdoorSlapGain: 0.35,
+    outdoorWet: 1.0,
+    /** The lowpass on the wet, Hz: air and plaster take the top off a room. */
+    damping: 3500,
+    /** Seconds for the verb to settle on a new room's values; the filter's time constant is a third of it, as the ambience's is. */
+    easeSeconds: 1.0,
+    /** What the check reads (tests/roomverb.js). A tail is measured from its peak to its last sample above -60 dB. */
+    check: {
+      /** The tail rendered at `largeVolume` over the one at `smallVolume`, at least (the curve says 5.1x); also the cap on what a map's own largest and smallest rooms are held to, since the yard's three bays are within 3% of one another. */
+      minTailRatio: 3,
+      /** The slap's peak is at least this share of `outdoorSlapGain` (the dry impulse is 1, and the lowpass takes some of an impulse's peak). */
+      slapFloor: 0.1,
+      /** A measured tail may sit this far above its target, and one delay line plus this far below (the last tap above -60 dB is a whole number of taps). */
+      slackSeconds: 0.03,
+      /**
+       * And this share short of it as well. The `damping` lowpass is inside the loop, so every pass takes some of the top
+       * off and a broadband impulse falls under -60 dB before the feedback gain alone would put it there - the likeliest
+       * reason, not yet proved by a damping-free render. First readings, 2026-11-29: the plant's Turbine Hall (4392 m3)
+       * 1.659s of 1.784s, 7.0% short; the yard's Bay C 1.439s of 1.479s (2.7%) and Bay B 1.452s of 1.497s (3.0%).
+       */
+      dampingShortfall: 0.1,
+      /** Samples either side of the slap's time the second peak may be found in: one render block. */
+      slapBlock: 128,
+      /** After twice the slap's time nothing is above the slap's peak less this much, dB. */
+      quietDb: -50,
+      /** The ease is settled when the live value is within this share of the whole move. */
+      settledShare: 0.05,
+      /** Real seconds the check waits for the context's clock to run the ease; past it the context is not playing and the clause says so. */
+      waitSeconds: 4,
+      /**
+       * Clause (d) holds a tone this loud (-80 dB) on the effects bus while it reads the live verb: the send is fed by
+       * that bus alone, and a node whose every input is idle is not processed, so its gain's `.value` stands still
+       * however far the clock runs (2026-11-30, the yard's red). Far under anything heard; enough to be a live input.
+       */
+      keepAliveGain: 1e-4,
+    },
+  },
+
+  // -------------------------------------------------------------------------
   // Debug tooling (Section 17, 17.1)
   // -------------------------------------------------------------------------
   debug: {
@@ -2282,10 +2458,39 @@ export const CONFIG = {
     linkWalkSample: 0.3,
   },
 
+  /**
+   * L1: the pad. Every number here is a first guess - how the sticks and the
+   * deadzone feel is movement and combat feel, and Josh owns that (D84). They
+   * are here so he can turn them; the shipped values are only somewhere
+   * sensible to start. No aim assist (Section 20.34): nothing here bends a
+   * stick toward a target.
+   */
+  pad: {
+    /** First guess. Radial; the stick is rescaled so it leaves the deadzone at zero. */
+    deadzone: 0.15,
+    /** First guess. Exponent on the left stick's rescaled magnitude; 1 is linear, so a half push walks at half pace. */
+    moveCurve: 1,
+    /** First guess. Exponent on the right stick's; above 1 gives fine aim near centre and a quick turn at the rim. */
+    lookCurve: 2,
+    /** First guess. Radians per second of yaw at full right-stick deflection (about 183 degrees a second). */
+    lookYawRate: 3.2,
+    /** First guess. Pitch at full deflection, slower than yaw because the view is wider than it is tall. */
+    lookPitchRate: 2.2,
+    /** First guess. How far an analog trigger must travel to count as held. */
+    triggerThreshold: 0.5,
+    /** The longest frame the look integrates, so a tab that slept does not spin the camera on waking. Not a feel number. */
+    lookMaxDelta: 0.1,
+    /** First guess. The left stick as a d-pad in the menus: fires once past `press`, again only after it falls under `release` - hysteresis and not auto-repeat, so a held stick is one step and a wobble near the line is not a burst. */
+    menuStick: { press: 0.6, release: 0.3 },
+  },
+
   settings: {
     /** Bounds and fixed scalars. Not user-adjustable, so they live here. */
     mouseSensitivityMin: 0.0004,
     mouseSensitivityMax: 0.008,
+    /** The pad's look multiplier's ends (L4): a quarter to three times the shipped rates in `CONFIG.pad`. */
+    padLookScaleMin: 0.25,
+    padLookScaleMax: 3,
     adsSensitivityMultiplier: 0.65,
     /**
      * The field-of-view slider's ends (H9, D59). Both roles share them, and
@@ -2310,9 +2515,13 @@ export const CONFIG = {
     bounds: {
       mouseSensitivity: ['mouseSensitivityMin', 'mouseSensitivityMax'],
       mouseSensitivityY: ['mouseSensitivityMin', 'mouseSensitivityMax'],
+      padLookScale: ['padLookScaleMin', 'padLookScaleMax'],
       fovShade: ['fovMin', 'fovMax'],
       fovWarden: ['fovMin', 'fovMax'],
       masterVolume: ['volumeMin', 'volumeMax'],
+      effectsVolume: ['volumeMin', 'volumeMax'],
+      ambienceVolume: ['volumeMin', 'volumeMax'],
+      interfaceVolume: ['volumeMin', 'volumeMax'],
     },
 
     /**
@@ -2338,6 +2547,13 @@ export const CONFIG = {
        */
       mouseSensitivity: 0.0022,
       mouseSensitivityY: 0.0022,
+      /**
+       * The pad's look sensitivity (L4): a multiplier on both axes of
+       * `CONFIG.pad.lookYawRate`/`lookPitchRate`, which stay Josh's feel
+       * numbers (D84). A scale and not a rate, so the player turns a dial and
+       * the shipped feel stays what 1 means.
+       */
+      padLookScale: 1,
       invertY: false,
       /**
        * The field of view each role's camera sits at (H9). Two, because the
@@ -2367,6 +2583,16 @@ export const CONFIG = {
       hitStop: true,
       screenShake: true,
       masterVolume: 0.7,
+      /**
+       * The mixer under the master (I4): a multiplier on each bus's design
+       * gain, so 1 is the mix the game was tuned at. There is no voice row
+       * because the game has no voice lines for it to move.
+       */
+      effectsVolume: 1,
+      ambienceVolume: 1,
+      interfaceVolume: 1,
+      /** Mute the master while the window or tab is not the one being played (I4). */
+      muteUnfocused: true,
       matchLength: 5,
       difficulty: 'medium',
       /** The debug gate (Section 17.1, amended): off is the playtest build. */
@@ -2630,6 +2856,35 @@ export const DEFAULT_BINDINGS = {
 };
 
 /**
+ * L1: the pad's buttons, by action, as pad codes (gamepad.js). A separate map
+ * from `DEFAULT_BINDINGS` on purpose: the controls page, `bindingConflicts()`
+ * and the saved-bindings store all read that one, and a rebind saved from it
+ * would drop a code it had never heard of. Movement and look are the sticks
+ * and are not here. Roles share buttons - the Shade's melee and the Warden's
+ * fire are both the right trigger, the Shade's interact and the Warden's
+ * reload both X - which is safe because each role reads only its own actions.
+ * First guesses, like everything about how the pad feels (D84).
+ */
+export const DEFAULT_PAD_BINDINGS = {
+  jump: ['PadA'],
+  crouch: ['PadB'],
+  sprint: ['PadLS'],
+  interact: ['PadX'],
+  melee: ['PadRT'],
+  nightVision: ['PadY'],
+  xray: ['PadLB'],
+  fire: ['PadRT'],
+  ads: ['PadLT'],
+  reload: ['PadX'],
+  torch: ['PadY'],
+  gadget1: ['PadUp'],
+  gadget2: ['PadRight'],
+  gadget3: ['PadDown'],
+  gadget4: ['PadLeft'],
+  pause: ['PadStart'],
+};
+
+/**
  * The controls page's headings (H20), in the order the page draws them. The
  * groups are the bindings' own order cut four ways, so the ring walks the
  * rows exactly as it did before there were headings: grouping is look only.
@@ -2661,8 +2916,8 @@ export const BINDING_GROUPS = [
  * every row does what it did (D55).
  */
 export const SETTINGS_GROUPS = [
-  ['look', ['bl-sens', 'bl-sensy', 'bl-fov-shade', 'bl-fov-warden', 'bl-bob', 'bl-sprint-fov', 'bl-stop', 'bl-shake', 'bl-inv', 'bl-post', 'bl-quality']],
-  ['audio', ['bl-vol']],
+  ['look', ['bl-sens', 'bl-sensy', 'bl-pad-look', 'bl-fov-shade', 'bl-fov-warden', 'bl-bob', 'bl-sprint-fov', 'bl-stop', 'bl-shake', 'bl-inv', 'bl-post', 'bl-quality']],
+  ['audio', ['bl-vol', 'bl-vol-fx', 'bl-vol-amb', 'bl-vol-ui', 'bl-mute']],
   ['match', ['bl-len', 'bl-diff', 'bl-brief']],
   ['system', ['bl-dbg', 'bl-reset']],
 ];
@@ -2722,6 +2977,7 @@ function deepFreeze(object) {
 
 deepFreeze(CONFIG);
 deepFreeze(DEFAULT_BINDINGS);
+deepFreeze(DEFAULT_PAD_BINDINGS);
 deepFreeze(DEBUG_KEYS);
 Object.freeze(SUPPRESSED_KEYS);
 

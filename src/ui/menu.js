@@ -64,6 +64,9 @@ export class Menu {
    * @param {()=>Map<string,string[]>} [handlers.conflicts] codes bound to more than one
    *   action (H8), which the controls page shows rather than refuses
    * @param {(action:string, code:string)=>void} [handlers.onRebind] press-to-bind (H8)
+   * @param {()=>object} [handlers.padBindings] the live pad buttons (L4)
+   * @param {()=>Map<string,string[]>} [handlers.padConflicts] pad codes bound to more than one action
+   * @param {(action:string, code:string)=>void} [handlers.onRebindPad] press-to-bind, on the pad (L4)
    * @param {(action:string)=>void} [handlers.onResetBinding] one row back to its shipped keys
    */
   constructor(handlers) {
@@ -88,6 +91,12 @@ export class Menu {
      * check has to be able to see that it started and that it ended.
      */
     this.binding = null;
+    /**
+     * Whose capture it is (L4): `'keys'`, H8's own, or `'pad'`. Only meaningful
+     * while `binding` is set, and anything but `'pad'` reads as the keyboard's,
+     * so a capture started before this existed behaves as it always did.
+     */
+    this.bindingDevice = 'keys';
 
     this._onKeyDown = (event) => this._key(event);
     window.addEventListener('keydown', this._onKeyDown);
@@ -110,8 +119,11 @@ export class Menu {
     this.page = page || 'main';
     // A capture belongs to the page that started it (H8): leaving the
     // controls page with a row still waiting would swallow the first key
-    // pressed anywhere else in the menu.
+    // pressed anywhere else in the menu. And whose capture it was goes with
+    // it (L4): a device left at 'pad' would make the next capture that sets
+    // `binding` without a cell a pad capture, and the keyboard would be deaf.
     this.binding = null;
+    this.bindingDevice = 'keys';
     this.root.classList.remove('hidden');
     this.render();
   }
@@ -206,6 +218,24 @@ export class Menu {
     this.render();
   }
 
+  /**
+   * The button a waiting pad cell was given (L4), handed up by `PadMenu`, which
+   * is the only thing that can see one. Start cancels and binds nothing: it is
+   * pause's, as Escape is the keyboard's, and so the one button nothing can be
+   * moved onto. Returns whether a pad capture was waiting to take it.
+   *
+   * @param {string} code a pad code, `PadA` and so on
+   */
+  bindPad(code) {
+    if (!this.binding || this.bindingDevice !== 'pad') return false;
+    const action = this.binding;
+    this.binding = null;
+    this.bindingDevice = 'keys';
+    if (code !== 'PadStart' && this.handlers.onRebindPad) this.handlers.onRebindPad(action, code);
+    this.render();
+    return true;
+  }
+
   /** Put the ring where `this.focus` says. */
   _paint() {
     for (let i = 0; i < this.rows.length; i++) {
@@ -228,22 +258,54 @@ export class Menu {
     // the only key it spends on itself is Escape, the way out.
     if (this.binding) {
       event.preventDefault();
+      // L4: a pad capture is the pad's. The keyboard has one way in, which is
+      // out - Escape - and every other key is spent on nothing, so a key can
+      // never end up in the pad column.
+      if (this.bindingDevice === 'pad') {
+        if (event.code === 'Escape') { this.binding = null; this.bindingDevice = 'keys'; this.render(); }
+        return;
+      }
       this._bindCaptured(event.code);
       return;
     }
     if (!this.rows.length) return;
     if (event.ctrlKey || event.altKey || event.metaKey) return;
     const code = event.code;
-    const row = this.rows[this.focus];
-    if (NAV.prev.indexOf(code) !== -1) this._move(-1);
-    else if (NAV.next.indexOf(code) !== -1) this._move(1);
-    else if (NAV.less.indexOf(code) !== -1) (row.less || row.activate)();
-    else if (NAV.more.indexOf(code) !== -1) (row.more || row.activate)();
-    else if (NAV.go.indexOf(code) !== -1) row.activate();
-    else return;
+    const name = Object.keys(NAV).find((key) => NAV[key].indexOf(code) !== -1);
+    if (!name || !this.nav(name)) return;
     // Only the keys the menu acted on: everything else is still the game's,
     // and Input has already suppressed the browser default for the arrows.
     event.preventDefault();
+  }
+
+  /**
+   * One menu verb, whoever asked for it (L3): the keyboard's `_key` maps a code
+   * to a name and the pad's `PadMenu` maps a button to one, so the two cannot
+   * drift apart on what Left does to a slider. Returns whether it acted.
+   *
+   * `back` is the pad's alone (B has no key; Escape is the pause key's). It
+   * presses the page's own Back - the row every page but three already draws -
+   * rather than keeping a second table of where each page returns to, so a page
+   * that changes where Back goes changes B with it. Main, pause and crash have
+   * none, and B does nothing there: pause is Start's to close.
+   *
+   * @param {'prev'|'next'|'less'|'more'|'go'|'back'} name
+   */
+  nav(name) {
+    if (!this.open || this.binding || !this.rows.length) return false;
+    const row = this.rows[this.focus];
+    if (name === 'prev') this._move(-1);
+    else if (name === 'next') this._move(1);
+    else if (name === 'less') (row.less || row.activate)();
+    else if (name === 'more') (row.more || row.activate)();
+    else if (name === 'go') row.activate();
+    else if (name === 'back') {
+      // `no` is the confirm's way out; `back` is every other page's.
+      const way = this.root.querySelector('[data-action=back],[data-action=no]');
+      if (!way) return false;
+      way.click();
+    } else return false;
+    return true;
   }
 
   // -------------------------------------------------------------------------

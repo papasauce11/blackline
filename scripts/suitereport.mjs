@@ -161,7 +161,7 @@ export function benchAge(dir = path.join(ROOT, 'bench')) {
  * Named here and nowhere else, and the thresholds it measures against are
  * deliberately **not** repeated in this file - they arrive in the object, so a
  * guidance changed in `config`'s neighbourhood cannot leave this summary
- * quoting the old one. `runnerguard.js` holds that from the page: it runs the
+ * quoting the old one. `runnerceiling.js` holds that from the page: it runs the
  * check, compares its prose against its own object, and reads this source for
  * the two literals that must not be here.
  */

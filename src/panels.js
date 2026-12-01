@@ -13,7 +13,7 @@
  * as arguments.
  */
 
-import { rng, SETTINGS } from './config.js';
+import { CONFIG, rng, SETTINGS, DEFAULT_PAD_BINDINGS } from './config.js';
 import { bindingConflicts } from './input.js';
 import { COMPETITIVE, FREEROAM, TUTORIAL } from './matchstate.js';
 import { ROUND } from './systems/roundstate.js';
@@ -26,6 +26,24 @@ import { createScoreboard } from './ui/scoreboard.js';
 import { createBriefing, keyLabel } from './ui/briefing.js';
 import { createTutorialPanel } from './ui/tutorial.js';
 import { tutorialSeen, tutorialFits } from './systems/tutorial.js';
+
+/**
+ * L4: the buttons the shipped pad map gives two actions on purpose - interact
+ * and reload on X, fire and melee on RT, night vision and torch on Y - which
+ * the game tells apart by context. A clash is a share the player made, so these
+ * are not shown as one: a fresh install's controls page is not three warnings.
+ */
+const SHIPPED_PAD_SHARES = bindingConflicts(DEFAULT_PAD_BINDINGS);
+
+/** The pad's clashes less the shipped shares; a share that gains an action the shipped map did not put there is shown. */
+function madePadShares(clashes) {
+  const made = new Map();
+  for (const [code, actions] of clashes) {
+    const shipped = SHIPPED_PAD_SHARES.get(code) || [];
+    if (actions.some((action) => shipped.indexOf(action) === -1)) made.set(code, actions);
+  }
+  return made;
+}
 
 /**
  * @param {object} root
@@ -116,6 +134,14 @@ export function createPanels({
       // back up rather than merely cleared here.
       input().swallowPress();
     },
+    // L4: the pad's half of the same page, from the same Input.
+    padBindings: () => (input() ? input().padBindings : null),
+    padConflicts: () => (input() ? madePadShares(bindingConflicts(input().padBindings)) : new Map()),
+    onRebindPad: (action, code) => {
+      if (!input()) return;
+      input().rebindPad(action, code);
+      saveBindings(input());
+    },
     onResetBinding: (action) => {
       if (!input()) return;
       input().resetBinding(action);
@@ -125,6 +151,10 @@ export function createPanels({
     onMap: (id) => goToMap(id),
     onFirstGesture: () => audio().unlock(),
     onVolume: (value) => audio().setMasterVolume(value),
+    // I4: the three buses under the master, each from its own setting.
+    onMixer: () => {
+      for (const [name, key] of Object.entries(CONFIG.audio.busSetting)) audio().setBusVolume(name, SETTINGS[key]);
+    },
     onPlay: () => {
       // A fresh match is Play's own business (C4): the score and the round
       // records go here, not on whichever route brought the menu up.

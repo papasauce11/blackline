@@ -18,12 +18,15 @@
  *    and the count is asserted back to zero.
  */
 
-import { CONFIG, mulberry32 } from '../config.js';
+import { CONFIG, SETTINGS, mulberry32 } from '../config.js';
 import { openDeviceJournal } from './audiodevice.js';
 import { SOUND_BUILDERS } from './audiosounds.js';
 import { Ambience } from './ambience.js';
 import { occlusionFor } from './occlusion.js';
 import { Ear } from './ear.js';
+import { RoomVerb } from './roomverb.js';
+import { Mixer } from './mixer.js';
+import { TensionPad } from './tensionpad.js';
 
 const A = CONFIG.audio;
 /** Seed of the offline render's noise texture, so a rendered sound is the same samples every time. */
@@ -85,6 +88,8 @@ export class AudioSystem {
     this.renderBoundMs = A.renderBoundMs;
     /** The map's looping bed (I1), started with the graph; not a voice, so `reset()` leaves it playing. */
     this.ambience = null;
+    /** The room's tail off the sfx bus (I3): a parallel send, so `reset()` leaves it and the dry path never knows it is there. */
+    this.roomverb = null;
 
     this.context = null;
     /** The device's own account of itself, opened with the context (H35). */
@@ -97,9 +102,10 @@ export class AudioSystem {
     this.enabled = true;
 
     this._noiseBuffer = null;
-    this._tension = null;
+    this._pad = new TensionPad(this);
     this._unsubscribe = [];
     this._subscribe();
+    this.mixer = new Mixer(this);
   }
 
   // -------------------------------------------------------------------------
@@ -133,7 +139,8 @@ export class AudioSystem {
     this.buses = {};
     for (const name of ['sfx', 'ambience', 'ui']) {
       const gain = context.createGain();
-      gain.gain.value = A.busGain[name];
+      // The design gain times the player's mixer (I4).
+      gain.gain.value = A.busGain[name] * SETTINGS[A.busSetting[name]];
       gain.connect(this.master);
       this.buses[name] = gain;
     }
@@ -150,8 +157,12 @@ export class AudioSystem {
     this._noiseBuffer = buffer;
 
     if (this.map) {
-      this.ambience = new Ambience({ audio: this, mapId: this.map.id, rooms: this.map.rooms, listener: this.listener });
+      // The room a bed swells in is the human's, as the ear is (I7): a human Warden hears his own room, not the Shade's.
+      const audio = this;
+      this.ambience = new Ambience({ audio: this, mapId: this.map.id, rooms: this.map.rooms, listener: { get position() { const body = audio._human(); return body ? body.position : null; } } });
       this.ambience.start();
+      this.roomverb = new RoomVerb({ audio: this, rooms: this.map.rooms });
+      this.roomverb.start();
     }
 
     if (this.context.state === 'suspended') this.context.resume();
@@ -168,7 +179,12 @@ export class AudioSystem {
   }
 
   setMasterVolume(value) {
-    if (this.master) this.master.gain.value = value;
+    this.mixer.setMaster(value);
+  }
+
+  /** One bus's slider (I4): `value` multiplies the bus's design gain, so 1 is the mix the game was tuned at. */
+  setBusVolume(name, value) {
+    if (this.buses && this.buses[name]) this.buses[name].gain.value = A.busGain[name] * value;
   }
 
   /**
@@ -204,6 +220,10 @@ export class AudioSystem {
     const rate = 44100;
     const offline = new Ctor(1, Math.ceil(rate * seconds), rate);
 
+    // The second master and buses below are at the design gains and never read
+    // the player's mixer (I4): every audio check measures a recipe through here,
+    // and a slider must not be able to move a check's reading.
+    //
     // Swap the whole graph onto the offline context for the duration. The
     // builders are untouched — the point is to render exactly what plays, not
     // a re-implementation of it.
@@ -283,11 +303,14 @@ export class AudioSystem {
   }
 
   dispose() {
+    this.mixer.dispose();
     for (const off of this._unsubscribe) off();
     this._unsubscribe.length = 0;
     this.reset();
     if (this.ambience) this.ambience.stop();
     this.ambience = null;
+    if (this.roomverb) this.roomverb.stop();
+    this.roomverb = null;
     // Said before the close, so the journal can tell a `closed` state the game
     // asked for from one the device entered on its own (H35).
     if (this.device) this.device.closing();
@@ -383,46 +406,16 @@ export class AudioSystem {
     if (this.device) this.device.sample();
     if (this.ambience) this.ambience.step();
     this._hears.place(this.context.listener, this._human(), state.camera);
+    if (this.roomverb) { const body = this._human(); this.roomverb.update(body && body.position); }
 
-    // Section 14: a low sine pad that fades in as the accumulator rises above
-    // 50. It is the one sound that is not spatialised, because it is telling
-    // the player about the AI's mind, not about a place.
-    const accumulator = state.detectionAccumulator || 0;
-    const target = accumulator > A.tension.threshold
-      ? Math.min(1, (accumulator - A.tension.threshold) / (CONFIG.ai.accumulatorMax - A.tension.threshold)) * A.tension.maxGain
-      : 0;
-
-    if (target > 0 && !this._tension) this._startTension();
-    if (this._tension) {
-      const gain = this._tension.gain.gain;
-      gain.setTargetAtTime(target, this.context.currentTime, A.tension.fadeTime);
-      if (target === 0 && gain.value < 0.001) this._stopTension();
-    }
+    // Section 14's tension pad (systems/tensionpad.js): the AI's mind, not a place.
+    this._pad.update(state.detectionAccumulator || 0);
   }
 
-  _startTension() {
-    const context = this.context;
-    const osc = context.createOscillator();
-    osc.type = 'sine';
-    osc.frequency.value = A.tension.freq;
-    const gain = context.createGain();
-    gain.gain.value = 0;
-    osc.connect(gain).connect(this.buses.ambience);
-    osc.start();
-    this._tension = { osc, gain };
-  }
-
-  _stopTension() {
-    if (!this._tension) return;
-    try {
-      this._tension.osc.stop();
-    } catch (error) {
-      /* already stopped */
-    }
-    this._tension.osc.disconnect();
-    this._tension.gain.disconnect();
-    this._tension = null;
-  }
+  // The pad's three names as tests/audio.js reaches it, since it moved out.
+  get _tension() { return this._pad.nodes; }
+  _startTension() { this._pad.start(); }
+  _stopTension() { this._pad.stop(); }
 
   // -------------------------------------------------------------------------
   // Voice plumbing

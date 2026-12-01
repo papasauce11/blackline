@@ -95,6 +95,49 @@ window where you can watch it.
 Newest first. Each item says what the checks already prove and what is
 left for you.
 
+### A controller works (L1, 2026-11-29)
+
+Plug in a standard pad (Xbox layout; most others in XInput mode), click the
+page so it has focus, and press any button - the browser does not show a pad
+until it is touched. Then click to lock the mouse as usual: **the look is still
+behind pointer lock**, so a pad-only start is not here yet. There is **no aim
+assist** (Section 20.34): the right stick turns the camera and nothing else.
+Unplugging mid-game lets go of everything it held.
+
+| Pad | Shade | Warden |
+|---|---|---|
+| Left stick | walk (a half push walks slower) | walk |
+| Right stick | look | look |
+| A | jump | |
+| B | crouch | |
+| Left stick click | sprint | sprint |
+| X | interact (hold to plant) | reload |
+| Y | night vision | torch |
+| Left bumper | x-ray | |
+| Right trigger | melee | fire |
+| Left trigger | | aim down sights |
+| D-pad up / right / down / left | gadgets 1 / 2 / 3 / 4 | gadgets 1 / 2 / 3 / 4 |
+| Start | pause | pause |
+
+`a-synthetic-pad-climbs-and-plants-through-the-real-input-path` drives a climb
+and a plant from a synthetic pad, and holds the deadzone and curve to their
+formula, the hot-plug, the look rate and that the frame polls the pad. What it
+cannot hold is how any of it feels. **What is left for you**, all of it in
+`CONFIG.pad` and all first guesses that are yours to tune (D84):
+
+- **The dead spot** (`deadzone` 0.15): does a resting stick drift the camera or
+  the body, and does a deliberate nudge do nothing before it does something?
+- **How fast a full right-stick turn is** (`lookYawRate` 3.2 rad/s, about half
+  a turn in a second; `lookPitchRate` 2.2) and whether the curve (`lookCurve`
+  2: fine near the middle, quick at the rim) lets you place the view precisely.
+- **Walking slower on a half push** (`moveCurve` 1, linear): is half a stick
+  half the pace, and is that what you want from a stealth game?
+- The trigger point (`triggerThreshold` 0.5) for fire and aim.
+
+Menus still need the keyboard and mouse until L3, the briefing is dismissed by
+a key or a click and not a pad button, and the on-screen prompts still show
+keys until L2. Rebinding the pad and a stick-sensitivity setting are L4.
+
 ### The sprint widens the lens (J9, 2026-11-24)
 
 Sprint in a straight line, as the Shade and then as the Warden, and watch the
@@ -178,6 +221,15 @@ Warden takes around the plant have all shifted a little inboard, away from
 edges. **What to look for:** whether it now hugs the middle of walkways in a
 way that reads as timid, or walks a longer way round than you would. If it
 does, that is a tuning question and worth saying - the margin is a number.
+
+### A crouch lowers your eye a little (J18, 2026-11-29)
+
+Crouch (hold Ctrl) and stand again, in third person, on both maps. Your view
+should sink about **0.18m** - a hand's width, most of the horizon kept - and
+ease down smoothly, then ease back up on release, with **no jump up first**
+(J16 fixed that pop; before J18 the eye did not move at all). Say if 0.18 is
+too little or too much: `camera.crouchDrop` is the one number (D107).
+`the-camera-settles-onto-a-crouch-without-popping-up-first` holds it.
 
 ### The camera no longer has a blind spot beside you (J10, 2026-11-20)
 

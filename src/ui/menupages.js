@@ -16,7 +16,7 @@
  * imports main.js.
  */
 
-import { BINDING_GROUPS, CONFIG, DEFAULT_BINDINGS, SETTINGS, SETTINGS_GROUPS } from '../config.js';
+import { BINDING_GROUPS, CONFIG, DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, SETTINGS, SETTINGS_GROUPS } from '../config.js';
 import { activeQuality, postEnabled, QUALITY_CHOICES } from '../quality.js';
 import { controlRows, keyLabel, lensLine, objectiveLine } from './briefing.js';
 
@@ -28,6 +28,18 @@ const HOW_TO_ROLES = [
 
 /** What a row calls an action where its id does not read: the rest show the id itself (M4). */
 const ACTION_LABELS = { nightVision: 'night vision', xray: 'x-ray' };
+
+/**
+ * What a pad code is called on the controls page (L4): the face buttons by their
+ * letters, the rest by what is printed on a standard pad. Plain words and no
+ * glyphs - the glyphs are the HUD's (L2). A code not here shows as itself.
+ */
+const PAD_LABELS = {
+  PadA: 'A', PadB: 'B', PadX: 'X', PadY: 'Y', PadLB: 'LB', PadRB: 'RB', PadLT: 'LT', PadRT: 'RT',
+  PadBack: 'Back', PadStart: 'Start', PadLS: 'L stick', PadRS: 'R stick',
+  PadUp: 'D-pad up', PadDown: 'D-pad down', PadLeft: 'D-pad left', PadRight: 'D-pad right',
+};
+export const padLabel = (code) => PAD_LABELS[code] || code;
 
 export const MENU_PAGES = {
   _renderSettings() {
@@ -60,6 +72,8 @@ export const MENU_PAGES = {
         CONFIG.settings.mouseSensitivityMax, 0.0002, SETTINGS.mouseSensitivity)],
       'bl-sensy': ['look sensitivity, pitch', slider('bl-sensy', CONFIG.settings.mouseSensitivityMin,
         CONFIG.settings.mouseSensitivityMax, 0.0002, SETTINGS.mouseSensitivityY)],
+      'bl-pad-look': ['look sensitivity, pad', slider('bl-pad-look', CONFIG.settings.padLookScaleMin,
+        CONFIG.settings.padLookScaleMax, 0.05, SETTINGS.padLookScale)],
       'bl-fov-shade': ['field of view, shade', slider('bl-fov-shade', CONFIG.settings.fovMin,
         CONFIG.settings.fovMax, 1, SETTINGS.fovShade)],
       'bl-fov-warden': ['field of view, warden', slider('bl-fov-warden', CONFIG.settings.fovMin,
@@ -72,6 +86,10 @@ export const MENU_PAGES = {
       'bl-post': ['post-processing', value('bl-post', postLabel())],
       'bl-quality': ['quality', value('bl-quality', qualityLabel())],
       'bl-vol': ['master volume', slider('bl-vol', 0, 1, 0.05, SETTINGS.masterVolume)],
+      'bl-vol-fx': ['effects volume', slider('bl-vol-fx', 0, 1, 0.05, SETTINGS.effectsVolume)],
+      'bl-vol-amb': ['ambience volume', slider('bl-vol-amb', 0, 1, 0.05, SETTINGS.ambienceVolume)],
+      'bl-vol-ui': ['interface volume', slider('bl-vol-ui', 0, 1, 0.05, SETTINGS.interfaceVolume)],
+      'bl-mute': ['mute when unfocused', value('bl-mute', SETTINGS.muteUnfocused ? 'on' : 'off')],
       'bl-len': ['match length', value('bl-len', `best of ${SETTINGS.matchLength}`)],
       'bl-diff': ['difficulty', value('bl-diff', SETTINGS.difficulty)],
       'bl-brief': ['round briefing', value('bl-brief', SETTINGS.briefing ? 'on' : 'off')],
@@ -118,6 +136,9 @@ export const MENU_PAGES = {
     sens.oninput = () => { SETTINGS.mouseSensitivity = parseFloat(sens.value); this._changed(); };
     const sensY = this.root.querySelector('#bl-sensy');
     sensY.oninput = () => { SETTINGS.mouseSensitivityY = parseFloat(sensY.value); this._changed(); };
+    // L4: the pad's turn, a multiplier `gamepad.js` reads on every poll.
+    const padLook = this.root.querySelector('#bl-pad-look');
+    padLook.oninput = () => { SETTINGS.padLookScale = parseFloat(padLook.value); this._changed(); };
     const fovShade = this.root.querySelector('#bl-fov-shade');
     fovShade.oninput = () => { SETTINGS.fovShade = parseFloat(fovShade.value); this._changed(); };
     const fovWarden = this.root.querySelector('#bl-fov-warden');
@@ -152,6 +173,25 @@ export const MENU_PAGES = {
     vol.oninput = () => {
       SETTINGS.masterVolume = parseFloat(vol.value);
       if (this.handlers.onVolume) this.handlers.onVolume(SETTINGS.masterVolume);
+      this._changed();
+    };
+    // I4: the mixer under the master, one multiplier per bus. The audio system
+    // reads the focus switch itself when the window changes, so it needs no handler.
+    const mixed = (el, key) => {
+      SETTINGS[key] = parseFloat(el.value);
+      if (this.handlers.onMixer) this.handlers.onMixer();
+      this._changed();
+    };
+    const fx = this.root.querySelector('#bl-vol-fx');
+    fx.oninput = () => mixed(fx, 'effectsVolume');
+    const amb = this.root.querySelector('#bl-vol-amb');
+    amb.oninput = () => mixed(amb, 'ambienceVolume');
+    const ui = this.root.querySelector('#bl-vol-ui');
+    ui.oninput = () => mixed(ui, 'interfaceVolume');
+    const mute = this.root.querySelector('#bl-mute');
+    mute.onclick = () => {
+      SETTINGS.muteUnfocused = !SETTINGS.muteUnfocused;
+      mute.textContent = SETTINGS.muteUnfocused ? 'on' : 'off';
       this._changed();
     };
     const len = this.root.querySelector('#bl-len');
@@ -229,6 +269,7 @@ export const MENU_PAGES = {
       // session that opened it with `?debug=1`.
       SETTINGS.debug = wasDebug;
       if (this.handlers.onVolume) this.handlers.onVolume(SETTINGS.masterVolume);
+      if (this.handlers.onMixer) this.handlers.onMixer();
       this.render();
     };
 
@@ -253,6 +294,7 @@ export const MENU_PAGES = {
     const declared = {
       'bl-sens': this._slider(sens, () => { SETTINGS.mouseSensitivity = parseFloat(sens.value); this._changed(); }),
       'bl-sensy': this._slider(sensY, () => { SETTINGS.mouseSensitivityY = parseFloat(sensY.value); this._changed(); }),
+      'bl-pad-look': this._slider(padLook, () => { SETTINGS.padLookScale = parseFloat(padLook.value); this._changed(); }),
       'bl-fov-shade': this._slider(fovShade, () => { SETTINGS.fovShade = parseFloat(fovShade.value); this._changed(); }),
       'bl-fov-warden': this._slider(fovWarden, () => { SETTINGS.fovWarden = parseFloat(fovWarden.value); this._changed(); }),
       'bl-bob': bob,
@@ -267,6 +309,10 @@ export const MENU_PAGES = {
         if (this.handlers.onVolume) this.handlers.onVolume(SETTINGS.masterVolume);
         this._changed();
       }),
+      'bl-vol-fx': this._slider(fx, () => mixed(fx, 'effectsVolume')),
+      'bl-vol-amb': this._slider(amb, () => mixed(amb, 'ambienceVolume')),
+      'bl-vol-ui': this._slider(ui, () => mixed(ui, 'interfaceVolume')),
+      'bl-mute': mute,
       'bl-len': len,
       'bl-diff': diff,
       'bl-brief': brief,
@@ -300,13 +346,39 @@ export const MENU_PAGES = {
    * key nobody rebinds. A mouse button is bound by clicking the waiting cell
    * with it, which is also why `fire` can be put back on Mouse0 by hand and
    * not only by the row's reset.
+   *
+   * **The pad's column (L4).** A row with a pad button has a second cell, its
+   * own ring row, that waits for the next button struck and not the next key:
+   * `binding` is the action either way and `bindingDevice` says whose capture
+   * it is, so neither device can bind into the other's column. The pad cell's
+   * reach is `PadMenu`'s and its way out is Start (`bindPad`). A shared
+   * button is shown by the cell's colour and a tooltip rather than by the
+   * clash text, which would crowd a row already four cells wide - and only a
+   * share the player made: the three the shipped map makes on purpose are not
+   * clashes (`panels.js`, `SHIPPED_PAD_SHARES`).
    */
   _renderControls() {
     // The live map when the root has wired one, the defaults otherwise: this
     // page, like How to play, is reachable before a match exists.
     const bindings = (this.handlers.bindings && this.handlers.bindings()) || DEFAULT_BINDINGS;
     const clashes = (this.handlers.conflicts && this.handlers.conflicts()) || new Map();
+    const padMap = (this.handlers.padBindings && this.handlers.padBindings()) || DEFAULT_PAD_BINDINGS;
+    const padClashes = (this.handlers.padConflicts && this.handlers.padConflicts()) || new Map();
     const actions = Object.keys(DEFAULT_BINDINGS);
+    const padCell = (action) => {
+      if (!DEFAULT_PAD_BINDINGS[action]) return '<span class="value pad"></span>';
+      const codes = padMap[action] || [];
+      const shared = [];
+      for (const code of codes) {
+        for (const other of padClashes.get(code) || []) {
+          if (other !== action && shared.indexOf(other) === -1) shared.push(other);
+        }
+      }
+      const waiting = this.binding === action && this.bindingDevice === 'pad';
+      const text = waiting ? 'press a button' : (codes.length ? codes.map(padLabel).join(' / ') : 'unbound');
+      return `<span class="value pad${waiting ? ' waiting' : ''}${shared.length ? ' shared' : ''}" id="bl-pad-${action}"`
+        + `${shared.length ? ` title="also ${shared.join(', ')}"` : ''}>${text}</span>`;
+    };
     const row = (action) => {
       const codes = bindings[action] || [];
       const also = [];
@@ -315,12 +387,13 @@ export const MENU_PAGES = {
           if (other !== action && also.indexOf(other) === -1) also.push(other);
         }
       }
-      const waiting = this.binding === action;
+      const waiting = this.binding === action && this.bindingDevice !== 'pad';
       const keys = codes.length ? codes.map(keyLabel).join(' / ') : 'unbound';
       return `<div class="row bindrow">
         <span class="what">${ACTION_LABELS[action] || action}</span>
         <span class="clash" id="bl-clash-${action}">${also.length ? `also ${also.join(', ')}` : ''}</span>
         <span class="value${waiting ? ' waiting' : ''}" id="bl-bind-${action}">${waiting ? 'press a key' : keys}</span>
+        ${padCell(action)}
         <span class="value small" id="bl-bindreset-${action}">reset</span>
       </div>`;
     };
@@ -337,7 +410,9 @@ export const MENU_PAGES = {
     this.root.innerHTML = `
       <div class="card wide">
         <h1 style="font-size:20px">Controls</h1>
-        <div class="tag">${this.binding ? 'press a key, or esc to cancel' : 'pick a row, then press the key'}</div>
+        <div class="tag">${this.binding
+          ? (this.bindingDevice === 'pad' ? 'press a button, or start to cancel' : 'press a key, or esc to cancel')
+          : 'pick a row, then press the key or the button'}</div>
         <div class="groups">${rows}</div>
         <button class="back" data-action="back">Back</button>
       </div>`;
@@ -351,6 +426,7 @@ export const MENU_PAGES = {
         // lock): mousedown, mouseup and click all arrive from one press.
         if (this._swallowBindClick) { this._swallowBindClick = false; return; }
         this.binding = action;
+        this.bindingDevice = 'keys';
         this.render();
       };
       // A mouse button is bound by pressing it on the cell that is waiting.
@@ -369,7 +445,17 @@ export const MENU_PAGES = {
         if (this.handlers.onResetBinding) this.handlers.onResetBinding(action);
         this.render();
       };
-      declared.push(key, reset);
+      // Start is pause's and the capture's way out, so the pause row's pad cell
+      // is a reading and not a control: it could never be bound away from it.
+      const padKey = this.root.querySelector(`#bl-pad-${action}`);
+      if (padKey && action !== 'pause') {
+        padKey.onclick = () => {
+          this.binding = action;
+          this.bindingDevice = 'pad';
+          this.render();
+        };
+        declared.push(key, padKey, reset);
+      } else declared.push(key, reset);
     }
     const back = this.root.querySelector('[data-action=back]');
     back.onclick = () => {

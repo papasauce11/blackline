@@ -2,7 +2,8 @@
  * BLACKLINE — input.js
  *
  * Keyboard, mouse and pointer lock. Rebindable action map.
- * Layering (Section 3.1): may import from config only.
+ * Layering (Section 3.1): may import from config only. The pad (gamepad.js,
+ * L1) is built in boot.js and handed in as `input.pad`, for that reason.
  *
  * Edge model
  * ----------
@@ -19,7 +20,7 @@
  * If no step runs this frame, edges survive to the next frame intact.
  */
 
-import { DEFAULT_BINDINGS, SUPPRESSED_KEYS, SETTINGS } from './config.js';
+import { DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, SUPPRESSED_KEYS, SETTINGS } from './config.js';
 
 const MOUSE_CODES = ['Mouse0', 'Mouse1', 'Mouse2', 'Mouse3', 'Mouse4'];
 
@@ -46,6 +47,19 @@ export class Input {
     this.pressedCodes = new Set();
     /** Codes that went up since the last clearEdges(). */
     this.releasedCodes = new Set();
+
+    /**
+     * L1: the pad, or null. Its codes live in their own map, so the keyboard's
+     * rebinding and the controls page never see one; `down` and the rest ask
+     * both and either answer counts.
+     */
+    this.pad = null;
+    /** L3: called at the end of every pad poll; the menu reads the pad's edges here, before a step can. */
+    this.onPadPoll = null;
+    this.padBindings = {};
+    for (const action of Object.keys(DEFAULT_PAD_BINDINGS)) {
+      this.padBindings[action] = DEFAULT_PAD_BINDINGS[action].slice();
+    }
 
     /** Accumulated pointer movement for this frame, in raw device units. */
     this.mouse = { dx: 0, dy: 0, wheel: 0 };
@@ -96,6 +110,20 @@ export class Input {
     this._rebuildLookup();
   }
 
+  /**
+   * The pad's half of a row (L4): the struck button becomes the action's first
+   * pad code, an alternate is left alone, as `rebind` does for keys.
+   */
+  rebindPad(action, code) {
+    if (!this.padBindings[action]) this.padBindings[action] = [];
+    this.padBindings[action][0] = code;
+  }
+
+  /** Replace an action's whole list of pad codes: one row of a stored keymap (L4). */
+  setPadBinding(action, codes) {
+    this.padBindings[action] = codes.slice();
+  }
+
   /** Codes currently bound to an action. */
   getBinding(action) {
     return this.bindings[action] ? this.bindings[action].slice() : [];
@@ -107,7 +135,16 @@ export class Input {
     for (const action of Object.keys(DEFAULT_BINDINGS)) {
       this.bindings[action] = DEFAULT_BINDINGS[action].slice();
     }
+    this.resetPadBindings();
     this._rebuildLookup();
+  }
+
+  /** The pad's shipped buttons (L4). */
+  resetPadBindings() {
+    this.padBindings = {};
+    for (const action of Object.keys(DEFAULT_PAD_BINDINGS)) {
+      this.padBindings[action] = DEFAULT_PAD_BINDINGS[action].slice();
+    }
   }
 
   /**
@@ -140,6 +177,8 @@ export class Input {
   resetBinding(action) {
     if (!DEFAULT_BINDINGS[action]) return;
     this.bindings[action] = DEFAULT_BINDINGS[action].slice();
+    // L4: a row is keys and pad, and its reset puts both back.
+    if (DEFAULT_PAD_BINDINGS[action]) this.padBindings[action] = DEFAULT_PAD_BINDINGS[action].slice();
     this._rebuildLookup();
   }
 
@@ -154,7 +193,7 @@ export class Input {
     for (let i = 0; i < codes.length; i++) {
       if (this.heldCodes.has(codes[i])) return true;
     }
-    return false;
+    return this._padHas(action, this.pad && this.pad.held);
   }
 
   /** Did this action go down since the last clearEdges()? */
@@ -164,7 +203,7 @@ export class Input {
     for (let i = 0; i < codes.length; i++) {
       if (this.pressedCodes.has(codes[i])) return true;
     }
-    return false;
+    return this._padHas(action, this.pad && this.pad.pressed);
   }
 
   /** Did this action go up since the last clearEdges()? */
@@ -174,12 +213,28 @@ export class Input {
     for (let i = 0; i < codes.length; i++) {
       if (this.releasedCodes.has(codes[i])) return true;
     }
+    return this._padHas(action, this.pad && this.pad.released);
+  }
+
+  /** Is one of the pad codes bound to this action in `set`? Allocation-free. */
+  _padHas(action, set) {
+    const codes = this.padBindings[action];
+    if (!set || !codes) return false;
+    for (let i = 0; i < codes.length; i++) {
+      if (set.has(codes[i])) return true;
+    }
     return false;
   }
 
-  /** Signed axis from two actions, -1 / 0 / +1. */
+  /**
+   * Signed axis from two actions. A held key gives -1 / 0 / +1; with none held
+   * the pad's left stick gives its analog value, so a half push walks slower
+   * (`_wishDirection` takes a magnitude and caps it at 1).
+   */
   axis(negativeAction, positiveAction) {
-    return (this.down(positiveAction) ? 1 : 0) - (this.down(negativeAction) ? 1 : 0);
+    const key = (this.down(positiveAction) ? 1 : 0) - (this.down(negativeAction) ? 1 : 0);
+    if (key !== 0 || !this.pad) return key;
+    return this.pad.axis(negativeAction, positiveAction);
   }
 
   // -------------------------------------------------------------------------
@@ -208,14 +263,19 @@ export class Input {
    * moves one of them; the ADS multiplier scales both, because it is there to
    * keep a narrowed FOV tracking 1:1 and that is true of both axes.
    *
+   * L1: the pad's right stick adds its own per-frame turn, which is already a
+   * rate times the frame (gamepad.js) - so it is scaled by the ADS multiplier
+   * and not by the mouse's sensitivity, which is a unit of its own.
+   *
    * @param {number} [sensitivityScale] e.g. the ADS multiplier
    */
   lookDelta(sensitivityScale = 1) {
     const x = SETTINGS.mouseSensitivity * sensitivityScale;
     const y = SETTINGS.mouseSensitivityY * sensitivityScale;
+    const pad = this.pad;
     return {
-      yaw: -this.mouse.dx * x,
-      pitch: (SETTINGS.invertY ? this.mouse.dy : -this.mouse.dy) * y,
+      yaw: -this.mouse.dx * x + (pad ? pad.look.yaw * sensitivityScale : 0),
+      pitch: (SETTINGS.invertY ? this.mouse.dy : -this.mouse.dy) * y + (pad ? pad.look.pitch * sensitivityScale : 0),
     };
   }
 
@@ -223,10 +283,21 @@ export class Input {
   // Frame lifecycle
   // -------------------------------------------------------------------------
 
+  /**
+   * L1: read the pad, once per rendered frame, from main.js beside the debug
+   * keys - so a pad edge arrives between frames exactly as a DOM key event
+   * does, and Start can pause.
+   */
+  pollPad(wallDelta) {
+    if (this.pad) this.pad.poll(wallDelta);
+    if (this.onPadPoll) this.onPadPoll();
+  }
+
   /** Called after a fixed step has had the chance to read the edges. */
   clearEdges() {
     if (this.pressedCodes.size) this.pressedCodes.clear();
     if (this.releasedCodes.size) this.releasedCodes.clear();
+    if (this.pad) this.pad.clearEdges();
   }
 
   /** Called once at the end of each rendered frame. */
@@ -241,6 +312,7 @@ export class Input {
     this.heldCodes.clear();
     this.pressedCodes.clear();
     this.releasedCodes.clear();
+    if (this.pad) this.pad.clearAll();
     this.mouse.dx = 0;
     this.mouse.dy = 0;
     this.mouse.wheel = 0;

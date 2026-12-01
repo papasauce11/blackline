@@ -260,6 +260,22 @@ export const CENSUS = [
     reads: /shade\.cameraRig\.getWorldPosition\(WORLD\)/,
     note: 'reads the camera rig\'s world position against fixed collision boxes after every `updateVisual`, the rig being placed from `_smoothPosition`, which is the chase itself. The clause is about air between the camera and a box, and the chase moves the pivot the boom is cast and box-tested from and the rig written from together, in one frame: wherever the chase has got, `boomClear` has tested the camera\'s own volume at that pivot, so a lag changes where in the world the camera is tested and not whether it is clear. That is by construction and it is **not measured here** - no 86cm gap is opened under this check the way feel.js\'s proof opens one. Two things are not covered and are declared unmeasured: the boom eases OUT over frames, so an in-between distance was tested against an earlier frame\'s pivot, not this one\'s (the check\'s EPS absorbs a centimetre of it, nothing is measured); and every pose is stepped with `stepFrames` and `updateVisual(DT)` so the chase runs at the fixed step rather than at a render frame\'s wall dt',
   },
+  {
+    module: 'crouchcam.js',
+    reach: 'held',
+    how: 'waits',
+    frames: '90, per phase',
+    reads: /shade\.cameraRig\.getWorldPosition\(WORLD\)/,
+    note: 'J16, J18. Reads the camera rig\'s world height after every `updateVisual` through a crouch and a stand, and takes each rest from the last of 90 frames, twice the chase\'s 45, so the rests are read with the gap closed. The frames between are the subject - a pop is a frame off its rest - and are read against rests the check itself waited for. Declared here by J17, which found the module reading a world position and no row for it',
+  },
+  {
+    module: 'crouchfeet.js',
+    reach: 'held',
+    how: 'waits',
+    frames: '90, per phase',
+    reads: /shade\.mesh\.getWorldPosition\(WORLD\)/,
+    note: 'J17. Reads the drawn feet\'s world height (the mesh root) after every `updateVisual` through a crouch and a stand, and takes each rest from the last of 90 frames, twice the chase\'s 45, against the capsule\'s own floor. The per-frame reads are the subject: the chase\'s lag on `position.y` and on the half-height cancel in the feet line, and a frame off its rest is the pop the check reds on',
+  },
 ];
 
 /** The reasons a read is out of reach of the chase, each held by the census. */

@@ -71,6 +71,22 @@
  * unchecked (`if (collision.isClear(CAMERA_AT, CAMERA_HALF)) return s * sign;`
  * becoming `if (true) return s * sign;`, agentvisual.js).
  *
+ * **Clause (c): the closing test is reached (J14).** `closing` in the summary is
+ * the count of frames where the EASED distance was not clear although the swept
+ * one was, which is the second `boomClear` call in `_updateCamera`, the terminal
+ * test re-run after the smoothing. It was printed and asserted by nothing, so a
+ * live camera path had no check behind it. It is now held to `CLOSING_FLOOR`, per
+ * map, and a map not in the table fails: an unlisted map must not pass by
+ * default. **The plant's 0 is a measured absence, not an untested assumption:**
+ * J10's single fence read 0 over 1,820 frames, and J12's widened face set read 1
+ * on the yard and none on the plant. A plant reading above 0 from a later run is
+ * an invitation to raise the floor to it, not a failure.
+ *
+ * **The break to make for it** is removing that second `boomClear` call
+ * (agentvisual.js, the `const eased = boomClear(...)` after the smoothing, so
+ * `eased` is the distance unchanged): `closing` falls to 0 on the yard and the
+ * clause fails there, naming the count and the floor.
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
@@ -91,6 +107,8 @@ const WORLD = new THREE.Vector3();
 /** The camera's volume less a hair: the rig's own test is strict, and a world matrix is not bit-for-bit the position it was set from. */
 const HALF = { x: CAM.collisionRadius - 1e-4, y: CAM.collisionRadius - 1e-4, z: CAM.collisionRadius - 1e-4 };
 const ORIGIN = { x: 0, y: 0, z: 0 };
+/** Frames per map on which the rig's closing test (the second `boomClear`) must pull the eased camera in; 0 is measured, see clause (c). */
+const CLOSING_FLOOR = { yard: 1, plant: 0 };
 /** Lateral distances from the fence to the body centre, metres: inside the body, at it, inside the reach, past it. */
 const LATERALS = [0.15, 0.25, 0.34, 0.40, 0.45, 0.52, 0.60];
 /** Legs of the run along the wall: parallel, pressed in, strafing off (the boom eases out), standing. */
@@ -289,6 +307,11 @@ export function register(debugTools) {
           total.alongBoxOnly += along.boxOnly; total.alongBlind += along.blind; total.alongEased += along.eased;
           total.alongAtPivot += along.atPivot; total.alongWorst = Math.min(total.alongWorst, along.worst);
         }
+
+        // (c) A clause that never reached the pose proves nothing: the closing test must have fired as often as this map's floor says.
+        const floor = CLOSING_FLOOR[h.map.id];
+        if (floor === undefined) problems.push(`map "${h.map.id}" has no entry in CLOSING_FLOOR: the closing test's floor is undeclared`);
+        else if (total.alongEased < floor) problems.push(`the closing test pulled the eased camera in on ${total.alongEased} frames on ${h.map.id}, want at least ${floor}: the pose was never reached`);
 
         // Readings first: the suite cuts a detail at 400 characters.
         const faces = `${walls.length} faces, worst head-on/along: ${named.join(', ')}`;

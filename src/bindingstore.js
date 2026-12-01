@@ -14,13 +14,18 @@
  * rest of the record still applies. A keymap from an older build with one
  * renamed action loses that one row, not the player's whole layout.
  *
+ * **The pad's buttons (L4)** ride in the same record under `pad`, same shape,
+ * same rule, and the same version: a record from before L4 simply has no
+ * `pad`, which is the shipped buttons and not a reason to throw the keys away.
+ * Adding a field a reader may find missing is not a format change, so v stays 1.
+ *
  * Everything here degrades exactly as `settingsstore.js` does: no store, a
  * blocked store, a record that will not parse, and the defaults stand.
  *
  * Layering (Section 3.1): imports config only.
  */
 
-import { DEFAULT_BINDINGS } from './config.js';
+import { DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS } from './config.js';
 
 export const BINDINGS_KEY = 'blackline.bindings.v1';
 export const BINDINGS_VERSION = 1;
@@ -69,6 +74,22 @@ export function loadBindings(input, storage = defaultStorage()) {
     input.setBinding(action, codes);
     applied.push(action);
   }
+  const pad = record.pad;
+  if (pad && typeof pad === 'object') {
+    for (const action of Object.keys(pad)) {
+      if (!Object.prototype.hasOwnProperty.call(DEFAULT_PAD_BINDINGS, action)) {
+        ignored.push(`pad ${action} (not an action with a pad button)`);
+        continue;
+      }
+      const codes = pad[action];
+      if (!Array.isArray(codes) || !codes.length || codes.some((code) => typeof code !== 'string' || !code)) {
+        ignored.push(`pad ${action} (codes are not a list of names)`);
+        continue;
+      }
+      input.setPadBinding(action, codes);
+      applied.push(`pad ${action}`);
+    }
+  }
   return { applied, ignored, why: 'read' };
 }
 
@@ -84,8 +105,10 @@ export function saveBindings(input, storage = defaultStorage()) {
   if (!storage) return { saved: false, why: 'no store' };
   const bindings = {};
   for (const action of Object.keys(input.bindings)) bindings[action] = input.bindings[action].slice();
+  const pad = {};
+  for (const action of Object.keys(input.padBindings)) pad[action] = input.padBindings[action].slice();
   try {
-    storage.setItem(BINDINGS_KEY, JSON.stringify({ v: BINDINGS_VERSION, bindings }));
+    storage.setItem(BINDINGS_KEY, JSON.stringify({ v: BINDINGS_VERSION, bindings, pad }));
     return { saved: true, why: 'saved' };
   } catch (error) {
     return { saved: false, why: `store unwritable: ${error && error.message}` };
