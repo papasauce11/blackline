@@ -1795,17 +1795,23 @@ K4, K5, K7.
   a write and for "already current"), so a `&&` chain stops instead of committing a lie. *done-when:* `version.mjs`
   exits non-zero when it declines to write, a check drives it both ways and reads the exit code (a dirty tree refusing
   and a clean tree writing), and TRAPS.md's entry points at the check instead of at a habit.
-- [ ] **H149 (M)** **THE VERIFY'S NEW BLOCKER, and it is a loop times a bound.**
-  I9b's closing verify died `exit 2` at **226/285** on the plant in
+- [ ] **H149 (S)** **A latent hazard, not a blocker - and I promoted it on one
+  reading before the second falsified that.** I9b's *first* closing verify died
+  `exit 2` at **226/285** on the plant in
   `every-sound-renders-to-samples-that-match-section-14` (`src/tests/soak.js`),
-  241s stood still, **48 of 48 reads answered**, `the page kept answering, so the
-  run is waiting on something and is not wedged`. That check renders **16** of
-  Section 14's sounds in an **awaited loop**, and since I9a a render that will
-  not settle gives up on `CONFIG.audio.renderBoundMs` **20,000ms** instead of
-  hanging - so on a device H35 measured unfed **43% of a page**, sixteen starved
-  rows are up to **320s** of stall with the thread free, and `--stall` 240s kills
-  the run. All 226 checks that settled first passed, no red and no flaky, and
-  226 is 58 positions before anything I9b touched, so this is not I9b's.
+  241s stood still, **48 of 48 reads answered**, `the page kept answering, so
+  the run is waiting on something and is not wedged`. I wrote it up as the
+  verify's new blocker. **The retry ran the same check in 532 / 500 / 552 /
+  555ms across four runs and completed green**, and the first attempt had
+  another project's vitest suite running beside it (P11: never killed). So it
+  was **load**, not a fault - but the arithmetic it exposed is real and stands:
+  that check renders **16** of Section 14's sounds in an **awaited loop**, and
+  since I9a a render that will not settle gives up on
+  `CONFIG.audio.renderBoundMs` **20,000ms** instead of hanging, so on a device
+  H35 measured unfed **43% of a page** sixteen starved rows are up to **320s**
+  of stall with the thread free - past `--stall`'s 240s. One check's worst case
+  is sixteen bounds deep with no beat of its own, and a busy machine is enough
+  to reach it.
   **And the bound has a second face, which is why I9a read it as an alibi.**
   `renderBoundMs` is raced against a `MessageChannel` yield loop (`renderBound`,
   `src/systems/audio.js`), because F13 bans `setTimeout` in `src/`. A yield loop
@@ -1816,17 +1822,13 @@ K4, K5, K7.
   I9b measured both faces: with 380s of rasterization queued the bound fired
   twice and reddened a check at 41s, while the verify at the same place held
   240s and answered 0 of 24 reads.
-  **The bound is not the starvation and `--stall` is not the bug** - it stays at
-  240s (D100, P3, P16, P17), because the instrument is not the fault. The fault
-  is that one check's worst case is sixteen bounds deep with no beat of its own.
+  **`--stall` is not the bug** - it stays at 240s (D100, P3, P16, P17).
   *The likely fix:* a budget across the whole table rather than per row, so the
-  check gives up as a whole and says which rows starved, and the loop beats
+  check gives up as a whole and names which rows starved, and the loop beats
   while it waits. A row that gave up must be a **named red**, never a silent
-  20s. Measure before choosing, and nothing is to be loosened: `renderBoundMs`
-  is not to be raised and no clause is to be softened.
-  *done-when:* a full two-run verify completes; `soak.js`'s worst case is
-  bounded by one budget a clause reads; and the bound's own comment says what it
-  does and does not bound, in those words.
+  20s. *done-when:* `soak.js`'s worst case is bounded by one budget a clause
+  reads, a starved row is named rather than silent, and the bound's own comment
+  says what it does and does not bound.
 - [ ] **H150 (S)** A check's `ms` in a run with an unpaid queue is the backlog
   in front of it, not its cost, and the `--details` file says nothing about
   which. I9b read four of eight checks cheaper in a probe than in the verify -
@@ -2621,7 +2623,7 @@ Josh (D50): no music. The map's own sound carries it.
   **3,193ms / 1,555ms** where the unfixed probe left 380,341ms. **The breaks:** the cheap picture taken off reds clause (i) - `the lens is being read off a 1280x720 buffer, not the 320x180 cheap picture` - and then **kills the run**, `GATEFAIL=2`, 601s stood still inside `drainPipeline` itself with 0 of 60 reads and `the main thread was held`, which is the disease on demand and also the proof that `drainAfter` alone would not have fixed it. The `drainAfter` line deleted reds `pipelinewait.js` clause 7 on both maps, `GATEFAIL=1`.
   **Found:** I9a's wall bound is a `MessageChannel` loop and so cannot fire on a held thread, which is why it read as an
   alibi - **H149**; and a check's `ms` in a run with an unpaid queue is the backlog in front of it and not its cost, which
-  is why the details file's big numbers point at the wrong checks - **H150**. Done: `72d078b`.
+  is why the details file's big numbers point at the wrong checks - **H150**. **The closing verify is green** (`8fcf75a`, 2026-11-30): plant 284/1/10 twice, yard 266/1/28 twice, flaky empty, 0 console errors, exit 0, the one red the benched frame-budget check. The held check runs **410 / 393 / 427 / 709ms** across the four runs where it was killed at 240s three times, and the pipeline tail fell from **54.1-54.9%** of a run to **35.0 / 34.8 / 40.1 / 39.6%**. Done: `72d078b`, verified at `8fcf75a`.
 
 ## Block L — gamepad, no aim assist
 

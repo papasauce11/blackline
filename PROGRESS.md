@@ -26276,3 +26276,48 @@ on the plant - because it is now the first check in its subset to draw and so
 pays the **warm-up's** 52.6s tail inside itself. Its own frames are cheap and the
 3,193ms tail behind it proves it leaves nothing; but the first drawing check of
 any run still eats the warm-up's queue, and nothing names that.
+
+## Record batch I9b: the base is green again, and the first attempt was load (2026-11-30, the 17:00 run)
+
+**The closing verify completed green at `8fcf75a`** - the branch's first since
+2026-11-29, and the first ever to get past 283/285. Exit 0, plant **284 / 1 /
+10** twice (1,705,467 and 1,719,573ms), yard **266 / 1 / 28** twice (1,215,975
+and 1,283,217ms), **flaky empty, 0 console errors**, 1h41m for four runs. The
+one red is the benched `the-frame-budget-holds-everywhere-not-just-at-site-a`,
+printed under `bench only` with `suite: OK` beside it: not a verdict, not a
+regression.
+
+**The reading the job was for.**
+`a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands`,
+killed at 240s three times, ran **410 / 393 / 427 / 709ms** and passed on all
+four. And the cost came off the whole run, not just that check: the **pipeline
+tail fell from 54.1-54.9% to 35.0 / 34.8 / 40.1 / 39.6%**, which is the 601
+seconds the sprint kick used to queue, gone. The four runs took 1h41m against
+2h07m on 11-29 with fewer checks.
+
+**The first attempt died and it was load, which I called wrong at the time.**
+It crashed `exit 2` at **226/285** in
+`every-sound-renders-to-samples-that-match-section-14`, 241s, `the page kept
+answering`, 48 of 48 reads. I filed it as the verify's new blocker and promoted
+**H149** to an M at the front of the queue. **The retry ran that same check in
+532 / 500 / 552 / 555ms and completed green**, and the first attempt had
+RicochetRoyale's vitest suite running beside it on the same machine (P11:
+another project's processes are never killed, and none were). So the stall was
+contention, not a fault, and H149 is back to an **S** and a latent hazard. The
+arithmetic it exposed still stands and is still worth fixing: sixteen awaited
+renders against a 20,000ms bound is a 320s worst case on a device H35 measured
+unfed 43% of a page, and a busy machine is enough to reach it.
+
+**What that is worth writing down**: a single crashed run is not evidence of a
+code fault on a shared machine, and this project has now mistaken contention for
+a bug twice - 11-28 under the same neighbour, and here. **Look at what else is
+running before promoting a job off one kill line** (`Get-CimInstance
+Win32_Process -Filter "Name='node.exe'"` shows it, and P11 says look, do not
+kill). The cheap discriminator is the retry.
+
+**Also seen, and not fixed:** `npm run stamp` refused in silence and exited 0
+again mid-run, exactly as **H148** describes - caught only because the protocol
+says read `version.json` rather than chain on `&&`. That is the third run in
+three days it has bitten. And F16's yard spread is **5%** against the 2% of
+11-29 (pipeline wait spread 20,175ms); the plant is 1%. Worth a glance if it
+grows.
