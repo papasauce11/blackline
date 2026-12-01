@@ -3514,6 +3514,67 @@ that may not take it is a sentence in `harness.js` and a short one: `visual.js`,
 
 The rest of the held work is one line on top of it, `stage-held-nine` - **H121, J16, J14, I3, I4** in P7's order, then **J18, L1** and **H133**, built this session - each pick parse-checked and every conflict kept on both sides. **A staged line is not a verify**: its first run of five checks found four reds, every one in a check and none in the game - J16's crouch check never moved the rig it read, and had passed on any pivot since it was written; I3's band left out the loop's damping; I4 held two renders to 1e-9; L1's reading printed an overwritten value. Each is fixed by its own commit on the line. **For the 17:00 run:** fast-forward `land-i5-i7` onto the audit's commit, push, and run the closing verify; then prove the line's jobs one at a time on their subsets and breaks, and land each only on its own proof (P2). **Amended by P19 (2026-11-29):** there is no one-at-a-time landing, because the line's only fully-fixed prefixes are its first commit and its tip - the line lands whole, on breaks batched at its tip.
 
+### D121 — The line lands as a merge commit, because the branch moved on and a true fast-forward would need a force-push (2026-12-01)
+
+Taken by the lead; not Josh's ground and not the PM's - it is the git verb for a
+landing P19 has already decided. **P19 says "`phases-14-45` fast-forwards to the
+tip", and by this run it cannot.** The line is based on `cf62871`, and the branch
+has five commits past it - `8d382c4`, `8fcf75a`, `5e9ea7a`, `c392ab2`, `751c700`
+- so `751c700` is not an ancestor of the tip and `--ff-only` refuses. All five are
+record-only (`PROGRESS.md`, `QUEUE.md`, `HANDOFF.md`, `DECISIONS.md`,
+`version.json`): `git diff cf62871..751c700 -- src scripts tests index.html
+package.json package-lock.json` is **empty**, which is also why this run's gate
+was skipped and why a proof taken at the tip is a proof of exactly the code that
+lands.
+
+The three ways to land it, and why this one:
+
+- **A merge commit** (`git merge <tip>` on `phases-14-45`). Keeps all 24 of the
+  line's hashes, which `HANDOFF.md`, `QUEUE.md` and `PROGRESS.md` already cite by
+  name - `4d6c347`, `6906888`, `179d11b` and the rest - so every reference in the
+  record still resolves. Pushes forward only. `git merge-tree --write-tree`
+  reports **no conflict**, as it must: the two sides touch disjoint files.
+- **Rebase the line onto `751c700`.** Rewrites all 24 hashes and silently breaks
+  every citation above, to buy a straight line nobody reads.
+- **Reset the branch to `cf62871` and fast-forward.** Needs a force-push of five
+  commits that are already on the remote, which the protocol forbids outright and
+  which would also rewrite what the deploy served.
+
+So the gate P19 set - every job's break read red at the tip before anything lands
+- is unchanged and was met; only the verb changes. **A fast-forward stays the
+default** whenever the branch has not moved, which is the normal case: this is
+what to do when it has. The alternative worth naming for next time is to land a
+stack before the branch takes record commits on top of its base, which costs
+nothing when the run that builds it also lands it.
+
+### D122 — The radio voice ships on its seeded recipes, and Josh can redirect it any time (2026-12-01)
+
+Recorded by the lead as N1 lands, because the batch raised it and nothing in the
+record said so. **A voice is personality and personality is Josh's (D84)** - but
+D84 sends a choice to him as a *Blocking* question only when there is no default
+that can be defended, and here there is one: `src/systems/radiovoice.js`
+synthesises five lines from seeded recipes, three takes each, and
+`every-radio-line-is-its-own-voice-and-no-take-repeats` holds everything a
+listener can count without ears - not silent, not clipped, keyed up and down by a
+squelch, inside the radio's band, the right syllable count, deterministic per
+(line, take), no take a repeat of another, and five lines that are five different
+voices. So this is the styling-detail branch of D84: take the recommendation,
+record it, send him the sample, carry on.
+
+The previous session sent him the five lines, three takes each, as a WAV
+(2026-11-30). **Nothing is blocked on his answer**: no job in the queue waits on
+it, the lines are generated rather than recorded, and a new recipe is a config
+change, so a redirection costs one job and no rework. **What the check cannot
+hold is the only thing worth asking him**: whether these sound like the game's
+radio. If he wants them different - older, younger, calmer, more chewed-up, fewer
+words - that is a `CONFIG.radio.lines` change and the check holds the new ones on
+the same clauses.
+
+Nothing playing them yet: N1 is the voice, not its cues. **D112 is the open
+question in this area and it is his** (I6's round sounds, still empty), and the
+two meet when something decides when the radio speaks.
+
+
 ## PM calls — the project manager's decisions (Fable, since 2026-11-03)
 
 Josh, 2026-11-03, made himself the sponsor and gave the next-highest

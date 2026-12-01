@@ -26365,3 +26365,104 @@ sixteen-row offline render loop. It filed that as H149's promotion and
 started a second verify at 18:32, which held the machine through most of
 this session.
 **Not run in the suite yet**: the 17:00 run's two verifies held the machine all session (the second went green at 20:14). The stack's first run is the next run's: P19's green pass at `wt-l4` `179d11b` - the census set, every audio check, the pad, menu and settings checks, and the three new ones, twice on both maps for I3's (d) - then its batched breaks.
+
+## The line lands: twelve jobs, twelve breaks read red at the tip, and the pose census was claiming two pad checks (2026-12-01, the 02:00 run)
+
+The stack had never been run. `line-1130` plus L3, L4 and N1 sat at `wt-l4`
+`179d11b` with nine jobs' breaks read red at **`line-1129`'s** tip a session
+earlier and three jobs never near a suite. **Those nine readings did not carry.**
+P19 carries a reading across a fix commit only if it touches nothing but that
+job's own check file, and the replay added `6906888` (`src/systems/audio.js`) and
+`4d6c347` (`src/config.js`), with L3, L4 and N1 touching `menu.js`, `config.js`,
+`input.js`, `gamepad.js`, `boot.js` and `main.js` on top. So all **twelve** breaks
+were read fresh here.
+
+**The gate was skipped and it was right to skip it** (P2): the tree was clean and
+`git diff 8fcf75a..HEAD -- src scripts tests index.html package.json
+package-lock.json` is **empty**. The branch's five commits past the line's base
+are record-only, which is the same fact that makes a proof at the tip a proof of
+the code that lands.
+
+**The first run found two reds, both the new-module census trap TRAPS.md names,
+and both false positives with a real cause.** L3 and L4's check modules each wrote
+`const strike = (index) => {...}` to press a pad button, and
+`every-check-that-poses-a-body` reads its proxy names off the tree with `strike`
+among them - so both classified as posing a body and went red for not declaring
+what the breath and the gait do to a clause they do not have. Neither imports
+`strikedrive.js`, neither calls `updateVisual` or `renderFrame`, neither reads a
+body: **the name was the whole of the membership.** The second red was the same
+shape - `padmenu.js`'s `const count = menu.rows.length; if (count < 3)` is a count
+of menu ROWS, and the pixel-floor census matches `count < <int>` by name, offering
+`scaledCount` or `ALLOWED`. Both answers would have been false: `ALLOWED` is for
+pixel existence tripwires and scaling a row count by the drawing buffer is
+nonsense. `44d6255` renames them `pressPad` and `rows`, which is what they are.
+**Nothing is loosened and neither census loses any reach** - a module that really
+poses a body, or really floors a pixel count, is caught exactly as before. Queued
+as **H151** and **H152**: a membership rule that matches a bare name counts a
+module that only declares one, and the criterion's own header already says the
+rule "has been wrong twice". This is the third.
+
+**And the subset read one short, which was not a hole.** The green pass ran 54 of
+the 55 ids the subset names, and the missing one is
+`a-staged-hang-never-returns`: `heartbeat.js` registers it only under `?hang=1`,
+because a check that never returns has no business in a gate (F10), and
+`registry.js` names it in `CONDITIONAL`. **It cannot run in a proof, so a subset
+that includes it always reads one short.** The skip list is empty and the census
+set's own 24 all ran.
+
+**The green pass at `44d6255`**, the tree that lands: `--runs 2 --map plant --map
+yard` over the census set, every audio check, the pad, menu and settings checks
+and the three new ones - **54 passed, 0 failed on both maps, twice each** (plant
+135,685 and 135,004ms; yard 93,762 and 93,520ms), **flaky empty, 0 console
+errors, exit 0**. I3's clause (d), the wedge that was green on the plant and red
+on the yard in one pass a week ago, **passed all four runs** (plant: Turbine Hall
+0.084s/0.72 to outdoors 0.22s/0; yard: Bay B 0.073s/0.71 to the same), which is
+the reading `4d6c347` was built for.
+
+**The twelve breaks, in three passes.** Grouped so no two breaks in a pass shared
+a file or a check (P19): seven (**H121** the boom re-export, **J14** `boomClear`,
+**I3** `tailForVolume`, **I4** the mixer's `target()`, **L1** the deadzone
+rescale, **H133** the warming beat's `frameMs`, **N1** the rng's `take` term),
+then three (**J16** the pivot's smoothed half-height, **L4** `bindPad`'s
+`onRebindPad`, **L3** the release hysteresis), then two (**J17** the feet line,
+**J18** `crouchDrop`). `agentvisual.js` is wanted by H121, J16 and J17, and
+`crouchcam` by both J16 and J18, which is what forced three passes rather than
+one; L3 moved out of the first pass on review because `padmenu`'s stick clause
+reads the stick through the Pad that L1's break changes - a shared **subject**
+with no shared file.
+
+**All twelve red on both maps, each on the clause its own module documents, and
+no pass produced a red outside its own subjects.** The readings: H121 *"does not
+re-export boomOrigin"*; J14 the pull-in gone, *"the camera sat 0.163m off
+site-fence, want 0.22"*, 31 bad frames on the plant and 27 on the yard; I3 (a) at
+4,500 m3 and at the clamp and (b) on the ratio, 0.97x against a floor of 3x; I4
+*"0.3s after a blur the master reads 0.7000"*; L1 (c) on all three readings, a
+stick at 0.10 inside a 0.15 deadzone reading 0.1; H133 *"the warming beat does
+not carry frameMs"*; N1 (e) with every line's takes at cosine 1.0000 against a
+ceiling of 0.995; J16 (a), *"frame 0 put the camera at 1.718m, 0.317m above the
+standing rest"* - the 0.4m pop J16 was written for, back; L4 (b), crouch still on
+PadB after striking PadRS; L3 (b), *"a stick eased to 0.5 and pushed again moved
+the focus 1 more rows: no hysteresis"*; J17 (a), *"frame 0 put the drawn feet at
+0.344m, 0.343m above the standing rest"*; J18 the **rests** clause alone,
+*"crouchDrop is 0m, outside D107's 0.15-0.2m"*, peak 0.000m. **That last pair is
+the proof the two crouch breaks are distinct**: J18 reds the rests and never
+clause (a), J16 reds clause (a) and not the rests, so reading them in separate
+passes was not caution for its own sake.
+
+Restored with `git checkout --` after each pass; the final tree is an **empty
+`git diff`** and **byte-identical to `44d6255`**, so the green pass above is
+P19's restore pass rather than a second run of it.
+
+**Landed** as `9c89920`, a merge and not a fast-forward (**D121**): the branch
+had taken five record-only commits past the line's base, so `--ff-only` refuses,
+and the alternatives cost more than a straight line is worth - a rebase rewrites
+all 24 hashes the record cites by name, and resetting to `cf62871` needs a
+force-push of commits already on the remote and already deployed. 40 files, 4,054
+insertions, 17 new modules; `src`, `scripts` and `tests` byte-identical to the
+proved tip. **No builder ran this run** - the code was built last session and the
+only edit was the two-file rename, which I made myself - so **D79's hour never
+started**; what the run spent was lead time and four suite waits.
+
+**N1's voice is recorded as D122** and was the one thing in the batch with no
+decision line: it ships on its seeded recipes as the defensible default D84 allows,
+the WAV is with Josh from last session, and nothing waits on his answer.
