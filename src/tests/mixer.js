@@ -53,7 +53,7 @@ export function register(debugTools) {
   debugTools.registerAutoTest({
     id: 'the-mixer-sets-each-bus-through-the-graph-and-a-blur-mutes-the-master',
     spec: 'Section 14, Section 13 (I4)',
-    name: 'Each bus slider moves its own bus gain and no other, a blur mutes the master and a focus gives it back, with the mute off a blur does nothing, and an offline render ignores the mixer',
+    name: 'Each bus slider moves its own bus gain and no other, a blur mutes the master and a focus gives it back, with the mute off a blur does nothing, a graph built from scratch comes up at the saved level (silent while away and muting), and an offline render ignores the mixer',
     run: async (h) => {
       const problems = [];
       const audio = h.audio;
@@ -65,6 +65,7 @@ export function register(debugTools) {
       const wasSettings = {};
       for (const key of SETTING_KEYS) wasSettings[key] = SETTINGS[key];
       const wasMaster = audio.master.gain.value;
+      const wasAway = audio.mixer.away;
       const readBuses = () => Object.fromEntries(NAMES.map((name) => [name, audio.buses[name].gain.value]));
       const drive = (id, value) => {
         const el = menu.root.querySelector(`#${id}`);
@@ -162,7 +163,75 @@ export function register(debugTools) {
         window.dispatchEvent(new Event('focus'));
         bits.push(`off, a blur left it ${left.toFixed(3)}`);
         bits.push(`offline peak ${peakPlain.toFixed(3)} at every slider`);
+
+        // (g) H142: a new session's master comes up at the saved level. The page's
+        // own graph was built long ago and moved by sliders since, so each
+        // reading writes the setting and then runs the line unlock() runs when
+        // it builds a graph, and reads the node. It calls that method rather
+        // than building a second graph: one realtime context per page is the
+        // invariant the device diagnosis rests on (H32, TRAPS.md), so this
+        // drives the exact line instead of running unlock() again (clause (h)
+        // holds that unlock() does call it).
+        const saved = 0.31;
+        audio.master.gain.cancelScheduledValues(0);
+        SETTINGS.masterVolume = saved;
+        SETTINGS.muteUnfocused = true;
+        audio.mixer.away = false;
+        audio.applySavedMaster();
+        const came = audio.master.gain.value;
+        if (Math.abs(came - saved) > 1e-6) {
+          problems.push(`a new graph's master came up at ${came.toFixed(3)} when the saved level was ${saved.toFixed(3)} (CONFIG.audio.masterGain is ${A.masterGain.toFixed(3)})`);
+        }
+        audio.mixer.away = true;
+        audio.applySavedMaster();
+        const silent = audio.master.gain.value;
+        if (silent !== 0) problems.push(`a graph built while away and muting came up at ${silent.toFixed(3)}, want 0`);
+        SETTINGS.muteUnfocused = false;
+        audio.applySavedMaster();
+        const open = audio.master.gain.value;
+        if (Math.abs(open - saved) > 1e-6) problems.push(`with the mute off a graph built while away came up at ${open.toFixed(3)}, want the saved ${saved.toFixed(3)}`);
+        bits.push(`a new graph's master came up at ${came.toFixed(3)} for a saved ${saved.toFixed(3)}, ${silent.toFixed(3)} away and muting, ${open.toFixed(3)} away with the mute off`);
+
+        // (h) H142: unlock() really does call it. Read off the module's text on
+        // code lines, on F8's model as tests/audiocontext.js does: the pattern
+        // must find the offline master's design-gain line before its absence
+        // from unlock() means anything. The two assignments are told apart by
+        // which method's body the line sits in (a method opens at two spaces of
+        // indent and closes at the next line that is two spaces and a brace).
+        const text = await fetch(`${location.origin}/src/systems/audio.js`).then((r) => (r.ok ? r.text() : null));
+        if (text === null) {
+          problems.push('src/systems/audio.js is not served, so unlock() could not be read');
+        } else {
+          const lines = text.split(/\r?\n/);
+          const bodyOf = (name) => {
+            const from = lines.findIndex((line) => new RegExp(`^  (async )?${name}\(.*\) \{$`).test(line));
+            if (from < 0) return null;
+            let to = from + 1;
+            while (to < lines.length && lines[to] !== '  }') to++;
+            return lines.slice(from + 1, to).filter((line) => !/^\s*(\/\/|\*|\/\*)/.test(line));
+          };
+          const designGain = /\bmaster\.gain\.value\s*=\s*A\.masterGain\b/;
+          const unlockBody = bodyOf('unlock');
+          const offlineBody = bodyOf('renderOffline');
+          if (!unlockBody || !offlineBody) {
+            problems.push('unlock() or renderOffline() was not found in src/systems/audio.js by its two-space method header');
+          } else if (!offlineBody.some((line) => designGain.test(line))) {
+            problems.push("the pattern for the design-gain master did not find renderOffline()'s own line, so its absence from unlock() would mean nothing");
+          } else {
+            if (!unlockBody.some((line) => /\bthis\.applySavedMaster\(\)/.test(line))) {
+              problems.push('unlock() does not call applySavedMaster(), so a new session starts at the design gain and not the saved level');
+            }
+            if (unlockBody.some((line) => designGain.test(line))) {
+              problems.push('unlock() sets the live master from A.masterGain, the design gain, and not the saved level');
+            }
+            bits.push('unlock() calls applySavedMaster and leaves the design gain to the offline render');
+          }
+        }
       } finally {
+        // Clause (g) moved the page's own master and its away flag; both back first.
+        audio.mixer.away = wasAway;
+        audio.master.gain.cancelScheduledValues(0);
+        audio.master.gain.value = wasMaster;
         // Focus given back first, so no later check inherits a muted master,
         // then every setting and the graph put where they were.
         window.dispatchEvent(new Event('focus'));

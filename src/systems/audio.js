@@ -131,9 +131,11 @@ export class AudioSystem {
     this.context = context;
     this.device = openDeviceJournal(context);
 
-    // One master, three buses (Section 14).
+    // One master, three buses (Section 14). The live master's level is the
+    // saved one (applySavedMaster); the offline master below stays at the
+    // design gain, because a render must not hear the player's slider.
     this.master = context.createGain();
-    this.master.gain.value = A.masterGain;
+    this.applySavedMaster();
     this.master.connect(context.destination);
 
     this.buses = {};
@@ -176,6 +178,20 @@ export class AudioSystem {
    */
   deviceReport() {
     return this.device ? this.device.report() : null;
+  }
+
+  /**
+   * The saved level arriving on the live master (H142). `unlock()` calls it
+   * when it builds the graph, and it is the one place the starting level is
+   * decided: the mixer's own target, so a session starts where the slider was
+   * left and a graph built while the window is away and muting comes up silent
+   * rather than jumping to full. Returns what it applied, or null with no graph.
+   */
+  applySavedMaster() {
+    if (!this.master) return null;
+    const level = this.mixer.target();
+    this.master.gain.value = level;
+    return level;
   }
 
   setMasterVolume(value) {
