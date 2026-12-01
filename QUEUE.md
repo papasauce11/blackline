@@ -1870,6 +1870,14 @@ K4, K5, K7.
   a write and for "already current"), so a `&&` chain stops instead of committing a lie. *done-when:* `version.mjs`
   exits non-zero when it declines to write, a check drives it both ways and reads the exit code (a dirty tree refusing
   and a clean tree writing), and TRAPS.md's entry points at the check instead of at a habit.
+  **Three in three runs** (2026-12-01): the batch's `Record batch:` commit was followed by the
+  protocol's `npm run stamp`, and it declined again - `left alone - the working tree is dirty`, exit 0,
+  with the verify's own `afdefbd` sitting in the file. It shipped nothing stale this time only because
+  the lead read the line rather than the exit code, and the recovery is one step nobody has written
+  down: **`git checkout -- version.json` first** - the dirt is the file the stamp is about to rewrite, so
+  discarding it loses nothing (D52) and the tree is then clean enough for `version.mjs` to write. Three
+  runs have now each paid for that step by hand. *Add to done-when:* TRAPS.md's entry names the discard as
+  the recovery, so the next run does not have to re-derive it from a refusal that exits 0.
 - [ ] **H149 (S)** **A latent hazard, not a blocker - and I promoted it on one
   reading before the second falsified that.** I9b's *first* closing verify died
   `exit 2` at **226/285** on the plant in
