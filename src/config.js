@@ -2327,9 +2327,14 @@ export const CONFIG = {
      * train's amplitude ratio per pass over `g` (the ladder: 500 m3 1.0000 at a whole 1323 samples, 800 0.9865, 1500
      * 0.9816, 2800 0.9827, 4392 0.9807, 4500 0.9781 at a half sample, the worst); the Hall with its delay forced to
      * 3722 whole samples took ratio exactly `g` and held 1.833s against the 1.784s aimed at; the 1.659s is the fractional read.
-     * 0.022 is that worst, 1 - 0.9781. It belongs to the damping: the lowpass sets how sharp the pulse is, and a
-     * sharper one loses more to interpolation, the Hall's tail reading 1.833s at 500 Hz, 1.746s at 2000, 1.659s at
-     * 3500, 1.571s at 8000 and 1.484s at 16000 Hz and with the filter bypassed. Move `damping` and this is re-measured.
+     * 0.022 is that worst, 1 - 0.9781. **It is tied to `damping` 3500 without being caused by it.** The lowpass is on
+     * the output tap, so the signal going round the loop never passes through it and it cannot change what the loop
+     * interpolates; what it changes is the *reading*, because a tail is measured from the peak to the last sample 60 dB
+     * under it and a heavier lowpass lowers each tap's peak while raising its skirt, moving that crossing later. Swept
+     * on the live node, the Hall reads 1.833s at 500 Hz, 1.746s at 2000, 1.659s at 3500, 1.571s at 8000 and 1.484s at
+     * 16000 Hz and bypassed - the same decay read five ways. So 0.022 is a figure fitted at 3500 Hz: move `damping` and
+     * re-measure it. (Sweeping `CONFIG.acoustics.damping` from a probe instead reads flat at 1.659s and is an artifact -
+     * the change never reaches the module's own config object.)
      */
     lossPerPass: 0.022,
     /** Seconds for the verb to settle on a new room's values; the filter's time constant is a third of it, as the ambience's is. */

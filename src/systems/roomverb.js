@@ -29,8 +29,12 @@
  * **What the derivation leaves out.** The line is not lossless. `delayTime` is
  * rarely a whole number of samples, so each pass the DelayNode reads between
  * two of them, linear interpolation is a lowpass, and the peak the check reads
- * a tail from falls a little faster than `g` alone: the 3500 Hz `damping`
- * lowpass is on the output tap, outside the loop, and does not touch the decay.
+ * a tail from falls a little faster than `g` alone. The 3500 Hz `damping`
+ * lowpass is **not** the reason, whatever `dampingShortfall` used to say: it is
+ * on the output tap, outside the loop, so the decay never passes through it.
+ * It does move the measured number, because a heavier lowpass lowers each tap's
+ * peak and raises its skirt and the tail is read from the peak to 60 dB under
+ * it - which is why `lossPerPass` is fitted at one damping and not at any.
  * `shortfallFor` is that loss, from `lossPerPass` over the passes in the tail.
  *
  * **Outdoors** the feedback is 0 and the line is one tap at
