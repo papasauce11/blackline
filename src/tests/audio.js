@@ -39,8 +39,14 @@ export function register(debugTools) {
       if (again !== context) problems.push('unlock built a second context');
 
       if (!audio.master) problems.push('no master gain');
-      if (Math.abs(audio.master.gain.value - A.masterGain) > 1e-6) {
-        problems.push(`master gain ${audio.master.gain.value}, want ${A.masterGain}`);
+      // Since H142 the live master is the mixer's target - the player's saved
+      // level, or silence while away and muting - and `A.masterGain` is the
+      // design gain the *offline* master keeps. The two are the same number at
+      // the shipped defaults (both 0.7), so this reads identically today; what
+      // it stops doing is passing for the wrong reason the day either moves.
+      const wantMaster = audio.mixer.target();
+      if (Math.abs(audio.master.gain.value - wantMaster) > 1e-6) {
+        problems.push(`master gain ${audio.master.gain.value}, want the mixer's target ${wantMaster} (the design gain A.masterGain is ${A.masterGain}, and since H142 that is the offline master's)`);
       }
       const names = Object.keys(audio.buses);
       if (names.length !== 3) problems.push(`${names.length} buses, want 3`);
@@ -58,7 +64,7 @@ export function register(debugTools) {
       return {
         pass: problems.length === 0,
         detail: problems.length === 0
-          ? `context ${context.state}, master ${A.masterGain}, buses ${names.join('/')} at ${names.map((n) => A.busGain[n]).join('/')}`
+          ? `context ${context.state}, master ${audio.master.gain.value} (the mixer's target; design gain ${A.masterGain}), buses ${names.join('/')} at ${names.map((n) => A.busGain[n]).join('/')}`
           : problems.join('; '),
       };
     },
