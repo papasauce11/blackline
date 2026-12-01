@@ -2819,9 +2819,20 @@ Josh (D50): no music. The map's own sound carries it.
   per line, seeded within the recipe so it never repeats exactly; rendered
   offline for the checks. *done-when:* samples proved distinct per line.
   — **done 2026-12-01**, landed in `9c89920` (P19, the whole line at once): the break read red on clause (e) on both maps, every line's takes at cosine 1.0000 against a ceiling of 0.995.
-- [ ] **N2 (S)** Barks wired. Contact, lost him, heard something, the site
+- [ ] **N2 (S)** **prerequisite: H154** (measured 2026-12-01, after H142: `src/systems/audio.js` is at **588 of 600** and this job needs about **19** lines in it) - Barks wired. Contact, lost him, heard something, the site
   called by name on the beep, back on duty; subtitles on the Warden's HUD;
   positional for the Shade. *done-when:* each event produces its bark once.
+  **Why it needs H154, measured and not guessed (2026-12-01):** `synthesiseLine`
+  is a pure function returning mono samples - it opens no context - so a bark has
+  to become an `AudioBuffer` and go out through a panner on the sfx bus with the
+  voice cap honoured. Every part of that is private to `audio.js`
+  (`_destination`, `_track`, `_noiseSource`), and a new `systems/barks.js` can
+  only reach recipe sounds through `play()`. So N2 needs one public seam -
+  `playSamples(samples, position, bus)`, about thirteen lines of code plus its
+  header - and `audio.js` has **twelve**. The device census pins the audio
+  device to that one file, so the seam cannot move elsewhere, and
+  `no-source-file-outside-config-is-over-600-lines` is a wall and not a warning.
+  Take **H154** first; it takes the voice plumbing out and the seam goes with it.
 - [ ] **N3 (S)** The Shade hears it. A bark is a positional cue at the
   Warden's position; a subtitles setting. *done-when:* a check reads the
   panner.
