@@ -26466,3 +26466,90 @@ started**; what the run spent was lead time and four suite waits.
 **N1's voice is recorded as D122** and was the one thing in the batch with no
 decision line: it ships on its seeded recipes as the defensible default D84 allows,
 the WAV is with Josh from last session, and nothing waits on his answer.
+
+## The batch verifies, and the kill that preceded it has no cause anyone can name yet (2026-12-01, the 02:00 run)
+
+The twelve-job line verified **green**. Four runs through the runner, both maps
+twice: plant **293 / 1 / 10** (1,652,179ms and 1,645,455ms), yard **275 / 1 / 28**
+(1,207,340ms and 1,209,286ms), **flaky empty, 0 console errors, exit 0**, 1h37m of
+wall time and 1h35m of run time. **304 registered checks on each map**, nine more
+than I9b's 295. The only red is the benched H140 frame-budget check, on every run
+and on its own clause - worst viewpoints `hall-door@3` 803.50ms and `site C@2`
+920.80ms on plant, `store-west-pocket@2` 881.90ms and `store-west-south@2`
+1,102.70ms on yard, each on one sample, which is what `?viewpointSamples=9` exists
+to fix and only `npm run bench` passes. So twelve jobs are closed, the record is
+stamped, and the eight worktrees their twelve jobs were built in are gone.
+
+**The pipeline tail fell again**: 30.9 / 30.5 / 34.2 / 35.5%, against I9b's
+35.0-40.1% and the 54% before it. The yard's 5% run-to-run spread of 11-30 did not
+reappear - it reads **0.2%** here (1,946ms), and plant **0.4%** (6,724ms) - so that
+was noise and F16 can stop watching it. What did persist is where the yard's
+variance lives: its pipeline wait still spreads 16,608ms against plant's 7,990ms,
+which is the same story F11 tells, that the yard queues more rasterization than it
+spends. H79's reading: 45 plant and 45 yard checks answered differently between the
+two runs of their map.
+
+**The first attempt died, and it is the first kill on this project I cannot
+attribute.** Exit 2 at 270/294 on plant run 1, in
+`the-warden-gives-up-sooner-on-easy-and-re-alerts-faster-the-second-time`, with the
+watchdog reporting **0 of 24 heartbeat reads and the main thread held**. The two
+false alarms before it both said *the page kept answering, 48 of 48* - contention,
+and in I9b's case another project's vitest under P11. This said nothing answered,
+which is the I9a/I9b wedge signature: a check queueing frames nobody pays for. So I
+looked before retrying, per I9b's own precedent, and the process table was **idle**
+- no `node.exe` at all, 2% CPU. Not load, then.
+
+Three things then failed to convict the code. The retry ran **the same 304 checks
+green with no stall**. The named check cost **252ms on all four runs** of the green
+verify. And off attempt 1's own details file - which keeps every verdict it settled,
+since H136 - the **ten checks that settled before the stall** peak at 21,469 /
+16,401 / 11,988ms with nothing else over 4.2s, so even the project's favourite
+explanation does not fit: twice before, the check named in flight was innocent and
+the one before it had queued the frames (H131, H150), and here there is no such
+neighbour. I did not raise `--stall`. Widening a watchdog to buy a green is
+loosening a check, and the bound is D100's. It goes in the record as a reading: **if
+it recurs on an idle machine it is evidence**, and until then it is one kill in
+four runs on a shared machine.
+
+**Reading the details file back did settle something, though - H143's
+prerequisite.** `--details` already carries a per-check
+`draws: {total, underAi, withoutAi}`, which means the frame census P18 told H143 to
+write can be rehearsed today, before a line of it is written. Over the green verify
+it puts **48 of 294** plant checks past P18's 60-frame line. The top of that list is
+`the-widest-cone-kills-at-range` at **29,211 frames in 16,753ms**, and second is
+`shade-invariants-under-fuzz` at **18,000 frames in 105ms**.
+
+Eighteen thousand pictures cannot be drawn in 105 milliseconds on a machine where
+one costs 0.8-1.4 seconds. So `draws.total` is not a picture count: it adds
+simulation steps and command recordings in with pictures, and a 60-*picture* line
+cannot be read off it. H143 as queued would therefore red 48 checks on its first run
+and most of them falsely - which is exactly the failure H151 and H152 just taught
+this run twice over, a census matching on a name rather than the thing. So the
+amendment gets a prerequisite inside itself: count a full picture apart from a cheap
+one first. Its done-when now names the two numbers that would prove it -
+`shade-invariants-under-fuzz` at **0** full pictures, and
+`the-sprint-kick-widens-the-lens...` at the hundreds that killed I9b. A census that
+cannot tell those apart is not the census P18 asked for.
+
+**H109, paid.** The eight worktrees of this batch's twelve jobs are removed with
+their branches: `line-1130`, `wt-l3`, `wt-l4`, `wt-n1`, `wt-h133`, `wt-j17`,
+`wt-j18`, `wt-l1`. All eight were clean. Only three were ancestors of HEAD - the
+line landed as a merge of the stack, and the stack was built by replay, so five of
+the eight branches hold commits that are **not** reachable from HEAD and ancestry
+proves nothing about them. What does prove it is the content: every new module each
+branch added exists in HEAD, byte-identical by blob hash, and the files that differ
+differ because a *later* job in the same line edited them - `padinput.js` after
+L1 by L3's rename, `crouchcam.js` by both J16 and J18. That compare is the delete's
+justification, not `-D`'s willingness to run.
+
+Five worktrees remain that belong to other jobs - `-k12`, `-j2c-diag`, `-land`,
+`-stage`, `-ctl-2cc1d86`. K12 is not in this batch and the rest are landing or
+diagnostic trees; judging another job's tree is not this run's call, so they are
+**H153** with the method written down. They matter more than tidiness: H109 exists
+because `git add -A` in a tree with worktrees about stages another job's files, and
+every stray tree is one more chance at that.
+
+**New this run:** H151, H152 (the two censuses that counted a name), H153 (the stray
+trees), D121 and D122, and an amendment to H143 that gives it a prerequisite.
+**No builder ran**, so D79's hour never formally started; the run was lead time plus
+three break passes and two verifies.

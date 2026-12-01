@@ -1724,6 +1724,24 @@ the end of this list, never ahead of a game-facing job.
   the two it offers, so the next reader does not reach for `ALLOWED`. *done-when:*
   the detail line offers all three answers, and a break that removes the rename
   wording still reds a real unscaled pixel floor with the same numbers.
+- [ ] **H153 (S)** Five worktrees outlive the jobs that made them. Found by the
+  lead, 2026-12-01, clearing this batch's eight under H109: `blackline-wt-k12`,
+  `blackline-wt-j2c-diag`, `blackline-wt-land` (`land-i5-i7`),
+  `blackline-wt-stage` (`stage-held-nine`) and `blackline-wt-ctl-2cc1d86` (a
+  detached control tree) are still checked out beside the repo. The first is a
+  job not in this batch; the others are landing and diagnostic trees whose work
+  reached the branch long ago. They are not merely clutter: **H109 exists because
+  `git add -A` in a tree with worktrees about stages another job's files**, and
+  every stray tree is one more chance at that - a run that takes it is buying
+  back a rule it already relies on. *The fix is a reading, not a rule:* for each,
+  diff its new modules against HEAD the way this run did - the cherry-picked
+  commits are **not** ancestors of HEAD, so ancestry proves nothing and the blob
+  compare is the proof - then `git worktree remove` and `git branch -D`. Leave
+  the harness's own `.claude/worktrees/agent-*` alone, one of which is locked.
+  *done-when:* `git worktree list` names the repo and the harness's agent trees
+  only, and no `wt-*` branch survives whose contribution is not either in
+  `phases-14-45` byte for byte or recorded here as abandoned and why.
+
 
 ## Block K — the Warden as an opponent
 
@@ -1762,6 +1780,25 @@ K4, K5, K7.
   the first. So the amendment is not a tidy-up: **it is the only thing that would
   have caught either of them before a verify died**, and it should read every
   registered check's recorded frame count rather than trusting a declaration.
+  **This run read that number back, and it is not readable as it stands**
+  (2026-12-01, the batch verify): `--details` already carries a per-check
+  `draws: {total, underAi, withoutAi}`, so the census the amendment asks for can
+  be rehearsed today without writing a line - and over the green verify it puts
+  **48 of 294** plant checks past P18's 60, topped by
+  `the-widest-cone-kills-at-range` at **29,211 frames in 16,753ms** and
+  `shade-invariants-under-fuzz` at **18,000 in 105ms**. Eighteen thousand
+  pictures cannot be drawn in 105ms on a machine where one costs 0.8-1.4s, so
+  `draws.total` counts **simulation steps and command recordings together with
+  pictures**, and a 60-*picture* line cannot be read off it. So the amendment
+  carries a prerequisite inside itself: the harness must count a **full picture**
+  apart from a cheap one before the census it writes means anything, or the
+  `frames:` line reds 48 checks on its first run and most of them falsely. That
+  is also why the stall this run survived is **not** attributable yet - the check
+  in flight queues 95 and costs 252ms, which says nothing either way.
+  *Added to done-when:* the `frames:` total for `shade-invariants-under-fuzz` is
+  **0** full pictures, and for `the-sprint-kick-widens-the-lens...` it is the
+  hundreds that killed I9b - a census that cannot tell those two apart is not
+  the census P18 asked for.
 - [ ] **H145 (S)** `src/tests/breathcensus.js` is **596 of 600** on `stage-held-nine` after the `crouchcam.js` and `crouchfeet.js` rows (2026-11-29). Every new check that poses a body adds a row, so the next one meets the wall. *done-when:* `POSED` moves to its own module the way `DRAWN` lives in `breathdrawn.js` - verbatim, read from there, the new file added to `OWN_FILES` so the census does not enrol its own table - and `breathcensus.js` is under about 450 with every clause and id unchanged.
 - [ ] **H144 (S)** A subset prefix that matches no check shrinks the instrument
   silently. J2d's 49-id proof ran 48 checks a map, and the missing one was the
