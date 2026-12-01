@@ -26553,3 +26553,224 @@ every stray tree is one more chance at that.
 trees), D121 and D122, and an amendment to H143 that gives it a prerequisite.
 **No builder ran**, so D79's hour never formally started; the run was lead time plus
 three break passes and two verifies.
+
+## H142: the volume you saved is the volume the game starts at, and the check that proves it builds nothing (2026-12-01, the 17:00 run)
+
+Found by I4's builder on 2026-11-27 and read by the lead then: `unlock()` built
+the live master at `CONFIG.audio.masterGain` **0.7** and never looked at
+`SETTINGS.masterVolume`. The only thing that ever applied the saved level was
+the menu slider (`panels.js` `onVolume` -> `setMasterVolume` -> `Mixer.setMaster`),
+so a player who saved 0.3 heard 0.7 every session until they touched a control
+that already said 0.3. H7 has persisted that number since October and nothing
+applied it. Game-facing, so P1 took it first among the hygiene list; it waited
+on I4's `mixer.js`, which it uses.
+
+**The fix.** `AudioSystem.applySavedMaster()` is now the one place the starting
+level is decided - `this.master.gain.value = this.mixer.target()`, returning what
+it applied - and `unlock()` calls it. Because it is the mixer's *target* and not
+the setting, the away rule comes along for free: a graph built while the window
+is blurred and `muteUnfocused` is on comes up **silent** and the level arrives on
+refocus, rather than the page shouting once before the mute catches up. The
+offline master stays at the design gain, which `tests/mixer.js`'s last clause
+has always asserted: a rendered sound is held against what Section 14 describes,
+never against where a player left a slider. At the shipped defaults
+`masterVolume` and `masterGain` are both 0.7, so a default page sounds
+identical - the fix is only audible to somebody who had already saved something
+else, which is exactly who the bug was for.
+
+**The check was built twice, and the first version was rejected on review.** It
+has to read a master off a graph built *after* a setting was written, and the
+obvious way is a second `AudioSystem` through `createAudio(...)`. The builder did
+that - three fresh systems, one per reading, each disposed - and it would have
+worked. It was thrown away because of a sentence in TRAPS.md rather than
+anything in the code: under H32, *"Exactly one realtime audio context exists per
+page"*, which the record uses to rule out the "second context on a device Chrome
+has no audio for" hypothesis for an intermittent *"The AudioContext encountered
+an error from the audio device or the WebAudio renderer"* - a fault seen in two
+of seven verifies, written off once, brought back once, and which TRAPS warns
+*"is not closed by an absence"*. Three extra contexts per page would not have
+broken `one-module-owns-the-audio-device-and-an-offline-render-gives-it-back`
+(the constructor is still named only in `audio.js`), but they would have made
+that sentence false, and the next time the device error appeared nobody could
+have told the machine from this check. **D124.**
+
+**So the clause drives the line instead of the lifecycle.** Clause (g) runs on
+the page's own system and builds nothing: write the setting, call
+`applySavedMaster()`, read the gain off the node. Three readings - 0.31 with the
+window present, **0** away and muting, 0.31 again with the mute off - with
+`mixer.away` and the master both saved on the way in and put back in the
+`finally`, and a `cancelScheduledValues(0)` first so the blur clause's pending
+ramp cannot disagree with a direct set.
+
+**Clause (h) closes the gap that choice opens**, because reading the method
+proves the method and not that `unlock()` calls it - which is the half the bug
+lived in. It fetches the module's own text and reads it on code lines, on F8's
+model as `tests/audiocontext.js` does: the design-gain pattern must first find
+`renderOffline`'s line, or its absence from `unlock()` would mean nothing; then
+`unlock()` must call `applySavedMaster` and must not assign the live master from
+`A.masterGain`. The two assignments are told apart by **which method's body they
+sit in**, not by their text, since they are the same line. If either method is
+reformatted past its two-space header the clause says it could not find it - it
+does not silently pass.
+
+**And the review found a third thing neither clause would have caught.**
+`audio-graph-is-one-master-three-buses` read the live master and asserted
+`A.masterGain`. After this job that is the wrong target, and it would have gone
+on passing, because both numbers are 0.7 at the defaults - a check green only
+because two defaults coincide. It now asserts `audio.mixer.target()`, the same
+exact equality against the level the graph is actually built at, with both
+numbers in the failure line. `tests/footsteps.js` multiplies by `masterGain`
+too and is **right** as it stands: its `CHAIN` is the gain an offline render
+went through. The buses have the same fault one layer down - `unlock()` sets
+them to design times setting and the check asserts design alone, green only
+because the three bus sliders default to 1 - **queued as H155**, not fixed here,
+because it is not this job's and a red there would have needed attributing.
+
+`src/systems/audio.js` ends at **588** of the 600 a module may be, twelve lines
+from the cap, with H149 still to come at its offline render. That is the third
+time this file has filled up (H51 split the recipe table out at 589, the line's
+replay hit 602 and the tension pad came out to get back to 572). **Queued as
+H154**, with the voice plumbing named as the candidate and H149's render
+explicitly left alone so the two jobs do not collide. It is D77's question again
+and this file has now answered it in the wrong direction three times.
+
+**Proved** through the runner on both maps, `--runs 1 --map plant --map yard`, on a
+37-prefix subset covering both this run's checks, the audio family, the settings
+round-trip and the full 24-check census: **37 of 37 on each map**, and 37 checks
+counted off the details file against the 37 prefixes asked for (H144, and the
+regex deliberately carries no trailing `$`). Flaky empty, 0 console errors, exit
+0; 140,511ms on the plant and 94,020ms on the yard. Clause (g) reads *"a new
+graph's master came up at 0.310 for a saved 0.310, 0.000 away and muting, 0.310
+away with the mute off"* and (h) *"unlock() calls applySavedMaster and leaves the
+design gain to the offline render"*, identically on both maps.
+
+**The break** was two edits at once - `unlock()`'s call replaced by a direct
+`A.masterGain` assignment, and `applySavedMaster` itself forced to the design
+gain - and it read red on both maps on exactly its own clauses: *"a new graph's
+master came up at 0.700 when the saved level was 0.310 (CONFIG.audio.masterGain
+is 0.700)"*, *"a graph built while away and muting came up at 0.700, want 0"*,
+*"with the mute off a graph built while away came up at 0.700, want the saved
+0.310"*, and *"unlock() does not call applySavedMaster(), so a new session starts
+at the design gain and not the saved level"*. The fifth message - the design-gain
+line found inside `unlock()`'s body - fired as well but sits past the detail
+string's **invisible 400-character cut**, so the stored text ends at `A.ma`
+(TRAPS.md has the cut; this is the first time it has eaten half of a break's
+evidence, and the reading is still sound because the four visible sentences
+already carry it). **`audio-graph-is-one-master-three-buses` stayed green on both
+maps** under the same break, which is the half of a break reading that says it
+did not spray: 1 passed, 2 failed per map, flaky empty, 0 console errors. Its own
+detail confirms the review fix is live - *"master 0.699999988079071 (the mixer's
+target; design gain 0.7)"*.
+
+The restore was a copy-back from snapshots taken before the break, and every one
+of the five was checked byte-identical to HEAD first (ignoring the CR, since the
+working copy is CRLF and the blob is LF); `git diff` over `src scripts tests` is
+empty after it. `git checkout --` was never used, which TRAPS.md is explicit
+about.
+
+## I8: the room tail's shortfall, derived - and the reason on record was false (2026-12-01, the 17:00 run)
+
+I3 left clause (b) of `a-room-holds-its-sound-and-outdoors-only-slaps-it-back`
+with a flat allowance: a measured tail could sit `check.dampingShortfall`
+**0.1** below `tailForVolume`, because the plant's Turbine Hall (4392 m3) held
+**1.659s against 1.784s, 7.0% short**, and the yard's Bay C and Bay B 2.7% and
+3.0%. The reason written beside it, in `config.js` and in the queue, was that
+*"the `damping` lowpass is inside the loop, so every pass takes some of the top
+off"*. **It is not in the loop.** `start()` wires
+`send -> delay`, `delay -> feedback -> delay`, and `delay -> damping -> tap -> master`:
+the lowpass hangs off the output tap, the signal going round never passes through
+it, and it cannot touch the decay. An allowance was being justified by a path
+through the graph that does not exist.
+
+**What is in the loop is the DelayNode's own fractional-sample read.** The
+Hall's `delayTime` is 0.084392s, which at 44100 Hz is **3721.68** samples, so
+every pass the node reads between two samples; linear interpolation is a
+lowpass; the pulse flattens a little each time round; and the peak the check
+measures a tail from falls faster than the feedback gain `g` alone. Three
+measurements, all offline renders of a one-sample impulse, wet only, read peak
+to the last sample 60 dB under it:
+
+- **Forced whole-sample delays remove it.** At 4392 m3, delays of 3721, 3722,
+  3723, 3715 and 3735 samples all read **1.829-1.840s** against the game's
+  **1.6586s**, and their tap train's amplitude ratio per pass is **exactly `g`**
+  (0.05575/0.0773 = 0.7212). The game's fractional read gives 0.7124 on pass 2
+  and 0.7062 averaged over 19. A fractional sweep at the same volume - 0, .25,
+  .5, .68, .75, .9 - gives ratios over `g` of 1.0, .9824, .9781, .9806, .9827,
+  .9907.
+- **The ladder**, per-pass ratio fitted off the tap train: 500 m3 **1.0000**
+  (and its delay is a whole 1323.00 samples), 800 0.9865, 1500 0.9816, 2800
+  0.9827, 4392 0.9807, 4500 **0.9781**, the worst.
+- **The damping sweep the done-when asked for**, taken on the live node:
+  the Hall reads 1.833s at 500 Hz, 1.746s at 2000, 1.659s at 3500, 1.571s at
+  8000, and 1.484s at 16000 Hz and bypassed. That is **one decay read five
+  ways**, not five decays - a heavier lowpass lowers each tap's peak and raises
+  its skirt, and the tail is measured from the peak, so the crossing moves. The
+  filter is still outside the loop. What it means practically is that
+  `lossPerPass` is fitted *at* 3500 Hz and is re-measured if `damping` moves.
+
+**And a second effect, pulling the other way, that nobody had looked for.** The
+loop's period in Chrome is the delay **plus one 128-sample render quantum**:
+the Hall's taps are 3850 samples apart, not 3721.68. The tail in every render is
+an exact whole number of such periods (11, 15, 17, 19, 19, 19 across the
+ladder), and `P * floor(3 ln10 / (-ln g - ln L))` with `P = delay + 128/44100`
+predicted all six volumes' tap counts with no residual. So a tail runs **long**
+by up to 3.4% at the Hall and **9.7% at 500 m3**, and the measured shortfall is
+the interpolation loss minus the quantum, quantised to a whole period. That is
+why 500 and 800 m3 measure *above* their target (0.362s of 0.350s, 0.670s of
+0.660s) and nobody noticed: both sit inside `slackSeconds`. **Queued as I10**,
+because `valuesFor` sizes the feedback from a period the loop does not have, and
+it is the curve that decides what a room sounds like.
+
+**The fix taken is the derived allowance, not feedback compensation.**
+`shortfallFor(volume)` is exported from `systems/roomverb.js` beside
+`tailForVolume` and `valuesFor`, so the check reads the game's arithmetic and
+not its own: `lost = -ln(1 - lossPerPass) * tail / delay` nepers over the passes
+in the tail, on top of the `3 ln 10` the feedback was sized to drop, and the
+line reaches -60 dB in `3 ln10 / (3 ln10 + lost)` of the time, so the shortfall
+is the rest. `lossPerPass` is **0.022**, the worst of the ladder (1 - 0.9781),
+and its comment carries the ladder, the whole-sample result, the damping sweep
+and the date. `check.dampingShortfall` is **gone**; `check.shortfallCeiling`
+0.1 replaces it as a *ceiling* the derived figure must stay under, because a
+derived allowance wider than the guess it replaced explains nothing.
+Compensation was rejected and measured out: a whole-sample line overshoots by
+0.049s, past `slackSeconds` 0.03, so a compensated `g` would have to model the
+quantum as well, and the loss moves with the fractional part and with the
+damping, so it is not one constant.
+
+The edge at each room narrows. Derived against flat: 500 m3 **0.013** against
+0.035, 1500 **0.061** against 0.107, 2800 **0.091** against 0.149, the Hall
+**0.114** against 0.178 - its lower edge moving from 1.491s to **1.556s**
+against a measured 1.6586s. Clause (b) also now asserts
+`0 < shortfallFor < shortfallCeiling * tail` per room and prints both figures,
+so the derivation cannot quietly become either nothing or the old tenth.
+
+**Left behind, disclosed rather than hidden:** the *upper* edge still does not
+cover a whole-sample line, which at hall size would read 0.049s over and red -
+no declared room does it today, and it arrives the day somebody tunes
+`shortDelay`, `longDelay` or a room's dimensions. **Queued as I11.** And one
+trap worth the next builder's hour: **sweeping `CONFIG.acoustics.damping` from a
+probe reads flat and is an artifact** - the change never reaches the module's own
+config object, so the filter has to be swept on the live node. I8's builder lost
+its first sweep to exactly that and said so rather than reporting a flat result
+as a finding.
+
+**Proved** on the same pass as H142 (the two jobs touch no file in common, so one
+subset covered both): **37 of 37 on each map**, flaky empty, 0 console errors,
+exit 0. Clause (b)'s own numbers, off the details file because a passing check's
+numbers are not in the ordinary report - plant: *"pins 0.362s -> 1.670s (4.61x,
+floor 3x); Office West 560 m3: 0.429s of 0.425s (shortfall derived 0.017s, flat
+was 0.042s); Turbine Hall 4392 m3: 1.659s of 1.784s (shortfall derived 0.114s,
+flat was 0.178s); outdoors slap 0.097 at 0.2201s"*; yard: *"Bay C 2765 m3: 1.439s
+of 1.479s (0.091s, flat 0.148s); Bay B 2842 m3: 1.452s of 1.497s (0.092s, flat
+0.150s)"*. **Office West measures above its target** - 0.429s against 0.425s -
+which is I10's render quantum turning up in the live check and not only in the
+probe, and the corroboration that finding needed.
+
+**The break** - `lossPerPass` set to 0, since the brief's suggested break of 1
+gives `log(0)` and a NaN - read red on both maps on clause (b) alone: *"b:
+Turbine Hall (4392 m3) holds a sound 1.659s, tailForVolume says 1.784s (allowed
+1.670s to 1.814s, shortfall derived 0.000s)"*, and for every room on both maps
+*"derives a shortfall of 0.000s, want more than nothing and under the flat 0.178s
+(0.1 of 1.784s) it replaced"*. So both halves of the new reading bite: the edge
+moves back to where the measurement does not fit, and a line that loses nothing
+is called out as not what the render shows.

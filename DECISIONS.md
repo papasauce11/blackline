@@ -3575,6 +3575,97 @@ question in this area and it is his** (I6's round sounds, still empty), and the
 two meet when something decides when the radio speaks.
 
 
+### D123 — Two jobs this run, not three: the open slot is the suite's, not the builders' (2026-12-01)
+
+Recorded by the lead at the start of the 17:00 run. **D81 allows up to three
+builders at once on jobs whose files do not overlap, and says the next
+non-overlapping job is taken rather than a slot left idle.** This run took two.
+The reasoning, so the next lead does not read it as a slot wasted:
+
+- **H142** holds `src/systems/audio.js` and `src/tests/mixer.js`; **I8** holds
+  `src/systems/roomverb.js`, `src/tests/roomverb.js` and `CONFIG.acoustics`.
+  Nothing in common, so both ran at once, one in the main tree and one in a
+  worktree.
+- **N2 cannot run beside H142 at all.** It is the next game-facing job on
+  HANDOFF's own order, and a bark is a synthesised buffer that has to be played
+  through the one module allowed to name the realtime audio device -
+  `src/systems/audio.js`, which `one-module-owns-the-audio-device-and-an-offline-render-gives-it-back`
+  pins there. Every play path in that file (`_destination`, `_track`, `play`) is
+  private, and a bark is not a Section 14 recipe, so N2 adds a public entry to
+  the very file H142 is editing. It is the first job of the next run, or this
+  one's if H142 lands early.
+- **The next job in strict block order that overlaps neither is J11**, and two
+  things argue against taking it as a filler. Its fix belongs in
+  `src/entities/agentvisual.js`, which is at **584 of the 600** a module may be
+  (H121 is the job that splits it), so a fade or a hide has sixteen lines to
+  land in with a hard check waiting - and a job that has to win an argument with
+  the ceiling is not a job to hand a builder in parallel. And its predecessor
+  measurement is **inconclusive in a way that matters**: the 11-22 probe reached
+  `cam2centre` 0.475 and never the 0.24m jam the job is about, with `maxCover` 0
+  on every frame it did reach, so the thing to photograph has never been staged.
+  That is a measurement job for a run that can give it the lead's attention.
+
+**The real constraint is the one suite, not the builder slots.** Three jobs is
+three proof passes in turn plus the run's verify, and D79 gives a run about an
+hour from the first builder's start to the verify's start. Two jobs' proofs fill
+it. So D81's "do not idle a slot" is about not wasting builder parallelism and
+does **not** override D79's hour: where a third job's proof would not fit, the
+slot stays open and the job keeps its place at the head of the queue.
+
+**If this becomes the pattern** - run after run capped at two jobs by the suite
+rather than by the builders - that is worth the PM's ruling, because it would
+mean the hour and the proof policy (P2) are pulling against each other and one of
+them should give. One run is not a pattern, so it is recorded here and not sent.
+
+
+### D124 — H142's check drives the line `unlock()` runs, because a second realtime context would falsify the sentence the device diagnosis rests on (2026-12-01)
+
+H142's bug is that the live master is built at the design gain and never reads
+the saved level, so a check that proves the fix has to read a master **off a
+graph built after a setting was written**. The obvious way is to build a second
+`AudioSystem` through `createAudio(...)` and unlock it, which is what the job was
+first built as: three fresh systems, one per reading, each disposed.
+
+**It was rejected on review, and the reason is in the record rather than in the
+code.** TRAPS.md, under H32, says *"Exactly one realtime audio context exists per
+page"* and uses that to rule out the "second context on a device Chrome has no
+audio for" hypothesis for an intermittent *"The AudioContext encountered an
+error from the audio device or the WebAudio renderer"* - a fault that has
+appeared in two of seven verifies, been written off once and brought back once,
+and which TRAPS warns *"is not closed by an absence"*. Three extra contexts per
+page would not break
+`one-module-owns-the-audio-device-and-an-offline-render-gives-it-back` (the
+constructor is still named only in `audio.js`), but they would make that
+sentence false, and the next reader who meets the device error would have no way
+to tell the machine from this check. The cost of being wrong there is not a red;
+it is a diagnosis nobody can ever close.
+
+**What was built instead.** The one line `unlock()` used to set the master on is
+now `AudioSystem.applySavedMaster()`, and `unlock()` calls it. The check writes
+the setting, calls that method on the page's **own** system, and reads the gain
+off the node - the real node, the real arithmetic, the exact line the graph is
+built with, and **no new context at all**. Three readings: the saved level
+present, zero while away and muting, the saved level again with the mute off.
+
+**The gap that opens, and how it is closed.** Reading the method proves the
+method and not that `unlock()` calls it, which is the half the bug actually lived
+in. So a second clause holds that in source text, on F8's model as
+`tests/audiocontext.js` already does it: prove the pattern can find a line that
+is there, then assert that `unlock()` calls `applySavedMaster` and does not
+assign the realtime master from `A.masterGain`. The offline master keeps that
+assignment on purpose and must not be flagged, so the two are told apart by
+which method's body the line sits in.
+
+**Why this is the lead's call and not the PM's.** It is "which of two viable
+designs", which P1 does send to the PM when it is high-priority - and an
+invariant the audio block's diagnosis rests on is arguably that. It was not sent
+because the third design is better than both on every axis that mattered (no
+device cost, a real node reading, the remaining gap held explicitly) and so there
+was no open question left to rule on. If a later job needs a genuinely fresh
+realtime graph and cannot get it this way, that **is** the PM's, because then the
+H32 invariant has to be amended rather than respected.
+
+
 ## PM calls — the project manager's decisions (Fable, since 2026-11-03)
 
 Josh, 2026-11-03, made himself the sponsor and gave the next-highest

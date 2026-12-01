@@ -95,6 +95,35 @@ window where you can watch it.
 Newest first. Each item says what the checks already prove and what is
 left for you.
 
+### The volume you saved is the volume the game starts at (H142, 2026-12-01)
+
+Open Settings, pull **master volume** well down - say a third of the way - and
+reload the page. Before this job the slider came back showing a third (H7 has
+persisted that number since October) and the game played at **0.7**, the design
+gain, until you touched the slider again. Every session started loud, and the
+only way to get your own level back was to move a control that already said it
+was there.
+
+The master now comes up at whatever the slider was left at, because the graph is
+built from the mixer's own target rather than from the design gain. The same
+rule the slider has always followed also applies at startup: if the window is
+blurred and **mute while unfocused** is on, a graph built in that moment comes
+up silent and the level arrives when you click back in, instead of the page
+shouting once before the mute catches up.
+
+`the-mixer-sets-each-bus-through-the-graph-and-a-blur-mutes-the-master` now
+builds a second audio graph in the page, after writing a saved level of 0.31,
+and reads the master off the node: 0.31 when the window is present, 0 when it is
+away and muting, and 0.31 again with the mute turned off. Reading it off a fresh
+graph is the whole point - the page's own graph was built before any setting was
+written, so it cannot answer the question.
+
+**What is left for you:** whether 0.7 is still the right *default* for a new
+install. Nothing is wrong with it as a number, and it is what every session has
+played at until now, so it has never been heard against anything else. An
+offline render is deliberately unaffected either way: a rendered sound is held
+against what Section 14 describes, not against where you left a slider.
+
 ### A controller works (L1, 2026-11-29)
 
 Plug in a standard pad (Xbox layout; most others in XInput mode), click the

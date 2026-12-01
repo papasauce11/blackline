@@ -1675,7 +1675,7 @@ the end of this list, never ahead of a game-facing job.
   the shortfall. **Take it only after the batch verifies** - it edits `src/` and
   would void the identical-tree carry of every banked piece. Raised by the lead,
   2026-11-27, from the four rows this run added.
-- [ ] **H142 (S)** A saved master volume is not the volume the game starts at.
+- [x] **H142 (S)** A saved master volume is not the volume the game starts at.
   Found by I4's builder, 2026-11-27, and read by the lead: `unlock()` in
   `src/systems/audio.js` builds the live master at `CONFIG.audio.masterGain`
   (0.7) and never reads `SETTINGS.masterVolume`, and the only caller of
@@ -1688,6 +1688,7 @@ the end of this list, never ahead of a game-facing job.
   and reads it on the live master - which needs a way to unlock twice in one
   page that `one-module-owns-the-audio-device` allows; find that first. Lands
   after I4, whose `mixer.js` it uses.
+  — **done 2026-12-01** (`c4852d1`, with `d492a47` for the third fault the review found): `AudioSystem.applySavedMaster()` is the one place the starting level is decided and `unlock()` calls it, so the saved level arrives on a fresh graph and a graph built blurred-and-muting comes up silent; the offline master keeps the design gain. **37 of 37 on both maps**, flaky empty, 0 console errors, exit 0 — clause (g) reads *"a new graph's master came up at 0.310 for a saved 0.310, 0.000 away and muting, 0.310 away with the mute off"* and (h) *"unlock() calls applySavedMaster and leaves the design gain to the offline render"*. **The break** - `unlock()`'s call replaced by a direct `A.masterGain` assignment and `applySavedMaster` itself forced to the design gain - read red on both maps on its own clauses: *"a new graph's master came up at 0.700 when the saved level was 0.310"*, *"a graph built while away and muting came up at 0.700, want 0"* and *"unlock() does not call applySavedMaster()"*; the fifth message is past the detail string's invisible 400-character cut. `audio-graph-is-one-master-three-buses` stayed **green** on both maps, so nothing sprayed. **The check was built twice**: three fresh `createAudio` systems first, rejected on review because TRAPS's H32 sentence *"exactly one realtime audio context exists per page"* is what the record uses to attribute an intermittent device error — **D124**. Review also caught `audio-graph-is-one-master-three-buses` asserting the design gain on the live master, green only because both defaults are 0.7; the three buses have the same fault, queued as **H155**. `audio.js` ends at **588** of 600, queued as **H154**.
 
 - [ ] **H151 (S)** A census that matches a proxy by name counts a module that
   only declares one. Found by the lead, 2026-12-01, from the stack's first run:
@@ -1741,6 +1742,43 @@ the end of this list, never ahead of a game-facing job.
   *done-when:* `git worktree list` names the repo and the harness's agent trees
   only, and no `wt-*` branch survives whose contribution is not either in
   `phases-14-45` byte for byte or recorded here as abandoned and why.
+
+
+- [ ] **H154 (S)** `src/systems/audio.js` fills up for the third time, and nothing
+  holds it where a split left it. H51 split the Section 14 recipe table out of it at
+  **589** of 600; the line's replay took it to **602** and `6906888` moved the tension
+  pad whole into `systems/tensionpad.js` to get it back to 572; H142 added
+  `applySavedMaster` and its header and it is **588** (2026-12-01), twelve lines
+  from the cap with H149 still to come at its offline render. This is D77's question
+  in its plainest form - *nothing holds a module at the length a split bought it* -
+  and this file has now answered it in the wrong direction three times.
+  *The candidate:* the voice plumbing is the self-contained half - `_destination`
+  (the panner, and I5's occlusion chain), `_track` (the voice cap and the teardown)
+  and `_noiseSource` - about 70 lines that take a context and a bus and reach into
+  nothing. The offline render is the other candidate and is **H149's**, so take the
+  plumbing and leave the render alone or the two jobs collide.
+  *done-when:* `audio.js` is under 540, the new module imports config and nothing
+  else of `src/systems/`, `one-module-owns-the-audio-device-and-an-offline-render-gives-it-back`
+  still names `audio.js` as the sole owner of the realtime constructor (a moved
+  `createPanner` is fine; a moved `new AudioContext` is not), and the runner's own
+  `ceiling:` line is quoted before and after.
+
+- [ ] **H155 (S)** The graph check asserts a bus's design gain where the graph
+  builds design times setting - the same fault as H142, one layer down. Found
+  2026-12-01 while H142 was reviewed. `unlock()` sets each bus to
+  `A.busGain[name] * SETTINGS[A.busSetting[name]]` (I4), and
+  `audio-graph-is-one-master-three-buses` asserts `bus.gain.value` equals
+  `A.busGain[name]` alone, within 1e-6. It passes only because `effectsVolume`,
+  `ambienceVolume` and `interfaceVolume` all default to **1**. So a player who
+  saved a bus slider anywhere else is a page this check reds on, for no fault of
+  the game's - and a check that is green only at the defaults is not holding the
+  thing it says it holds. H142's own half of this (the master) is fixed; this is
+  the three buses. *The fix:* assert against `A.busGain[name] * SETTINGS[...]`,
+  the expression `unlock()` builds, and name both numbers in the failure line, as
+  H142's master clause now does. **Not a loosening** - the same exact equality
+  against the correct target. *done-when:* the check is green with a bus setting
+  moved off 1 before the graph is built, and red if a bus is built at its design
+  gain alone.
 
 
 ## Block K — the Warden as an opponent
@@ -2645,7 +2683,7 @@ Josh (D50): no music. The map's own sound carries it.
   *done-when:* a check reads the live listener at the human's ear, following a
   move, turning with the camera, and on the Warden when the human is.
 
-- [ ] **I8 (S)** The room tail runs short of what sizes it, and the allowance says so rather than explaining it (2026-11-29,
+- [x] **I8 (S)** The room tail runs short of what sizes it, and the allowance says so rather than explaining it (2026-11-29,
   left by I3). `tests/roomverb.js`'s clause (b) lets its lower edge sit `CONFIG.acoustics.check.dampingShortfall` **0.1** below
   `tailForVolume`, because the measured tail comes in under the figure the feedback was sized from: the plant's **Turbine Hall
   (4392 m3) holds 1.659s against 1.784s, 7.0% short**, and the yard's Bay C and Bay B 2.7% and 3.0%. The shortfall **grows with
@@ -2655,6 +2693,52 @@ Josh (D50): no music. The map's own sound carries it.
   measured against the damping (a probe sweeping `CONFIG.acoustics` damping with the volume pinned, the tail read at each
   setting), `tailForVolume` or the feedback accounts for it, and the allowance is either gone or carries the measurement that
   sets its size. Lands after I3, whose `roomverb.js` it is.
+  — **done 2026-12-01** (`64486b7`, with `1c97bb4` correcting the reason its own measurements disproved): **the recorded cause was false.** `damping` hangs off the output tap, not inside the feedback loop, so the decay never passes through it; the loss is the DelayNode's fractional-sample read (the Hall's line is 3721.68 samples — forced whole it holds **1.833s** with its tap train decaying at exactly `g`, against **1.6586s** fractional). `shortfallFor(volume)`, off a measured `lossPerPass` **0.022**, replaces the flat `check.dampingShortfall`; `check.shortfallCeiling` holds the derived figure under the guess it replaced. The Hall's lower edge narrows **1.491s → 1.556s**. **37 of 37 on both maps**, flaky empty, 0 console errors: Turbine Hall 1.659s of 1.784s (derived 0.114s, flat was 0.178s), Office West 0.429s of 0.425s (0.017s / 0.042s), Bay C 1.439s of 1.479s (0.091s / 0.148s), Bay B 1.452s of 1.497s (0.092s / 0.150s), pins 4.61x against a floor of 3x. **The break** - `lossPerPass` set to 0 (the brief's suggested 1 gives `log(0)` and a NaN) - read red on both maps on clause (b) alone: *"Turbine Hall (4392 m3) holds a sound 1.659s, tailForVolume says 1.784s (allowed 1.670s to 1.814s, shortfall derived 0.000s)"* and, per room, *"derives a shortfall of 0.000s, want more than nothing and under the flat 0.178s it replaced"*. **Two findings queued:** the loop's period is the delay plus one 128-sample render quantum, so every room runs long by up to 3.4% at the Hall and 9.7% at 500 m3 and `valuesFor` sizes the feedback from a period the loop does not have — **I10**, game-facing; and the upper edge still does not cover a whole-sample line (0.049s over at hall size, latent) — **I11**. One trap for the next builder: sweeping `CONFIG.acoustics.damping` from a probe reads flat and is an artifact, since the change never reaches the module's own config object — the filter has to be swept on the live node.
+
+- [ ] **I10 (S)** Every room holds its sound longer than it was sized to, and the
+  reason is one render quantum. Found by I8's probe, 2026-12-01, and it is the half
+  of the shortfall that pulls the other way. `valuesFor` derives the feedback from
+  `g = 10^(-3 * delay / tail)`, which is exact only if a pass round the loop takes
+  `delay` seconds. **In Chrome it takes `delay + 128/44100`** - the DelayNode's read
+  is quantised to the render block, so the Hall's 3721.7-sample line returns taps
+  **3850** samples apart. Measured: the tap count in every render is exactly
+  `floor(3 ln10 / (-ln g - ln L))` periods of `delay + 128/44100`, which predicted
+  all six volumes on the ladder with no residual. The tail is therefore **long** by
+  up to **3.4% at the Hall and 9.7% at 500 m3** - the small rooms worst, because
+  the quantum is a bigger share of a short line - and the measured numbers come in
+  under target only because I8's interpolation loss is the larger of the two
+  effects at hall size. At 500 and 800 m3 the quantum wins outright and the
+  measured tail sits **above** `tailForVolume` (0.362s of 0.350s, 0.670s of 0.660s),
+  inside `slackSeconds` and so never noticed.
+  Game-facing: an office rings 3% longer than the curve says it should, and the
+  curve is the only thing deciding what a room sounds like.
+  *done-when:* `valuesFor` derives `g` from the period the loop actually has
+  (`delay + CONFIG.acoustics.renderQuantum / rate`, the quantum named rather than
+  guessed, and the rate read off the context rather than assumed 44100 - the check
+  pins 44100 but a player's device does not), the ladder is re-measured against the
+  new `g`, and clause (b)'s upper edge is held with the quantum accounted for so
+  the small rooms stop passing on slack. **Read I8 and D-note first**, and expect
+  `lossPerPass` to need re-fitting once `g` moves, since the two were measured
+  together.
+
+- [ ] **I11 (S)** Clause (b)'s upper edge does not cover the one case that would
+  break it. Found and disclosed by I8's builder, 2026-12-01, not fixed. A tail may
+  sit `slackSeconds` **0.03** above `tailForVolume`. A room whose `delayTime` lands
+  on a whole number of samples takes no interpolation loss at all, and at hall size
+  that reads **1.833s against a 1.784s target - 0.049s over**, past the slack and
+  red. No declared room on either map does it today (the Hall's delay is
+  3721.68 samples, the yard's bays fractional too), and 500 m3 is whole-sample
+  (1323.00) but short enough that its overshoot is 0.012s. So this is a latent red
+  that arrives the day somebody tunes `shortDelay`, `longDelay`, `smallVolume`,
+  `largeVolume` or a room's dimensions - a config edit with no obvious connection
+  to it, which is the worst kind.
+  *done-when:* either the upper edge accounts for the whole-sample case (the honest
+  version is an edge derived the way `shortfallFor` is, so that a line with no loss
+  is expected to run long rather than tolerated), or a check holds that no declared
+  room's `delayTime` is within some margin of a whole number of samples and says in
+  its failure line which config value to move. Prefer the first: the second makes a
+  room's dimensions answerable to the renderer's sample grid, which is backwards.
+  Lands after **I10**, which moves `g` and so moves both edges.
 
 - [x] **I9a (S)** The kill line says which silence it saw, and an offline render gives up (2026-11-30, the 02:00 run).
   **Why I9 was split (D79):** I9 asked for the wedge reproduced, its cause named from a measurement, the fix made and a

@@ -1693,3 +1693,36 @@ probe closed.
 subset, in their registered order, and read each check's own ms out of
 `results` and the run's `pipelineWaitMs` beside them. One call, one drain, at
 the end, where the real run has it.
+
+## A probe that mutates `CONFIG` reads flat, and flat looks exactly like a finding (I8, 2026-12-01)
+
+**`CONFIG` is frozen and every module that reads it holds its own alias, so a
+probe that assigns into `CONFIG.<section>.<key>` changes nothing the game can
+see - and the sweep comes back identical at every setting, which is precisely
+what a real null result looks like.** I8's builder swept
+`CONFIG.acoustics.damping` from 500 Hz to bypassed with the volume pinned, read
+**1.6586s at every single value**, and was one sentence away from reporting
+"the damping does not affect the tail" as the measurement that cleared the
+recorded hypothesis. It caught it, swept the **live node**
+(`verb.nodes.damping.frequency.value`) instead, and got a table that moves from
+1.833s to 1.484s across the same range.
+
+Two things follow, and the second is the expensive one:
+
+- **Sweep the node, not the config**, for anything a module has already read
+  into a local (`const C = CONFIG.acoustics` at the top of
+  `systems/roomverb.js` is the shape, and most systems here do it). A check that
+  needs a config value to bite sets it on the live object the system is holding,
+  the way `audio.js` exposes `this.renderBoundMs` for exactly that reason (I9a).
+- **A flat sweep is not evidence of no effect until the instrument is shown to
+  have an effect.** This is F8's model - prove it can see the thing before
+  trusting it to report the thing's absence - arriving in a probe rather than in
+  a check, where nothing enforces it. A sweep whose every row is the same number
+  to four decimal places is a result to distrust first and believe second: real
+  null results in this project are noisy, and 1.6586 four times running means
+  the knob was never connected.
+
+What it would have cost: the allowance I8 exists to remove would have been
+re-justified by a measurement proving the opposite of what it appeared to prove,
+and the real cause (the DelayNode's fractional-sample read) would have been
+ruled out along with the false one.
