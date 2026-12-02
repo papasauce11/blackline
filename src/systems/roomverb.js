@@ -42,6 +42,22 @@
  * it - which is why `lossPerPass` is fitted at one damping and not at any.
  * `shortfallFor` is that loss, from `lossPerPass` over the passes in the tail.
  *
+ * **The same loss gives the tail's upper edge, and a line with none runs long
+ * on purpose (I11).** A tail is read at its last tap above -60 dB, so it is a
+ * whole number of periods: `floor(passes)` of them, where the line's loss
+ * shortens the count. `lossPerPass` is the worst case, at a half-sample read;
+ * the interpolation's loss goes as `f * (1 - f)` of the delay's fractional
+ * sample `f`, so a line on a whole number of samples loses nothing and rings
+ * exactly the `floor(tail / period)` taps the feedback was sized for, which is
+ * as long as any room can ring. That is a tail *expected* to run to its
+ * ceiling (measured: 347 of 347 whole-sample delays across the range, to the
+ * tap), not one a flat slack tolerates, and a fractional line comes down
+ * from it by what it loses. `ceilingFor` is that edge. It is not a figure
+ * the lower edge can use: the shaped loss never over-counts the taps (0 of
+ * 1388 renders ran past it) but under-counts them on one render in twelve,
+ * which is the wrong way round for a floor, so `shortfallFor` keeps the worst
+ * case.
+ *
  * **Outdoors** the feedback is 0 and the line is one tap at
  * `outdoorSlapSeconds`: the single reflection off the ring's far wall, and
  * nothing after it.
@@ -89,6 +105,26 @@ export function shortfallFor(volume, sampleRate) {
   // A pass is a period of the loop, not a `delayTime`.
   const lost = -Math.log(1 - C.lossPerPass) * (tail / periodFor(valuesFor(volume, sampleRate).delay, sampleRate));
   return tail * lost / (3 * Math.LN10 + lost);
+}
+
+/**
+ * The most a rendered tail can run, in seconds: the taps that survive the
+ * line's own loss, times the period. A delay on a whole number of samples
+ * loses nothing and gets every tap the feedback was sized for. The `1e-9`
+ * keeps a tail that is exactly a whole number of taps (the feedback lands the
+ * last one on -60 dB by construction) from being floored to one tap short by
+ * rounding. Outdoors has no tail and so no ceiling.
+ */
+export function ceilingFor(volume, sampleRate) {
+  const tail = tailForVolume(volume);
+  if (!(tail > 0)) return 0;
+  const delay = valuesFor(volume, sampleRate).delay;
+  const period = periodFor(delay, sampleRate);
+  const samples = delay * sampleRate;
+  const f = samples - Math.floor(samples);
+  const dropped = 3 * Math.LN10 * period / tail;
+  const lost = -Math.log(1 - C.lossPerPass * 4 * f * (1 - f));
+  return Math.floor(3 * Math.LN10 / (dropped + lost) + 1e-9) * period;
 }
 
 /** Seconds one pass round the loop takes: the line plus the render block its read is quantised to. */

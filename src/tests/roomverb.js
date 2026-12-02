@@ -19,9 +19,15 @@
  *      `largeVolume`, is clamped either side, and outdoors (Infinity) is the
  *      open air's none, not the long tail.
  *   b. **Measured.** The map's smallest and its largest declared room each
- *      render a tail no longer than `tailForVolume` for their own volume (I10:
- *      the feedback is sized to the loop's period, so the curve is a ceiling and
- *      not a figure the render overshoots inside a slack) and within one delay
+ *      render a tail no longer than `ceilingFor` (I10: the feedback is sized to
+ *      the loop's period, so no slack sits above; I11: the edge is the last tap
+ *      the line's own loss lets survive, derived from the delay in samples, so
+ *      a line with no loss is *expected* to run to the curve and not tolerated
+ *      past it - a flat allowance above would have to be wider than the whole
+ *      tap that a whole-sample delay gains, and would then pass a mis-sized
+ *      feedback; and no declared room is asked to avoid a whole-sample delay,
+ *      which would make a room's dimensions answerable to the renderer's grid)
+ *      and within one delay
  *      line and `slackSeconds` below it (the last tap above -60 dB is a
  *      whole number of taps) less `shortfallFor`: the loss the line's own
  *      fractional-sample read takes on every pass, derived from `lossPerPass`
@@ -32,6 +38,11 @@
  *      yard's bays are within 3% of one another, so the floor that is held on
  *      every map is the one between the config's own two pins: a render at
  *      `smallVolume` and one at `largeVolume`, `minTailRatio` apart at least.
+ *      And the case no declared room gives: a room at hall size whose delay is
+ *      a whole 3722 samples, which takes no interpolation loss, must ring to
+ *      its ceiling to the sample (the loss-free line is the one the edge says
+ *      runs longest) and no further; it read 1.833s against 1.784s before the
+ *      feedback was sized to the period.
  *   c. **Outdoors.** One discrete slap: a second peak within one render block
  *      of `outdoorSlapSeconds` after the dry impulse, and after twice that
  *      time nothing within `quietDb` of the slap. Dry with one slap, no tail.
@@ -57,8 +68,8 @@
  * **The break to make** (it must go red): in `systems/roomverb.js`, drop the
  * quantum back out of the period, so `valuesFor` returns
  * `feedback: 10 ** (-3 * delay / tail)`: clause f goes red on the feedback of
- * every rung, and clause b on the 500 and 800 m3 rooms, whose tails then ring
- * past the curve. Or in `config.js`, set `lossPerPass`
+ * every rung, and clause b on the 500 and 800 m3 rooms and on the whole-sample
+ * hall, whose tails then ring past their ceilings. Or in `config.js`, set `lossPerPass`
  * to 0: the derived shortfall is nothing, and the Hall's 1.659s is under the
  * 1.670s edge. (Set to 0.1 instead and the allowance is wider than the flat
  * share it replaced.) Or in `systems/roomverb.js`, make
@@ -71,12 +82,27 @@
  */
 
 import { CONFIG } from '../config.js';
-import { tailForVolume, shortfallFor, valuesFor, RoomVerb } from '../systems/roomverb.js';
+import { tailForVolume, shortfallFor, ceilingFor, valuesFor, RoomVerb } from '../systems/roomverb.js';
 
 const C = CONFIG.acoustics;
 const K = C.check;
 const RATE = 44100;
 const FLOOR_DB = -60;
+/**
+ * How far past a tap's centre a tail is read, in samples, and so the resolution of the ceiling. The last sample
+ * above -60 dB is on the skirt of the last tap's lowpassed pulse, not on its centre, and the peak it is measured
+ * from is the first tap's top: measured 2026-12-02 on both maps, a tail reads 0.5 to 1.9 samples past
+ * the derived ceiling (Bay C the most, 1.89). Four is that with margin, 0.09 ms against a 87 ms tap, so it cannot
+ * hide a tap. It lives here and not in `config.js`'s `check` because that file was another builder's this run.
+ */
+const SKIRT_SAMPLES = 4;
+
+/** The delay line's length in samples at `volume`, and the fractional part of it, for a failure line to say which kind of room it is. */
+function samplesAt(volume) {
+  const samples = valuesFor(volume, RATE).delay * RATE;
+  const frac = samples - Math.floor(samples);
+  return `${samples.toFixed(2)} samples (fraction ${frac < 5e-3 || frac > 0.995 ? 'whole' : frac.toFixed(2)})`;
+}
 
 const volumeOf = (room) => (room.max.x - room.min.x) * (room.max.z - room.min.z) * (room.ceilingY - room.floorY);
 
@@ -212,15 +238,19 @@ export function register(debugTools) {
           const short = shortfallFor(volume, RATE);
           const flat = K.shortfallCeiling * want;
           const low = want - short - m.delay - K.slackSeconds;
-          if (!(m.seconds <= want && m.seconds >= low)) {
-            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s (allowed ${low.toFixed(3)}s to ${want.toFixed(3)}s, shortfall derived ${short.toFixed(3)}s)`);
+          const high = ceilingFor(volume, RATE);
+          // A few samples over the edge is where the last tap's skirt is read (SKIRT_SAMPLES), not slack: a tap is some 3,800 samples long.
+          if (!(m.seconds <= high + SKIRT_SAMPLES / RATE && m.seconds >= low)) {
+            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3, delay ${samplesAt(volume)}) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s (allowed ${low.toFixed(3)}s to the derived ${high.toFixed(3)}s, shortfall derived ${short.toFixed(3)}s)`);
           }
-          // The derived allowance has to be tighter than the flat guess it replaced, and a line that loses nothing is not what the render shows.
-          if (!(short > 0 && short < flat)) {
-            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3) derives a shortfall of ${short.toFixed(3)}s, want more than nothing and under the flat ${flat.toFixed(3)}s (${K.shortfallCeiling} of ${want.toFixed(3)}s) it replaced`);
+          // The derived allowance has to be tighter than the flat guess it replaced. A line that loses nothing is not what the render shows of a fractional delay, but a room on a whole-sample delay really does lose nothing and is not asked to.
+          const samples = valuesFor(volume, RATE).delay * RATE;
+          const whole = Math.abs(samples - Math.round(samples)) < 1e-6;
+          if (!((whole ? short >= 0 : short > 0) && short < flat)) {
+            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3, delay ${samplesAt(volume)}) derives a shortfall of ${short.toFixed(3)}s, want ${whole ? 'no less than nothing' : 'more than nothing'} and under the flat ${flat.toFixed(3)}s (${K.shortfallCeiling} of ${want.toFixed(3)}s) it replaced`);
           }
           measured.push(m);
-          notes.push(`${room.name} ${volume.toFixed(0)} m3: ${m.seconds.toFixed(3)}s of ${want.toFixed(3)}s (shortfall derived ${short.toFixed(3)}s, flat was ${flat.toFixed(3)}s)`);
+          notes.push(`${room.name} ${volume.toFixed(0)} m3: ${m.seconds.toFixed(3)}s of ${want.toFixed(3)}s (ceiling ${high.toFixed(3)}s, shortfall derived ${short.toFixed(3)}s, flat was ${flat.toFixed(3)}s)`);
         }
         if (different) {
           // The floor between a map's own rooms is the pins' floor, or 90% of what the curve itself puts between them where they are closer than that.
@@ -231,6 +261,25 @@ export function register(debugTools) {
             problems.push(`b: ${largest.name} holds ${measured[1].seconds.toFixed(3)}s and ${smallest.name} ${measured[0].seconds.toFixed(3)}s, ${ratio.toFixed(2)}x; want at least ${floor.toFixed(2)}x`);
           }
         }
+      }
+
+      // b, the whole-sample case. No declared room gives a delay on a whole number of samples at hall size, so one is made: the volume whose line is exactly 3722 samples, which takes no interpolation loss and rings every tap the feedback was sized for.
+      {
+        const wholeSamples = 3722;
+        const at = (wholeSamples / RATE - C.shortDelay) / (C.longDelay - C.shortDelay);
+        const volume = C.smallVolume * (C.largeVolume / C.smallVolume) ** at;
+        const m = await render3(volume);
+        const want = tailForVolume(volume);
+        const high = ceilingFor(volume, RATE);
+        const detail = `whole-sample hall (${volume.toFixed(0)} m3, delay ${samplesAt(volume)}) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s, derived ceiling ${high.toFixed(3)}s`;
+        if (!(at > 0 && at < 1)) {
+          problems.push(`b: the config puts no ${wholeSamples}-sample line between shortDelay and longDelay (position ${at.toFixed(3)}), so the whole-sample case could not be built`);
+        } else if (!(m.seconds <= high + SKIRT_SAMPLES / RATE)) {
+          problems.push(`b: ${detail}, ${(m.seconds - high).toFixed(3)}s over it`);
+        } else if (!(m.seconds >= high - SKIRT_SAMPLES / RATE)) {
+          problems.push(`b: ${detail}: a line with no loss is expected to ring to its ceiling, ${(high - m.seconds).toFixed(3)}s short of it`);
+        }
+        notes.push(detail);
       }
 
       // c. Outdoors: dry, one slap, no tail.
