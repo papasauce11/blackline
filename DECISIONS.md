@@ -3666,6 +3666,46 @@ realtime graph and cannot get it this way, that **is** the PM's, because then th
 H32 invariant has to be amended rather than respected.
 
 
+### D125 — Which event means which bark, and what "once" means (N2, 2026-12-02)
+
+Taken as recommended; none of it is personality, styling or feel, so none of it
+is Josh's. `ENGAGE -> contact`, `SEARCH -> lost`, `SUSPICIOUS -> heard`,
+`PATROL -> onDuty`, and the charge's site on the first beep after a plant.
+
+**INVESTIGATE says nothing.** SUSPICIOUS is the first notice and INVESTIGATE is
+the walk to it, so one disturbance is one "heard something" and not two. The
+option taken against was a line for each, which would have the Warden narrate a
+single noise twice. DEFEND and STUNNED say nothing for the same reason - neither
+is news.
+
+**`onDuty` only on a return.** `ai:state` carries `from`, so an entry into
+PATROL whose `from` is PATROL or absent is the round starting, not a body going
+back on duty, and is silent. Without this every round opens on a bark.
+
+**The site is latched at the plant and spent by the first beep.** The option
+taken against was barking on the plant itself, which the Warden has no way of
+knowing about; the beep is what she *hears*, and the name comes off
+`objective:planted`. The beeps behind the first are silent - a charge ticking is
+not a line a second time - and a round ending disarms the latch. General rate
+limiting is **N4's** and is deliberately not done here.
+
+**A take advances per utterance and resets with the round**, so two contacts in
+a round are two readings of the line and a replay hears the same readings. The
+reset is what lets the rendered buffer be cached at all, which was the builder's
+disclosure, not the brief's.
+
+### D126 — The subtitle's words and where it sits (N2, 2026-12-02)
+
+A defensible default, shipped the way **D122** shipped N1's voice: *Contact!* /
+*Lost him.* / *Heard something.* / *Charge at <site> - moving.* / *Back on
+patrol.*, in the Warden's orange, centred at 12% up the screen, for 3 seconds.
+
+The words are the Warden's voice and so arguably Josh's under D84, and the
+colour and placement are styling. Nothing waits on his answer: a redirection is
+a `CONFIG.radio.lines[].text` change and the same check holds it, exactly as
+D122 said of the voice itself. He has the frame; the override is one config
+line.
+
 ## PM calls — the project manager's decisions (Fable, since 2026-11-03)
 
 Josh, 2026-11-03, made himself the sponsor and gave the next-highest
@@ -5065,3 +5105,40 @@ no, because `agentvisual.js` is edited again by J16, J18 and J17, so the tip is
 not H121's prefix plus absent jobs. D117's last sentence is amended to this.
 Nothing here is Josh's: it is verify policy and landing order, and D79's hour is
 respected rather than stretched.
+
+### P20 — K16 splits: the body's true width lands alone, the standing-start stray is its own job, and no slack goes in the planner (2026-12-02)
+
+K16's brief design, a `CONFIG.warden.radius` box over the stand height in
+`segmentOnGround`, was built and measured: it is right and it does not turn
+clause (e) green. The planned line from (17.25, 4.75) clears the vault door's
+jamb by 0.14 m; the body leaves the line by 0.4 m (x 17.73 at z 5.18) from a
+standing start at yaw 0 and pins on the wall face. **K16a** lands the
+radius-only test (plant 37 of 380 routes changed, max +0.62 m, none lost; yard 0
+of 420) under its own clause: the segment from the pin is refused and the
+planned line accepted. **K16b** is the stray, with (e) as its done-when, fixed
+at the follower and scoped to a standing start. Clause (d) lands with K16a only
+if it reads 200/200 and 337/337 there; otherwise (d) and (e) land together with
+K16b, zero tolerance kept and no stand excluded. K12 stays `[~]` under K16b.
+**D96 is narrowed, not withdrawn**: its measurement stands (the body is aligned
+within a degree *while it slides*, so a tighter gate after a stuck moves
+nothing), but "steering cannot fix it" is withdrawn - the stray happens on the
+approach, which those 657 sliding frames never covered, and `_followRoute`
+walks at up to 60 degrees off-axis (`ainav.js`, `Math.PI / 3`). K16's ai/nav
+guard is read by its reason, not its word "shorten": a clearance test must not
+refuse what the body can walk. Radius-only meets it if the set is green with no
+expectation edited, no replay re-recorded and no budget moved.
+**Refused:** a planner slack of 0.2 (178 of 380 plant routes bent, +16 legs,
+the number a guess, the yard unmeasured) or of `routeEdgeMargin` (292, +84 legs
+on one route), each making every route pay for one leg's follower fault;
+leaving (e) red with K16 closed; landing (d) with a tolerance or an exclusion.
+Fallback for K16b only if a follower fix moves the ai/nav set broadly: an
+allowance on the first segment from the feet alone, sized from the measured
+stray. Not Josh's: this is the AI's route planning and a nav fault, not how the
+player's movement handles.
+
+**The lead's note on acting on it.** Both measured states are kept off the
+branch on `k16a-wip` in the K16 builder's worktree, as `38d8da4` keeps K12's:
+`b7e6585` is the slack-0.2 variant that turns (d) and (e) green, `0b78747` the
+radius-only one P20 calls for, with clause (e) red in it on purpose. The PM's
+last question - whether the plant has a recorded replay among the 37 changed
+routes - is **unanswered** and belongs in K16a's brief before it is built.

@@ -1783,6 +1783,68 @@ the end of this list, never ahead of a game-facing job.
   no-rate throw itself stays, since a guessed rate is what I10 removed.
 
 
+- [ ] **H159 (S)** HANDOFF.md passes its 400-line check at **140KB**, and the limit was never
+  about lines. Found while orienting, 2026-12-02, the 17:00 run. The file's own second paragraph
+  says why the cap exists - *"every run reads it and pays for every line"* - so it is a **cost**
+  limit wearing a line count, and the clause in `src/tests/donedef.js` measures newlines only
+  (`handoff.replace(...).split(/\r?\n/).length > HANDOFF_LINE_LIMIT`, 400). Measured across the
+  record: **2026-10-01 `e0cfa7a` 393 lines / 36,882 bytes**; `44e71aa` 398 / 115,561; `afdefbd`
+  398 / 130,432; `48e3f38` 398 / 136,128; `a252d89` 398 / 138,923; **HEAD 399 / 139,945**. The
+  line count has not moved in two months and the bytes are **3.8x**, because a row rewritten in
+  place is one line however long it grows - the "AUTO suite" row alone is **5,889** characters and
+  the "Last audit" row 5,606. Every run pays that in orientation tokens, which is the one thing G1
+  moved the traps out to stop. The G1 rule a job "takes a line out where it adds one" is satisfied
+  by a rewrite that doubles a row, so the rule and the check both read the wrong quantity.
+  *done-when:* the clause holds HANDOFF.md to a **byte or character** budget beside its lines (a
+  number read off the file as it stands and declared with the reading that set it, so this job is a
+  check and not a rewrite), the failure line names both readings, and a break that lengthens an
+  existing row without adding a line reds it where today it passes. Trimming the file is **not**
+  this job: it files what a trim would afterwards be held to.
+
+- [ ] **H160 (S)** The pose census matches a proxy **call by name**, so a local function enrols a
+  module that poses nothing. Found by N2, 2026-12-02: `src/tests/barks.js` named a four-line local
+  helper `frame` - it calls `hud.update` and poses no body at all - and
+  `every-check-that-poses-a-body-declares-what-the-breath-and-the-gait-do-to-it` went **red on both
+  maps**, because `posecriterion.js` reads the proxy set off the tree (every name a module under
+  `src/tests/` exports whose code reaches `updateVisual`: `frame` and `strike` from `strikedrive.js`,
+  `photograph` and `photographPose` from `look.js`, `draw` from `positionreads.js`) and then tests
+  whether a module **calls that name**, never whether the call resolves to that export. A local
+  `frame`, `draw` or `strike` - all three ordinary words for a check helper - is a false member, and
+  the only ways out are to rename the helper (what N2 did, with a comment saying why) or to declare a
+  row that would be a lie. It also drags the census's own arithmetic down with it: the red carried
+  *"the line counts 23 of 24 - 20 declared, 3 excluded by name"*, which is `addsUp` reporting the
+  false member as an undeclared class. H61's header says the criterion "cannot be wrong tomorrow";
+  it cannot be wrong by **omission** tomorrow, and this is the other direction. *done-when:* the
+  criterion only counts a call it can tie to the proxy - the honest cheap version is that the module
+  **imports** the name from the proxy module (which is how a real caller reaches it, and a local
+  definition of the same name then cannot match) - a clause holds that a module with a local
+  function named after a proxy and no such import is **not** in the census, and `barks.js`'s helper
+  can go back to being called `frame` as its comment says.
+
+
+- [ ] **H161 (S)** `src/main.js` is **597** of the 600 cap with **3 lines left**, and HANDOFF.md's
+  Source row says **581**. Measured 2026-12-02 by N2, which found 595 where the record said 581 and
+  left it at 597 for two lines (a declaration and a harness getter) - the system itself was created
+  in `boot.js` precisely to avoid spending more. H128 filed this file at 592 and J8 has added since.
+  Three lines is not a warning, it is a wall: the next job that touches `main.js` breaks the rule,
+  and two of this run's three jobs had a reason to touch it. The stale number is the second one
+  found in that row (the 2026-11-29 audit flagged `config.js`'s 2,476 against 2,709), so the row is
+  not trustworthy for sizing a job - which is how N2's brief came to size a seam against the wrong
+  ceiling. *done-when:* `main.js` is under about 480 by the split H128 asks for, taken by what the
+  caller needs as F3 split the others, with every behaviour and the harness surface unchanged; and
+  the ceiling line of a full run names the new size.
+
+
+- [ ] **H162 (S)** An empty `flaky` list is read as evidence at `--runs 1`, where it cannot be.
+  Found 2026-12-02 while attributing a red: a per-job proof is `--runs 1 --map plant --map yard` by
+  P2, flakiness is a disagreement **between two runs of one map**, and the report still prints
+  `flaky: []` - which reads exactly like the empty list a two-run verify earns. The 17:00 run read
+  that empty list beside a red that appeared on one map only and had to spend a second run to learn
+  the list had never been measured. *done-when:* the report says flakiness was **not measured** when
+  no map ran twice (a `flakyMeasured: false` in the JSON and a word for it in the runner's summary,
+  so neither a reader nor a scheduled session can mistake the two), and a break that sets `--runs 2`
+  makes it say measured again.
+
 ## Block K — the Warden as an opponent
 
 A third-sized pass (D50). The rule to protect: the Warden stays grounded.
@@ -1976,7 +2038,7 @@ K4, K5, K7.
 - [x] **K9 (S)** The one approach the camera cannot watch — done 2026-11-19, under Done. `PLAYTEST.md` names it under Known issues; K10's clause 3 asserts it every run.
 - [x] **K10 (S)** A finer fan for the camera's wall — done 2026-11-04, under Done. `ai.alarmPlacementProbes` 8 to 16 (22.5 degrees), clause 3 of K4's check comparing the fan with the eight rays before it: +86 stands on the plant, +69 on the yard. **Parity with a fine sweep is unreachable at any count** - the fan is centred on the foot and a plain sweep is not, so they never share a ray - and the covers-per-route table is in PROGRESS.md. D86. `8bb3163`.
 - [x] **K11 (S)** A Warden that starts its circuit the wrong way and freezes — done 2026-11-19, under Done. `_leadTo` / `_pathTo` in `src/systems/ainav.js` plan a leg's first stretch over the ground; `GameMap.canWalk` in `src/mapground.js`; `CONFIG.ai.leadSnapRadius`; `a-warden-starting-a-patrol-leg-anywhere-reaches-its-node`; the yard replay re-recorded.
-- [~] **K12 (S)** **blocked: K16** (D96; unblocks the day K16 lands) — A short leg pins on a door jamb. K11 found it and kept it
+- [~] **K12 (S)** **blocked: K16b** (D96, narrowed by P20; unblocks the day clause (e) lands with K16b) — A short leg pins on a door jamb. K11 found it and kept it
   out of its sweep: a leg of 10m or less (`directRouteRange`, D5) is planned
   from the feet with no node, and on the plant from (17.25, 4.75) to site-c the
   body slides along a door jamb at about 0.1m/s; the stuck detector fires and
@@ -2030,26 +2092,16 @@ K4, K5, K7.
 - [x] **K13 (S)** A leg to a stair node arrives under the stair — done 2026-11-20, under Done. `floored` on every ground-laid point of `_pathTo` and the floor condition in `_followRoute` (`src/systems/ainav.js`), `CONFIG.ai.waypointArriveRise` 0.5 (PROVISIONAL), clause (c) and `stairNodes()` on `a-warden-starting-a-patrol-leg-anywhere-reaches-its-node`. `bf0460b`.
 - [x] **K14 (S)** The deck ring walks off the deck — done 2026-11-20, under Done. **Measured, and it was none of the three guesses.** Every route point was on a `wardenGround` cell and no segment crossed a gap: `standableFloors` counts a cell as ground when *any sliver* of the footprint overlaps a top face, so the flood admits cells whose **centre is over the void** — the hall void's rim at x -27.25 and z -19.75, both inside `HALL_VOID`. The Warden walked 24m of them, the line wandered 0.1m, the sliver went, and it fell at (-26.89, 5.66, 5.18) on the **south** run, not near (-11, -19.8) where K11 put it. `route()` in `src/mapground.js` now runs the BFS over **firm** cells first when `margin > 0` (`_firm`, `groundUnder` at the cell's own centre, cached) and falls back to the old search over every flooded cell, so nothing is loosened and every route that existed still exists; the flood, the edges and `wardenGround` are untouched. Clause 4 of `the-warden-never-leaves-its-ground` walks the ring. `612ae81`.
 - [x] **K15 (S)** The Warden's ground has cells beyond the stair's declared width — done 2026-11-21, under Done. **Measured, and it was neither branch of the done-when.** The flood stands (a sliver-overlap cell is genuinely standable, and `groundprobe.js` says a stricter footprint test would shrink every walkable surface by a radius) and the declaration stands (the stair really is 2m wide). What landed is the invariant nothing held: **a climbing cell outside its stair's declared cross range is never firm**. climbing/outside/**firm** per stair — plant `stair-hall` 70/14/**0**, plant `stair-corridor` 74/18/**0**, yard `stair-walkway` 36/0/**0**. New module `src/tests/stairground.js`, `a-climbing-cell-outside-its-stairs-declared-width-is-never-firm`, three clauses. **It is both of the plant's stairs, not the hall alone.** D97. `94fe047`.
-- [ ] **K16 (M)** **prerequisite: H122 - MET 2026-12-02 (`083e8da`), mapground.js is 490** (measured before the split: `mapground.js` is at 578 of 600 and this job adds to it) — A route that clears a body, not just a floor. K12's two
-  measurements (D96) say the same thing from both ends: `_segmentOnGround` asks
-  whether there is **ground under the line** and a margin either side, so a
-  doorway's continuous floor passes at any margin, and the straightener pulls a
-  segment through a jamb the body cannot fit past. The 2026-11-20 probe closed
-  the other door: the body is aligned to within **one degree** while it slides,
-  so it is not orbiting its target, it is walking into a wall edge at z 5.18
-  with the target at z 10.25. Steering cannot fix it and neither can a margin;
-  the planner has to know the body's **width at body height**. *done-when:* the
-  ground route (`src/mapground.js`) refuses a segment whose swept body width -
-  `CONFIG.warden.radius` either side, over the stand height, not the floor -
-  meets collision geometry, so the plant's leg from (17.25, 4.75) to `site-c`
-  arrives; the two clauses already written for it land from `k12-check-wip`
-  (`38d8da4`) as (d) the short-leg sweep (zero tolerance, 200 stands on the
-  plant and 337 on the yard) and (e) the measured jamb leg, both green; and the
-  ai/nav check set is unmoved, since a clearance test that refuses segments the
-  body *can* walk would shorten every route on both maps. **Measure before
-  building**: a swept test per segment is run inside the planner, so read what
-  it costs against `ai-paths-between-every-waypoint-pair` before widening it.
-  K12 is `[~]` under this and K15's cells sit on the same strip.
+- [ ] **K16a (S/M)** **prerequisite: H122 - MET 2026-12-02 (`083e8da`). Built and measured 2026-12-02, awaiting its own clause and a verify; P20 split K16 into this and K16b** - A route that clears a body, not just a floor: the body's true width, and no more. `_segmentOnGround` asks whether there is **ground under the line** and a margin either side, so a doorway's continuous floor passes at any margin and the straightener pulls a segment through a jamb the body cannot fit past. `bodyFits(g, a, b, substeps, slack = 0)` in `src/mapgroundsearch.js` sweeps the standing body - `CONFIG.warden.radius` either side, from `y + stepHeight` to `y + standHeight`, so a kerb the body steps over is not an obstruction - and `segmentOnGround` calls it straight after `walkable()`.
+  **The build exists off the branch** on `k16a-wip` in the 2026-12-02 builder's worktree (`.claude/worktrees/agent-a0a3feb6fb8971564`): **`0b78747`** is this job at radius-only, and `b7e6585` before it the slack-0.2 variant P20 refused. Cherry-pick `0b78747`; it is 4 lines of change over H122's file plus the new function.
+  **Measured at radius-only** (counts, not wall-clock, three builders were running): the plant's **37 of 380** routes change (3 longer, 6 shorter, max **+0.62 m**, 1 extra leg, **none lost**) and the yard's **0 of 420**; **5,307** plant segments refused and **0** on the yard, of the 85,909 and 3,023 that reached the clearance pass at all - the length test and `walkable()` reject the other 661,077 and 129,936 first, and the pass cost 2,260,368 (123,617) `collision.query` calls, about 26 a segment. **`ai-paths-between-every-waypoint-pair` cannot move**: it is a pure waypoint A* that plans zero ground segments. The load is `route()`, from the AI's `_pathTo`/`_leadTo` and the patrolleg sweep.
+  *done-when:* (i) a clause of its own - the segment from the measured pin **(17.73, 5.18) to (18.25, 10.25)** is refused, and the planned line from **(17.25, 4.75)**, which clears the jamb by **0.14 m**, is accepted; (ii) the route census above is in PROGRESS.md; (iii) the ai/nav check set is green with **no expectation edited, no replay re-recorded and no budget moved** - P20 reads K16's guard by its reason, that a clearance test must not refuse what the body *can* walk, not by its word "shorten"; (iv) clause **(d)** of `38d8da4` lands here **only if** it reads 200/200 on the plant and 337/337 on the yard at radius-only, which is unmeasured and may be 199/200.
+  **Answer this before building** (P20's open question): whether the plant has a recorded replay among the 37 changed routes. If one needs re-recording that counts as "moved" and is said in the record, never done quietly.
+
+- [ ] **K16b (S/M)** **prerequisite: K16a** (P20, 2026-12-02) - The standing-start stray, which is what actually pins the body. With the clearance test in and correct, the plant's jamb leg still fails: the planned line clears the jamb by 0.14 m and the body **does not follow it** - from a standing start at yaw 0 it cuts east to **x 17.73 by z 5.18**, 0.4 m off the line, its x+r then passes the jamb at x=18 and it pins on the wall face at z 5.6. That z 5.18 is exactly where the 2026-11-20 probe measured the pin. The candidate cause is in `src/systems/ainav.js` (about line 191): `forward = 1` once `|off| < Math.PI / 3`, so a body may walk while **60 degrees** off the line.
+  **D96 is narrowed and not withdrawn** (P20): its measurement stands - the body is aligned to within a degree *while it slides* - but "steering cannot fix it" is withdrawn, because those 657 frames were all **sliding** frames, after the stray, and never covered the approach.
+  **Measure first:** `off`, x and z per frame over the first ~60 frames of the jamb leg, to attribute the 0.4 m to that gate or rule it out; and whether the stuck re-path from the pin differs under K16a. Fix at the follower, **scoped to a standing start on a route's first point**, so a moving walk is unchanged. *Fallback only if a follower fix moves the ai/nav set broadly:* an allowance on the **first segment from the feet alone**, sized from the measured stray - never the global planner slack P20 refused (178 of 380 plant routes at 0.2, 292 and +84 legs at `routeEdgeMargin`).
+  *done-when:* clause **(e)** of `38d8da4` green - the plant's leg from (17.25, 4.75) to `site-c` arrives, the detail giving its seconds, end and stuck count, and the yard saying it has no `site-c`; **(d)** green if K16a did not land it, zero tolerance kept and no stand excluded; the ai/nav set green on the same three conditions as K16a.
 - [x] **K8 (S)** The per-round aim draw — done 2026-11-19, under Done. `_drawAimError` from the `combat:shot` handler in `src/systems/ai.js`, not the burst refill; `MIN_IN_BURST_SCATTER` 0.77 on `the-widest-cone-kills-at-range-and-not-once-in-a-while`.
 ## Block M — vision
 
@@ -2699,7 +2751,7 @@ Josh (D50): no music. The map's own sound carries it.
 
 - [x] **I10 (S)** The room feedback is sized to the loop's period - done 2026-12-02, under Done (`9cdb01e`). `CONFIG.acoustics.renderQuantum` 128, a private `periodFor`, and the sample rate read off the context with a throw rather than a guessed 44100. `lossPerPass` re-fitted from the measured tap counts and **unmoved at 0.022** (x in [0.0182, 0.0256]). Clause (b)'s upper edge is `measured <= want`, no slack. The two errors had been cancelling: 500 m3 0.362 -> 0.329s of 0.350, the Hall unmoved at 1.659s because its tail is a whole 19 taps. Follow-up H158.
 
-- [ ] **I11 (S)** Clause (b)'s upper edge does not cover the one case that would
+- [x] **I11 (S)** Clause (b)'s upper edge does not cover the one case that would
   break it. Found and disclosed by I8's builder, 2026-12-01, not fixed. A tail may
   sit `slackSeconds` **0.03** above `tailForVolume`. A room whose `delayTime` lands
   on a whole number of samples takes no interpolation loss at all, and at hall size
@@ -2717,6 +2769,7 @@ Josh (D50): no music. The map's own sound carries it.
   its failure line which config value to move. Prefer the first: the second makes a
   room's dimensions answerable to the renderer's sample grid, which is backwards.
   Lands after **I10**, which moves `g` and so moves both edges.
+  — **done 2026-12-02** (the 17:00 run), landed in `17cf610` with `3a3a5a6` reverting a relaxation of the clause's `short > 0` that its own reasoning did not reach. The upper edge is `ceilingFor`, derived as `shortfallFor` is: `floor(3 ln10 / (feedback + loss nepers)) * period`, the interpolation loss shaped as `f(1-f)` of the delay's fractional sample, so a whole-sample line is **expected** to ring every tap rather than tolerated. Measured: 347 of 347 whole-sample delays ring exactly `floor(tail/period)` taps; over 1,388 fractional renders the shaped ceiling was never exceeded (a flat 0.022 loss is exceeded by 380 of them). Green on both maps at exit 0; the break (the shaped term flattened) read red on clause (b) alone, naming the whole-sample hall 0.087s over. **The queue's premise above was stale**: I10 had already taken the 1.833s to 1.746s, 0.038s *under* target. The live fault was that a whole-sample line sits at **exactly** `tailForVolume` when `want/period` is an integer (N=3458, 0.000s over), so any slack-based edge is too wide or flaky. The brief's suggested break - putting `slackSeconds` back - turns nothing red; there is no slack up there any more.
 
 - [x] **I9a (S)** The kill line says which silence it saw, and an offline render gives up (2026-11-30, the 02:00 run).
   **Why I9 was split (D79):** I9 asked for the wedge reproduced, its cause named from a measurement, the fix made and a
@@ -2797,7 +2850,7 @@ Josh (D50): no music. The map's own sound carries it.
   per line, seeded within the recipe so it never repeats exactly; rendered
   offline for the checks. *done-when:* samples proved distinct per line.
   — **done 2026-12-01**, landed in `9c89920` (P19, the whole line at once): the break read red on clause (e) on both maps, every line's takes at cosine 1.0000 against a ceiling of 0.995.
-- [ ] **N2 (S)** **prerequisite: H154 - MET 2026-12-02 (`973c042`), audio.js is 528** (measured 2026-12-01, after H142: `src/systems/audio.js` is at **588 of 600** and this job needs about **19** lines in it) - Barks wired. Contact, lost him, heard something, the site
+- [x] **N2 (S)** **prerequisite: H154 - MET 2026-12-02 (`973c042`), audio.js is 528** (measured 2026-12-01, after H142: `src/systems/audio.js` is at **588 of 600** and this job needs about **19** lines in it) - Barks wired. Contact, lost him, heard something, the site
   called by name on the beep, back on duty; subtitles on the Warden's HUD;
   positional for the Shade. *done-when:* each event produces its bark once.
   **Why it needs H154, measured and not guessed (2026-12-01):** `synthesiseLine`
@@ -2811,6 +2864,7 @@ Josh (D50): no music. The map's own sound carries it.
   device to that one file, so the seam cannot move elsewhere, and
   `no-source-file-outside-config-is-over-600-lines` is a wall and not a warning.
   Take **H154** first; it takes the voice plumbing out and the seam goes with it.
+  — **done 2026-12-02** (the 17:00 run), landed in `02b8096`. `systems/barks.js` (128) holds the mapping, `playSamples` in `audio.js` is four lines over `playBuffer` in `audiovoices.js` (so the file is **538** against H154's 540, which the brief had mistaken for the 600 cap), the subtitle is `hud.say()` fed by `wiring.js`, and the system is built in `boot.js` so `main.js` pays two lines. `every-bark-fires-once-on-the-event-that-means-it`, nine clauses, green on both maps in a 40-check subset at **exit 0**; the break (the `SEARCH` row deleted) read red on clauses (a) and (b) on both maps. Two reds found and fixed first: the 540 ceiling, and the pose census enrolling the check for a local helper named `frame` (**H160**). Calls recorded as **D125**/**D126**; rate limiting left to N4. Found: **H160**, **H161** (`main.js` 597 of 600), **H162**.
 - [ ] **N3 (S)** The Shade hears it. A bark is a positional cue at the
   Warden's position; a subtitles setting. *done-when:* a check reads the
   panner.

@@ -27113,3 +27113,142 @@ three builders inside D81, **no PM call**. The three builder worktrees are remov
 each proved to hold exactly one commit off `328183e` - its own job, landed. Ten older
 `agent-*` trees remain under H153, whose entry names five; the count is ten, and there is an
 eleventh unregistered directory beside them that `git worktree list` does not know about.
+
+## N2: the barks are wired, and the seam spent a ceiling the record said was 60 lines away (2026-12-02, the 17:00 run)
+
+**What was built.** The Warden says five things on her radio, and this is what decides
+which thing and when. N1 left `synthesiseLine(id, rate, take, seed)` as a pure function
+returning mono samples that opens no device, so a bark had to become an `AudioBuffer`, go
+out through a panner on the sfx bus and honour the voice cap. `src/systems/barks.js` (128)
+owns the mapping and nothing else: `ENGAGE -> contact`, `SEARCH -> lost`,
+`SUSPICIOUS -> heard`, `PATROL -> onDuty` on a *return* only, and the site named on the
+first beep after a plant. It reads `ai:state` and the objective's own events off the
+Emitter and never the AI's fields - the AI imports more than this does, and the event is
+the whole contract. `src/ui/hud.js` gained a subtitle (`say(text, seconds)`, 3s,
+Warden orange, centred at 12%) which `wiring.js` feeds from a `bark` event, so `ui/` still
+imports config and not systems. `boot.js` creates the system beside `audio`, which is why
+`main.js` paid only two lines for it.
+
+**Four calls, all mine, recorded as D125 and D126.** INVESTIGATE says nothing (SUSPICIOUS
+is the first notice and INVESTIGATE the walk to it, so one disturbance is one "heard
+something"); `onDuty` only on a return, or every round would open on a bark; the site is
+latched at the plant and spent by the first beep, because the beep is what she *hears* and
+the plant is what carries the name; and the take advances per utterance. The builder
+disclosed a deviation worth taking: the takes reset on `match:init`, because a take that
+only ever climbs means a `(line, take)` key never repeats and the rendered-buffer cache can
+never hit. Takes still advance within a round, so "a second contact is another reading"
+holds, and a replay now hears the same readings.
+
+**What the proof found, and the one that was my fault.** The first proof subset - the new
+check, every module touched and the 24-check census set, `--runs 1` on both maps - came
+back **exit 1 on three checks**, and the first was the brief's error. `playSamples` was
+sized against the 600-line cap; `the-voice-plumbing-is-its-own-module` holds `audio.js`
+**under 540**, which is the gain H154 bought this morning and which the brief never read.
+At 548 it was red on both maps. The fix is better than what it replaced: the buffer-cutting
+went to `audiovoices.js` as `playBuffer` (124 lines), where `noiseSource` and `trackVoice`
+already live and where it needs no import of its own, since the context is handed in.
+`audio.js` keeps the four-line seam that knows the world and is **538**. The device census
+still pins the realtime constructor to that one file.
+
+**The second red was a name, not a member.** `every-check-that-poses-a-body-...` went red
+on both maps saying `tests/barks.js` poses a body. It poses none: the check had a four-line
+local helper called `frame`, and `frame` is one of the five proxy names `posecriterion.js`
+reads off the tree (`strikedrive.js` exports it). The criterion tests whether a module
+**calls that name** and never whether the call resolves to the proxy, so an ordinary word
+for a check helper is a false member - and the census's own arithmetic came down with it
+(*"the line counts 23 of 24 - 20 declared, 3 excluded by name"* is `addsUp` reporting the
+false member as an undeclared class). Declaring a `POSED` row would have put a false
+statement in the record, so the helper is renamed with a comment saying why. **H160** is
+the criterion's half of it: a call it can tie to the proxy, by the import.
+
+**The third red is unattributed and is the honest loose end.** `the-mixer-sets-each-bus-...`
+read *"a graph built while away and muting came up at 0.310, want 0"* on the **yard only**,
+on code identical to the plant's, which passed. It did **not recur** in the re-proof, with
+the bark check still registered immediately in front of it on both maps (index 38 of 39),
+so the ordering hypothesis is disconfirmed and nothing in this job explains it. It is one
+occurrence with no cause named: not written up as the job's, not written up as the base's.
+The closing verify runs each map **twice** and is the first instrument this run that can
+measure flakiness at all, so it is where this gets settled.
+
+**And a reading that cost a run to notice: `flaky: []` is not evidence at `--runs 1`.**
+Flakiness is a disagreement between two runs of one map; a per-job proof under P2 runs each
+map once; and the report prints the same empty list a two-run verify earns. That list was
+read beside the yard red before anyone noticed it had never been measured. **H162**.
+
+**Proved.** Re-proof **exit 0, 40 passed / 0 failed on each map** (plant 137,930ms, yard
+96,071ms), all 40 prefixes matching one check each, 0 console errors, nothing skipped -
+the new check, the eight audio and radio checks, the three HUD checks, the three boot
+checks and the 24 census checks, counted off the details file against the list rather than
+off the prose (H138, H144). The new check costs 92ms on plant and 88ms on yard. The break:
+the `AI_STATE.SEARCH` row deleted from `BARK_FOR_STATE` read **red on both maps on
+exactly its two clauses** - *"a: 'lost' is a recipe and no event says it; b: entering search
+logged [nothing], want exactly one 'lost'"* - and no third check moved. Restored byte-identical
+from a scratchpad copy, `git checkout --` never used on a source file.
+
+**What was left.** `main.js` is **597 of 600 with three lines left**, and HANDOFF.md's
+Source row says 581 - the second stale number in that row after the audit's `config.js`,
+and the reason this job's seam was sized against the wrong ceiling. **H161**. N3 (the
+panner clause and a subtitles setting) and N4 (cooldowns and priority) are next and
+unblocked; general rate limiting was deliberately left to N4 rather than smuggled in here.
+
+## I11: the tail's upper edge is derived, and the queue's premise had already been fixed by I10 (2026-12-02, the 17:00 run)
+
+**What was built.** Clause (b)'s upper edge is now `ceilingFor`, derived the way
+`shortfallFor` is. A tail is read at its last tap above -60 dB, so it is a whole number of
+loop periods: `floor(3 ln10 / (feedback nepers + loss nepers)) * period`. The
+interpolation's loss goes as `f * (1 - f)` of the delay's fractional sample, so a line
+landing on a whole number of samples loses **nothing** and is *expected* to ring every tap
+the feedback was sized for - the longest any room can ring - rather than being tolerated
+past a flat slack. A fractional line comes down from that by what it loses.
+`src/systems/roomverb.js` 186 -> 222, `src/tests/roomverb.js` 372 -> 422.
+
+**The premise was stale, and the fault was real anyway.** The queue said a whole-sample
+hall reads **1.833s against 1.784s, 0.049s over and red**. It does not any more: I10 sized
+the feedback to the loop's period this morning and it now reads **1.746s, 0.038s under**
+the target - the 1.833s was 21 taps of a mis-sized feedback. What survives is sharper than
+what was filed: a whole-sample line sits at **exactly** `tailForVolume` when `want/period`
+is an integer (found at N=3458, 0.000s over), so any slack-based edge is either wide enough
+to pass a mis-sized feedback or flaky on the boundary. The derived edge has no boundary to
+sit on.
+
+**Measured, not fitted.** 347 of 347 whole-sample delays from 1,323 to 3,748 samples ring
+exactly `floor(tail/period)` taps. Over 1,388 fractional renders (N+0, .25, .5, .75) the
+shaped ceiling was **never** exceeded, matched exactly on 1,278 and was one tap high on
+110; a flat 0.022 loss is exceeded by **380** of the same 1,388, which is why it is useless
+as an upper edge. `shortfallFor` and the lower edge keep the flat worst case on purpose -
+the shaped loss under-counts taps on one render in twelve, which is the wrong way round for
+a floor. Every declared room's measured tail now equals its derived ceiling: Turbine Hall
+1.659s, Office West/East 0.393s, Bay C 1.363s, Bay B 1.375s.
+
+**One loosening refused.** The build relaxed the clause's `short > 0` to `short >= 0` for a
+whole-sample delay, reasoning that asking every room for a lossy line would make a room's
+dimensions answerable to the renderer's sample grid - which is the second option the queue
+calls backwards. The reasoning does not hold: `shortfallFor` takes its loss from a **flat**
+`lossPerPass` and never from the fractional sample, so `short` is strictly positive for any
+room with a tail and the relaxed clause cannot fail. It bought nothing and would have cost
+the declared `lossPerPass = 0` break its bite on a future whole-sample room. Reverted in
+`3a3a5a6`, with the reasoning written into the code so the next reader does not relax it
+again. **No loosening is declared for this run.**
+
+**`SKIRT_SAMPLES = 4` is the instrument, not a slack.** The last sample above -60 dB sits
+on the skirt of the final tap's lowpassed pulse rather than on its centre, measured at 0.5
+to 1.9 samples past the derived ceiling (Bay C worst at 1.89). Four samples is 0.09 ms
+against an 87 ms tap, so it cannot hide a tap. It lives in the check and not in `config.js`
+because that file belonged to another builder this run; the move is one line if a later job
+wants it beside `minTailRatio`.
+
+**Proved.** In the same **exit 0** run as N2's re-proof: `a-room-holds-its-sound-and-outdoors-only-slaps-it-back`
+green on both maps inside 40 passed / 0 failed, with the whole-sample hall built by solving
+for the volume whose line is exactly 3,722 samples, asserted both ways - no further than its
+ceiling and **not short of it**, since a loss-free line is the one that rings longest. The
+break: `ceilingFor`'s shaped term replaced by the flat `C.lossPerPass` read **red on both
+maps on clause (b) alone** - *"whole-sample hall (4393 m3, delay 3722.00 samples (fraction
+whole)) holds a sound 1.746s, tailForVolume says 1.784s, derived ceiling 1.659s, 0.087s over
+it"* - which is the one case the clause exists for. Restored byte-identical. **Both breaks ran
+in one suite pass**: they sit in different modules and redden different checks, so one run
+proves both, and the run confirmed nothing else in the subset moved.
+
+**What was left.** The acoustics thread is closed. The brief's own suggested break - putting
+`slackSeconds` back above the edge - **turns nothing red**, because after I10 there is no
+slack up there to put back; that is recorded here so the next reader does not take the
+queue's wording for a live fault.
