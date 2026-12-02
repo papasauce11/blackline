@@ -993,6 +993,14 @@ the end of this list, never ahead of a game-facing job.
   the verify record**, and had to be read off the subset proof instead. The cap
   does not only lose a red’s reading; it loses a green’s evidence, which is the
   thing a verify exists to write down.
+  **Third time, and this one hands over the lever (2026-12-02, the 02:00 run).** H122's
+  proof, re-proof and break all three lost their tails: `detailLength` read **471**, **435**
+  and **433** against a stored 400, so the break's red list stopped at *"...(-24.75, 1.50,
+  -19.75) is"* and the pass fact at *"leg 0-1: 2 p"*. The numbers had to be read off the
+  check's own clause set instead. What is new is that **`detailLength` is in the details
+  JSON beside the cut string**: the harness measures the full length, keeps the number and
+  throws the text away. So the cap is not undiscoverable after all - whatever writes
+  `detailLength` knows what it truncated, and that is where to raise it or to announce it.
 - [ ] **H111 (S)** `suite.mjs --help` starts a seventy-minute run.
   **It has now bitten three runs. Third time, 2026-11-22, the 02:00 run**: a
   runner agent sent to prove H125 ran `node scripts/suite.mjs --help` first, to
@@ -1146,30 +1154,7 @@ the end of this list, never ahead of a game-facing job.
   names the new sizes, and no number moves (H56 is the worked example of a
   split that changed no call site; H75 of one that changed five).
   — **done 2026-12-01**, landed in `9c89920` (P19, the whole line at once): the re-export break read red on both maps (*"does not re-export boomOrigin"*).
-- [ ] **H122 (S)** `src/mapground.js` is 578 of the 600 cap after K14 added
-  `_search`, `_firm` and the firm-cells cache - 22 left, and **K16 is
-  queued to put a swept body-clearance test in the same file**, which will not
-  fit. `route()` composes a breadth-first search over edges, a firmness
-  question about a cell, and the string-pull; the first two are pure queries
-  that know nothing about a route. **Built and reverted once, 2026-11-21**
-  (`c263495`, reverted by `f6e6657`): the move was faithful and its
-  four clauses passed on both maps, and then
-  `a-climb-beyond-reach-bumps-poses-and-sounds` on the **yard** stopped
-  finishing - passes in **14,968ms** at `489f4c9`, stalls at the
-  watchdog's **240s** with H122 and nothing else, and stalls alone on the yard
-  too. **What H122 does to it is not identified**: the moved bodies are verbatim
-  but for `this` -> `g`, the flood keeps its own
-  `CUT_EPSILON`, and no dangling reference survives. Retake it **after
-  H125**, which makes that search cheap enough to stop being a tripwire, and
-  **measure the check three times a tree** before and after (D100's discipline;
-  one run a tree is what left this indicated rather than settled). *done-when:*
-  the search and the cell predicates are their own module, `mapground.js`
-  imports them, `route()` reads as the composition it is, the nav and
-  plant-census check sets are unmoved,
-  **`a-climb-beyond-reach-bumps-poses-and-sounds` passes on the yard three
-  times running with the new module in the tree**, and the cluster reading names
-  the new sizes. Do it **before** K16, and K16 names it as its prerequisite.
-
+- [x] **H122 (S)** The route search and the cell predicates are their own module - done 2026-12-02, under Done (`083e8da` the move, `5d48df3` the clause that asked for a dead import). `searchCells`, `firmCell` and `segmentOnGround` in `src/mapgroundsearch.js` (109); `mapground.js` 578 -> 490. The yard climb check, measured three times a tree with the identical lone command: before 15,796/2,129/2,103ms, after 15,386/2,027/1,302ms, no stall. K16 is unblocked. Follow-ups H156 (the yard has no soft cell) and H157 (difficulty.js at the cap).
 - [ ] **H124 (S)** TRAPS.md does not warn that the suite's dirty-tree line is
   benign, and does not say that bash cannot see a Windows process. This run
   lost its first proof to both. `suite: version.json: the working tree is
@@ -1779,6 +1764,27 @@ the end of this list, never ahead of a game-facing job.
   against the correct target. *done-when:* the check is green with a bus setting
   moved off 1 before the graph is built, and red if a bus is built at its design
   gain alone.
+
+- [ ] **H156 (S)** The yard's ground has **no soft cell**, so H122's firmness sweep is a
+  plant-only assertion and nothing says so. Measured by H122's own check, 2026-12-02:
+  `firmCell` agrees with `groundUnder` on **25,304** plant cells, **277 of them soft**, and
+  on **15,328** yard cells with **0** soft. So the break that proves the clause has teeth -
+  `firmCell` returning true unconditionally - reds on the plant and **cannot** red on the
+  yard: there is no cell there whose own centre has nothing under it. That is a fact about
+  the yard's geometry and not a fault, but a clause that can only fail on one map should say
+  which map it is measuring, or the next reader reads a two-map proof where there is one.
+  *done-when:* the clause names the soft-cell count per map in its `fact` and declares a map
+  with none as *unmeasured* rather than passing silently, and the header says the break only
+  reds where soft cells exist.
+
+- [ ] **H157 (S)** `src/tests/difficulty.js` is at **exactly 600**, the cap, with **0 left**,
+  and the ceiling line printed it that way on every run tonight (2026-12-02: *"16 modules
+  within 50 of 600, nearest src/tests/difficulty.js at 600 (0 left)"*). It is not over the
+  cap, so nothing is red - and the next line any job adds to it breaks the rule, with no
+  warning that this is the file it will happen in. Sixteen modules sit within fifty.
+  *done-when:* the difficulty checks are split the way F3 split the others, by what the
+  caller needs, `difficulty.js` is under about 450 with every clause and id unchanged, and
+  the ceiling line of a full run names the new sizes.
 
 
 ## Block K — the Warden as an opponent

@@ -26842,3 +26842,81 @@ behind by the stray stamp earlier in this run (it held `dd41b41` while HEAD's bl
 did not say is that the refusal can be caused by its own leftovers, so the stamp blocks
 on itself. Restoring the generated file cleared it and nothing was lost - its only
 content is a hash, and that hash was stale.
+
+## H122: the route search is its own module, and the check that pinned it asked for a dead import (2026-12-02, the 02:00 run)
+
+**Retaken, a second time, and this time it holds.** `src/mapground.js` was **578 of the 600
+cap** and K16 - a swept body-clearance test, the next game-facing job in Block K - is queued
+to add to the same file. `route()` was composing three things that know nothing about a
+route: a breadth-first search over the proven edges, a firmness question about a cell, and
+the sampled walk along a segment. Those three are now `searchCells`, `firmCell` and
+`segmentOnGround` in **`src/mapgroundsearch.js`** (109 lines), free functions over the ground
+instance, and `mapground.js` is **490**. The move is verbatim: `this` became `g`, the
+signatures changed as briefed, and nothing else. `NEIGHBOURS` had to be **exported back**,
+because `deriveWardenGround` uses it too; `STEP_SLACK` went with the search, which is its
+only reader. `canWalk` stays a method - it is the public question the AI asks of a first leg
+(K11) - and now reads `segmentOnGround(this, a, b, margin)`. `_pullStraight` stayed: the
+string-pull belongs to the route. No forwarders were kept, and no import was left dead -
+`CUT_EPSILON`, `SKIN`, `walkable` and `standableFloors` all still have readers in
+`mapground.js`, which was checked rather than assumed.
+
+**Why it needed retaking at all.** It was built and reverted once (`c263495`, reverted by
+`f6e6657`, 2026-11-21): the move was faithful, its four clauses passed on both maps, and
+then `a-climb-beyond-reach-bumps-poses-and-sounds` on the **yard** stopped finishing -
+14,968ms clean, the 240s watchdog with H122 and nothing else. What H122 did to it was never
+identified. H125 cached `findTallFace`, the suspected tripwire, and landed 2026-11-22, which
+is the condition the queue entry set for retaking this. So the discipline this time was
+D100's: **measure that check three times a tree, before and after**, with the identical lone
+command both times, because a per-check ms is the backlog in front of it and not a cost
+(H131, H150) - a subset with other checks in it would not have been comparable.
+
+**Before**, on the clean tree at `328183e`: pass 3/3, **15,796 / 2,129 / 2,103 ms**. Run 1
+is the cold one and matches the 14,968ms the record already had.
+
+**After**, with the new module in the tree: pass 3/3, **15,386 / 2,027 / 1,302 ms**, no
+stall, no kill line, flaky empty. Every run is **faster** than its counterpart before, the
+cold one included, and the shape is the same - one cold run near 15s, then about 2s. The
+stall that reverted this job in November **did not reproduce**, and the done-when's "three
+times running on the yard" is met on the reading it asked for. Where the wall time went
+instead is F11's pipeline tail: runs 2 and 3 spent about **50s each** there while the
+check's own ms was 2,027 and 1,302, which is the renderer and not the check. The yard's
+run spread was 17% of the longest, against 34% on the before run.
+
+**The red was the check's, not the code's.** The first proof - 45 prefixes, both maps - came
+back **exit 1** with 45 passed and 1 failed on the plant and 40 and 1 on the yard, and the
+one red was the new check itself: *"a: mapground.js does not import firmCell from
+./mapgroundsearch.js"*. It does not, and it must not. `firmCell` is consulted by
+`searchCells` and by nothing else, so importing it into `mapground.js` would have been a
+**dead import** - the very thing the move was checked for two paragraphs up. The clause was
+asserting a fact the job was right to make false. Rewritten to be both true and stronger:
+`mapground.js` imports the **two** names it calls for itself, the new module **exports all
+three**, and `firmCell(` appears there **at least twice** - once as its own definition and
+once as the search's question - so a search that stopped asking would red. The fix was made
+in the lead's own hands, not sent back: it was four lines.
+
+**Proved.** 26 prefixes on both maps - the new check, the climb check and the **24-entry
+census set** - **26 of 26 on each map**, census not short, flaky empty, 0 console errors,
+exit 0. The check's own fact: *"mapground.js 490 lines (under 520) beside mapgroundsearch.js
+109, the one importing the other's searchCells and segmentOnGround and not the reverse, all
+three exported and the search still asking firmCell"* - then, on the **plant**, 17 of 17
+waypoint legs found a firm route with **639 intermediate cells all firm**, and `firmCell`
+agreed with an independent `groundUnder` on **all 25,304 cells, 277 of them soft**; on the
+**yard**, 22 of 22 legs, **398 intermediate cells**, and **15,328 cells with 0 soft**.
+
+**The break, and the thing it exposed.** `firmCell` returning `true` unconditionally, made
+from a scratchpad copy and restored from it byte for byte. The **plant went red** on exactly
+the clause it is for, naming the cells the search had stopped excluding: *"c: leg 13-14:
+intermediate cell (2.75, 6.00, 13.25) is not firm ... c: leg deck-ring: intermediate cell
+(-25.75, 0.60, -19.75) is not firm"*. The **yard stayed green**, and that is not a flaw in
+the break - **the yard has no soft cell at all**, so there is nothing there for the predicate
+to exclude and no edit to `firmCell` can red it. A two-map clause with a one-map proof should
+say so; queued as **H156**.
+
+**Found and not fixed.** `src/tests/difficulty.js` is at **exactly 600, the cap, with 0
+left**, printed on every run tonight by the ceiling line, with sixteen modules inside fifty -
+not red, and the next line anyone adds to that file breaks the rule (**H157**). And H110 has
+now cost this project a third time: all three of this job's runs lost their detail tails,
+`detailLength` reading **471**, **435** and **433** against a stored 400. What is new is that
+`detailLength` sits in the details JSON **beside** the cut string, so the harness measures
+the full length, keeps the number and discards the text - which is where to raise the cap or
+make it announce itself. Noted on H110.
