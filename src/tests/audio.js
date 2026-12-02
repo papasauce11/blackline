@@ -11,6 +11,8 @@
  */
 
 import { CONFIG } from '../config.js';
+import { spatialDestination } from '../systems/audiovoices.js';
+import { moduleText } from './moduletexts.js';
 
 const A = CONFIG.audio;
 
@@ -229,6 +231,66 @@ export function register(debugTools) {
         pass: problems.length === 0,
         detail: problems.length === 0
           ? `silent at ${A.tension.threshold - 10}, ${frequency}Hz pad running at ${A.tension.threshold + 25} (threshold ${A.tension.threshold}, max gain ${A.tension.maxGain})`
+          : problems.join('; '),
+      };
+    },
+  });
+
+  // The break to make (it must go red): in systems/audiovoices.js, add
+  // `import { occlusionFor } from './occlusion.js';` under the config import,
+  // or write `new AudioContext()` in any function there. Clause a goes red.
+  // The cap itself is held by `audio-voices-are-capped-and-released` above,
+  // which floods 200 one-shots: set VOICE_CAP to 1000 and that one goes red.
+  debugTools.registerAutoTest({
+    id: 'the-voice-plumbing-is-its-own-module',
+    spec: 'Section 3.1 / Section 14 / H154',
+    name: 'The voice plumbing lives in systems/audiovoices.js, which knows no other system, audio.js stays under 540 lines, and a blocked sound still gets its panner, lowpass and level',
+    run: async (h) => {
+      const audio = h.audio;
+      if (!audio.unlock()) return { pass: false, detail: 'no AudioContext available' };
+      const problems = [];
+
+      // a. The split, from source text (moduletexts holds one fetch per page).
+      const origin = location.origin;
+      const owner = await moduleText(origin, 'src/systems/audio.js');
+      const voices = await moduleText(origin, 'src/systems/audiovoices.js');
+      if (owner.error || voices.error) return { pass: false, detail: owner.error || voices.error };
+      // `_destination` stays as the world-aware seam; the other two are gone.
+      for (const name of ['_track', '_noiseSource']) {
+        if (new RegExp('^\\s+' + name + '\\(', 'm').test(owner.code)) problems.push(`audio.js still defines ${name}(`);
+      }
+      if (!/^\s+_destination\(/m.test(owner.code)) problems.push('audio.js lost the _destination( seam the occlusion checks wrap');
+      if (/createPanner/.test(owner.code)) problems.push('audio.js still builds a panner');
+      const names = /import\s*\{([^}]*)\}\s*from\s*'\.\/audiovoices\.js'/.exec(owner.said);
+      for (const name of ['spatialDestination', 'trackVoice', 'noiseSource']) {
+        if (!names || !names[1].split(',').map((n) => n.trim()).includes(name)) problems.push(`audio.js does not import ${name} from ./audiovoices.js`);
+      }
+      if (!/export const VOICE_CAP = 24;/.test(voices.said)) problems.push('audiovoices.js does not export VOICE_CAP = 24');
+      const imports = voices.said.split('\n').filter((line) => /^\s*import\b|\bfrom\s+'/.test(line));
+      if (imports.length !== 1 || !/from '\.\.\/config\.js'/.test(imports[0])) problems.push(`audiovoices.js imports ${JSON.stringify(imports)}, want config only`);
+      if (/from '\.\//.test(voices.said)) problems.push('audiovoices.js imports a sibling system');
+      if (/new\s+(Offline)?AudioContext/.test(voices.code)) problems.push('audiovoices.js constructs an audio context');
+
+      // b. The size the split bought.
+      const lines = owner.body.split('\n').length - (owner.body.endsWith('\n') ? 1 : 0);
+      if (lines >= 540) problems.push(`audio.js is ${lines} lines, the split was to leave it under 540`);
+
+      // d. The occlusion chain, built on the page's own context (no second one).
+      const at = { x: 1, y: 1, z: 2 };
+      const blocked = spatialDestination(audio.context, audio.buses, 'sfx', at, { blocked: true, cutoff: 900, gain: 0.5 });
+      const clear = spatialDestination(audio.context, audio.buses, 'sfx', at, { blocked: false });
+      const tag = blocked.occlusion;
+      if (!tag || !tag.filter || !tag.level) problems.push('a blocked sound has no filter and level on its panner');
+      else if (tag.filter.type !== 'lowpass' || Math.abs(tag.filter.frequency.value - 900) > 1 || Math.abs(tag.level.gain.value - 0.5) > 1e-6) problems.push('the blocked chain does not carry the cutoff and gain it was given');
+      if (clear.occlusion) problems.push('a clear sound was given an occlusion chain');
+      if (typeof clear.positionX === 'undefined' || clear.positionX.value !== at.x) problems.push('the clear sound was not a panner at its position');
+      for (const node of [blocked, clear]) node.disconnect();
+      if (tag) { tag.filter.disconnect(); tag.level.disconnect(); }
+
+      return {
+        pass: problems.length === 0,
+        detail: problems.length === 0
+          ? `audio.js ${lines} lines (under 540), audiovoices.js imports config only, no context built there; blocked chain lowpass 900Hz at 0.5, clear chain bare`
           : problems.join('; '),
       };
     },

@@ -23,6 +23,7 @@ import { openDeviceJournal } from './audiodevice.js';
 import { SOUND_BUILDERS } from './audiosounds.js';
 import { Ambience } from './ambience.js';
 import { occlusionFor } from './occlusion.js';
+import { spatialDestination, trackVoice, noiseSource } from './audiovoices.js';
 import { Ear } from './ear.js';
 import { RoomVerb } from './roomverb.js';
 import { Mixer } from './mixer.js';
@@ -31,9 +32,6 @@ import { TensionPad } from './tensionpad.js';
 const A = CONFIG.audio;
 /** Seed of the offline render's noise texture, so a rendered sound is the same samples every time. */
 const RENDER_NOISE_SEED = 0x53414d50; // "SAMP"
-
-/** Beyond this many simultaneous voices, new one-shots are dropped. */
-const VOICE_CAP = 24;
 
 /** Gives up the rest of this task and takes the next, as `AutoSuite.yieldTask()` does: a timer would be a second one in `src/` (F13). */
 function nextTask() {
@@ -434,72 +432,14 @@ export class AudioSystem {
   _stopTension() { this._pad.stop(); }
 
   // -------------------------------------------------------------------------
-  // Voice plumbing
+  // Voice plumbing: systems/audiovoices.js holds it; this is the one seam that
+  // knows the world, and tests/audio.js and tests/occlusion.js reach it by name.
   // -------------------------------------------------------------------------
 
-  /**
-   * A destination for a one-shot: a panner on the sfx bus, or the bus itself
-   * for UI. Section 14: everything is spatialised except UI and the pad.
-   */
+  /** A destination for a one-shot (Section 14); what the ear hears of it is asked here, not in the plumbing. */
   _destination(bus, position) {
-    if (bus === 'ui' || !position) return this.buses[bus];
-    const panner = this.context.createPanner();
-    panner.panningModel = 'HRTF';
-    panner.distanceModel = 'inverse';
-    panner.refDistance = A.panner.refDistance;
-    panner.maxDistance = A.panner.maxDistance;
-    panner.rolloffFactor = A.panner.rolloffFactor;
-    panner.positionX.value = position.x || 0;
-    panner.positionY.value = position.y || 0;
-    panner.positionZ.value = position.z || 0;
-    const heard = occlusionFor(this.map && this.map.collision, this._ear(), position);
-    if (heard.blocked) {
-      // Through a wall (I5): panner, lowpass, level, bus. Left on the panner so
-      // `_track` can tear it down with the voice and a check can see it.
-      const filter = this.context.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = heard.cutoff;
-      const level = this.context.createGain();
-      level.gain.value = heard.gain;
-      panner.connect(filter).connect(level).connect(this.buses[bus]);
-      panner.occlusion = { filter, level };
-    } else {
-      panner.connect(this.buses[bus]);
-    }
-    return panner;
-  }
-
-  /** Register a source so the voice count is honest and cleanup is guaranteed. */
-  _track(source, chain) {
-    if (this.voices.size >= VOICE_CAP) {
-      this.dropped++;
-      return false;
-    }
-    this.voices.add(source);
-    this.played++;
-    source.onended = () => {
-      this.voices.delete(source);
-      try {
-        source.disconnect();
-        for (const node of chain) {
-          node.disconnect();
-          if (node.occlusion) {
-            node.occlusion.filter.disconnect();
-            node.occlusion.level.disconnect();
-          }
-        }
-      } catch (error) {
-        /* already torn down */
-      }
-    };
-    return true;
-  }
-
-  _noiseSource() {
-    const source = this.context.createBufferSource();
-    source.buffer = this._noiseBuffer;
-    source.loop = true;
-    return source;
+    const heard = position && bus !== 'ui' ? occlusionFor(this.map && this.map.collision, this._ear(), position) : null;
+    return spatialDestination(this.context, this.buses, bus, position, heard);
   }
 
   // -------------------------------------------------------------------------
@@ -532,7 +472,7 @@ export class AudioSystem {
   _noiseBurst(position, { bus = 'sfx', filterType, frequency, duration, gain, sweepTo, delay = 0 }) {
     const context = this.context;
     const at = context.currentTime + delay;
-    const source = this._noiseSource();
+    const source = noiseSource(this.context, this._noiseBuffer);
     const filter = context.createBiquadFilter();
     filter.type = filterType;
     filter.frequency.value = frequency;
@@ -546,7 +486,7 @@ export class AudioSystem {
 
     const destination = this._destination(bus, position);
     source.connect(filter).connect(envelope).connect(destination);
-    if (!this._track(source, [filter, envelope, destination])) return false;
+    if (!trackVoice(this, source, [filter, envelope, destination])) return false;
     source.start(at);
     source.stop(at + duration);
     return true;
@@ -567,7 +507,7 @@ export class AudioSystem {
 
     const destination = this._destination(bus, position);
     osc.connect(envelope).connect(destination);
-    if (!this._track(osc, [envelope, destination])) return false;
+    if (!trackVoice(this, osc, [envelope, destination])) return false;
     osc.start(at);
     osc.stop(at + duration);
     return true;
