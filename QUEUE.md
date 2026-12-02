@@ -1787,6 +1787,19 @@ the end of this list, never ahead of a game-facing job.
   the ceiling line of a full run names the new sizes.
 
 
+- [ ] **H158 (S)** `RoomVerb.update` forms its values before it checks it has any, and only
+  `audio.js` stops it throwing. Found by review of I10, 2026-12-02. `update()` calls
+  `valuesFor(volume, context && context.sampleRate)` **above** its `if (!this.nodes) return`,
+  and since I10 a finite volume with no rate throws by design - so a verb driven while the
+  audio system has no context would throw once a frame. It cannot happen today: `step()` in
+  `src/systems/audio.js` returns early on `!this.context`, so `update` is never reached
+  without one. That guard is load-bearing and **nothing holds it** - a check that drove the
+  verb directly, or a future caller, would find the throw. *done-when:* either `update`
+  reads its rate after the guard it already has, or a check drives `RoomVerb.update` on a
+  verb whose audio has no context and holds that it is a no-op rather than a throw; the
+  no-rate throw itself stays, since a guessed rate is what I10 removed.
+
+
 ## Block K — the Warden as an opponent
 
 A third-sized pass (D50). The rule to protect: the Warden stays grounded.
@@ -2701,31 +2714,7 @@ Josh (D50): no music. The map's own sound carries it.
   sets its size. Lands after I3, whose `roomverb.js` it is.
   — **done 2026-12-01** (`64486b7`, with `1c97bb4` correcting the reason its own measurements disproved): **the recorded cause was false.** `damping` hangs off the output tap, not inside the feedback loop, so the decay never passes through it; the loss is the DelayNode's fractional-sample read (the Hall's line is 3721.68 samples — forced whole it holds **1.833s** with its tap train decaying at exactly `g`, against **1.6586s** fractional). `shortfallFor(volume)`, off a measured `lossPerPass` **0.022**, replaces the flat `check.dampingShortfall`; `check.shortfallCeiling` holds the derived figure under the guess it replaced. The Hall's lower edge narrows **1.491s → 1.556s**. **37 of 37 on both maps**, flaky empty, 0 console errors: Turbine Hall 1.659s of 1.784s (derived 0.114s, flat was 0.178s), Office West 0.429s of 0.425s (0.017s / 0.042s), Bay C 1.439s of 1.479s (0.091s / 0.148s), Bay B 1.452s of 1.497s (0.092s / 0.150s), pins 4.61x against a floor of 3x. **The break** - `lossPerPass` set to 0 (the brief's suggested 1 gives `log(0)` and a NaN) - read red on both maps on clause (b) alone: *"Turbine Hall (4392 m3) holds a sound 1.659s, tailForVolume says 1.784s (allowed 1.670s to 1.814s, shortfall derived 0.000s)"* and, per room, *"derives a shortfall of 0.000s, want more than nothing and under the flat 0.178s it replaced"*. **Two findings queued:** the loop's period is the delay plus one 128-sample render quantum, so every room runs long by up to 3.4% at the Hall and 9.7% at 500 m3 and `valuesFor` sizes the feedback from a period the loop does not have — **I10**, game-facing; and the upper edge still does not cover a whole-sample line (0.049s over at hall size, latent) — **I11**. One trap for the next builder: sweeping `CONFIG.acoustics.damping` from a probe reads flat and is an artifact, since the change never reaches the module's own config object — the filter has to be swept on the live node.
 
-- [ ] **I10 (S)** Every room holds its sound longer than it was sized to, and the
-  reason is one render quantum. Found by I8's probe, 2026-12-01, and it is the half
-  of the shortfall that pulls the other way. `valuesFor` derives the feedback from
-  `g = 10^(-3 * delay / tail)`, which is exact only if a pass round the loop takes
-  `delay` seconds. **In Chrome it takes `delay + 128/44100`** - the DelayNode's read
-  is quantised to the render block, so the Hall's 3721.7-sample line returns taps
-  **3850** samples apart. Measured: the tap count in every render is exactly
-  `floor(3 ln10 / (-ln g - ln L))` periods of `delay + 128/44100`, which predicted
-  all six volumes on the ladder with no residual. The tail is therefore **long** by
-  up to **3.4% at the Hall and 9.7% at 500 m3** - the small rooms worst, because
-  the quantum is a bigger share of a short line - and the measured numbers come in
-  under target only because I8's interpolation loss is the larger of the two
-  effects at hall size. At 500 and 800 m3 the quantum wins outright and the
-  measured tail sits **above** `tailForVolume` (0.362s of 0.350s, 0.670s of 0.660s),
-  inside `slackSeconds` and so never noticed.
-  Game-facing: an office rings 3% longer than the curve says it should, and the
-  curve is the only thing deciding what a room sounds like.
-  *done-when:* `valuesFor` derives `g` from the period the loop actually has
-  (`delay + CONFIG.acoustics.renderQuantum / rate`, the quantum named rather than
-  guessed, and the rate read off the context rather than assumed 44100 - the check
-  pins 44100 but a player's device does not), the ladder is re-measured against the
-  new `g`, and clause (b)'s upper edge is held with the quantum accounted for so
-  the small rooms stop passing on slack. **Read I8 and D-note first**, and expect
-  `lossPerPass` to need re-fitting once `g` moves, since the two were measured
-  together.
+- [x] **I10 (S)** The room feedback is sized to the loop's period - done 2026-12-02, under Done (`9cdb01e`). `CONFIG.acoustics.renderQuantum` 128, a private `periodFor`, and the sample rate read off the context with a throw rather than a guessed 44100. `lossPerPass` re-fitted from the measured tap counts and **unmoved at 0.022** (x in [0.0182, 0.0256]). Clause (b)'s upper edge is `measured <= want`, no slack. The two errors had been cancelling: 500 m3 0.362 -> 0.329s of 0.350, the Hall unmoved at 1.659s because its tail is a whole 19 taps. Follow-up H158.
 
 - [ ] **I11 (S)** Clause (b)'s upper edge does not cover the one case that would
   break it. Found and disclosed by I8's builder, 2026-12-01, not fixed. A tail may

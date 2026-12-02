@@ -26920,3 +26920,79 @@ now cost this project a third time: all three of this job's runs lost their deta
 `detailLength` sits in the details JSON **beside** the cut string, so the harness measures
 the full length, keeps the number and discards the text - which is where to raise the cap or
 make it announce itself. Noted on H110.
+
+## I10: a room's tail is sized to the loop's period, and the two errors had been cancelling (2026-12-02, the 02:00 run)
+
+**The bug, as I8's probe left it.** `valuesFor` derived the feedback from
+`g = 10^(-3 * delay / tail)`, which is exact only if one trip round the delay loop takes
+`delay` seconds. In Chrome it takes **`delay + 128/sampleRate`**: a DelayNode's read is
+quantised to the render block, so the Hall's 3,721.7-sample line returns taps **3,850**
+apart. Every room therefore rang **long** - up to 3.4% at the Hall and 9.7% at 500 m3, the
+small rooms worst because the quantum is a bigger share of a short line - and the curve is
+the only thing deciding what a room sounds like.
+
+**The fix.** `CONFIG.acoustics.renderQuantum` is **128**, named in config with a comment
+saying it is the renderer's constant and not a tuning knob. A private `periodFor(delay,
+rate)` is the one place the period is formed, and `valuesFor(volume, rate)` and
+`shortfallFor(volume, rate)` both take the rate **off the context** - `RoomVerb.start` from
+`context.sampleRate`, `update` from `(this.context || this.audio.context).sampleRate`. A
+finite volume asked without a rate **throws** rather than falling back to 44100: the quantum
+is a count of samples, so a guessed rate sizes every room wrong and does it quietly. The
+check pins 44100; a player's device does not.
+
+**`shortfallFor` moved with it.** A pass is a period, not a `delayTime`, so the passes it
+counts are periods now - which makes the derived shortfall smaller and the clause's lower
+edge slightly tighter, not looser.
+
+**`lossPerPass` was re-fitted and did not move, which is the honest result.** It was measured
+together with the old `g` (I8), so moving `g` should move the fit. The builder solved, per
+rung, the interval of `x = -ln(1 - lossPerPass)` that reproduces that rung's **measured tap
+count** - an integer, so a robust target - and intersected the intervals across the ladder:
+**x in [0.0182, 0.0256]**. The standing 0.022 gives x = 0.02225, inside it and near the
+middle (0.0219). So the number stays at **0.022**, now measured rather than carried. A
+noisier amplitude-over-g cross-check read 0.000 / 0.0145 / 0.0205 / 0.0206 / 0.0230 / 0.0293,
+early taps losing more than the mean.
+
+**The two errors had been cancelling, and that is the finding.** Measured tails, before and
+after, against target: 500 m3 **0.362 -> 0.329** of 0.350; 800 m3 **0.670 -> 0.625** of
+0.660; 1,500 m3 1.027 -> 0.967 of 1.075; 2,800 m3 1.445 -> 1.369 of 1.487; and the two Hall
+rungs (4,392 and 4,500 m3) **did not move at all** - 1.659 and 1.670 - because their tail is
+a whole number of taps and the old and new `g` both give 19 of them, the 3.4% change being
+less than one 0.087s tap. So the quantum was lengthening every tail while I8's
+fractional-sample loss was shortening it, and at hall size the loss was the larger of the
+two. With the quantum out of `g`, the loss carries the whole deficit alone and every rung
+now sits **at or under** the curve instead of over it. The tap-quantised tail is a staircase
+in volume, which is what **I11** must expect of its whole-sample upper edge.
+
+**Clause (b)'s upper edge lost its slack, by derivation and not by widening.** It was
+`measured <= want + slackSeconds`; it is now `measured <= want`. The curve is a ceiling, and
+500 and 800 m3 stop passing on 0.03s of slack that was hiding the whole effect.
+`slackSeconds` now serves the lower edge only, and its comment says so.
+
+**Proved.** 33 prefixes on both maps - the room verb, the audio graph, the buses, the bed,
+the occlusion, the ear, the device and the **24-entry census set** - **33 of 33 on each map**,
+census not short, flaky empty, 0 console errors, exit 0; the check costs 3,421ms on the plant
+and 3,449ms on the yard. Its fact: *"500 m3 period 1451.0 samples (1323.0 + quantum 128)
+feedback 0.5224, 4500 m3 period 3876.5 samples (3748.5 + quantum 128) feedback 0.7137; pins
+0.329s -> 1.670s (5.08x, floor 3x)"*, then **Office West 560 m3 at 0.393s of 0.425s**
+(shortfall derived 0.016s where the flat guess was 0.042s) and **Turbine Hall 4392 m3 at
+1.659s of 1.784s** (0.110s against 0.178s) on the plant; **Bay C 2765 m3 at 1.363s of
+1.479s** (0.087s / 0.148s) and **Bay B 2842 m3 at 1.375s of 1.497s** (0.089s / 0.150s) on the
+yard; outdoors slaps 0.097 at 0.2201s against a wanted 0.22s.
+
+**Found and not fixed.** `RoomVerb.update` forms its values **before** the `!this.nodes`
+early return, so a verb driven without a context would throw on the new rate guard.
+`audio.js`'s `step()` returns early on a missing context, which is the only thing preventing
+it, and nothing holds that guard. Queued as **H158**.
+
+**The break.** `periodFor` returning the bare `delay`, made from a scratchpad copy and
+restored from it byte for byte: **both maps red** on clause (f), on every rung of the
+ladder - *"1 m3 sets a feedback of 0.553168, want 0.522370 = 10^(-3 * (0.03000s +
+128/44100) / 0.3500s)"*, and the same at 100, 499, 500, 501 and up. Both maps, because the
+clause reads the config's ladder and not either map's declared rooms.
+
+**And H110 cost more here than it yet has.** The break's `detailLength` was **1,524** on the
+plant and **1,398** on the yard against a stored 400, so **1,124 characters of the red were
+discarded** - enough that the details file cannot tell me whether clause (b) reddened beside
+(f), only that (f) did on every rung. A break whose reading is 1.5KB is exactly the case the
+cap makes unreadable.
