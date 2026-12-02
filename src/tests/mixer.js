@@ -17,6 +17,7 @@
  */
 
 import { CONFIG, SETTINGS } from '../config.js';
+import { moduleText } from './moduletexts.js';
 
 const A = CONFIG.audio;
 const SLIDER = { sfx: 'bl-vol-fx', ambience: 'bl-vol-amb', ui: 'bl-vol-ui' };
@@ -198,11 +199,17 @@ export function register(debugTools) {
         // from unlock() means anything. The two assignments are told apart by
         // which method's body the line sits in (a method opens at two spaces of
         // indent and closes at the next line that is two spaces and a brace).
-        const text = await fetch(`${location.origin}/src/systems/audio.js`).then((r) => (r.ok ? r.text() : null));
-        if (text === null) {
-          problems.push('src/systems/audio.js is not served, so unlock() could not be read');
+        // The text comes from tests/moduletexts.js, which H96 made the one
+        // reader of the tree: audiocontext.js's owner census has already read
+        // this very file, so this costs no fetch and no entry of the Resource
+        // Timing buffer that requestbuffer.js counts - and a fetch of a path
+        // under src/ from a module under src/tests/ is that check's own red,
+        // which is how this clause first shipped and what it cost (H96).
+        const read = await moduleText(location.origin, 'src/systems/audio.js');
+        if (read.error) {
+          problems.push(`${read.error}, so unlock() could not be read`);
         } else {
-          const lines = text.split(/\r?\n/);
+          const lines = read.body.split(/\r?\n/);
           const bodyOf = (name) => {
             const from = lines.findIndex((line) => new RegExp(`^  (async )?${name}\(.*\) \{$`).test(line));
             if (from < 0) return null;
