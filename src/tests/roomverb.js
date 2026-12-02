@@ -243,11 +243,12 @@ export function register(debugTools) {
           if (!(m.seconds <= high + SKIRT_SAMPLES / RATE && m.seconds >= low)) {
             problems.push(`b: ${room.name} (${volume.toFixed(0)} m3, delay ${samplesAt(volume)}) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s (allowed ${low.toFixed(3)}s to the derived ${high.toFixed(3)}s, shortfall derived ${short.toFixed(3)}s)`);
           }
-          // The derived allowance has to be tighter than the flat guess it replaced. A line that loses nothing is not what the render shows of a fractional delay, but a room on a whole-sample delay really does lose nothing and is not asked to.
-          const samples = valuesFor(volume, RATE).delay * RATE;
-          const whole = Math.abs(samples - Math.round(samples)) < 1e-6;
-          if (!((whole ? short >= 0 : short > 0) && short < flat)) {
-            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3, delay ${samplesAt(volume)}) derives a shortfall of ${short.toFixed(3)}s, want ${whole ? 'no less than nothing' : 'more than nothing'} and under the flat ${flat.toFixed(3)}s (${K.shortfallCeiling} of ${want.toFixed(3)}s) it replaced`);
+          // The derived allowance has to be tighter than the flat guess it replaced, and a line that loses nothing is not what the render shows.
+          // I11 left this at `> 0` on purpose: `shortfallFor` takes its loss from a flat `lossPerPass` and never from the
+          // delay's fractional sample, so this asks nothing of a room's dimensions and a whole-sample room is no exception.
+          // It is also what gives the `lossPerPass = 0` break below its bite.
+          if (!(short > 0 && short < flat)) {
+            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3, delay ${samplesAt(volume)}) derives a shortfall of ${short.toFixed(3)}s, want more than nothing and under the flat ${flat.toFixed(3)}s (${K.shortfallCeiling} of ${want.toFixed(3)}s) it replaced`);
           }
           measured.push(m);
           notes.push(`${room.name} ${volume.toFixed(0)} m3: ${m.seconds.toFixed(3)}s of ${want.toFixed(3)}s (ceiling ${high.toFixed(3)}s, shortfall derived ${short.toFixed(3)}s, flat was ${flat.toFixed(3)}s)`);
