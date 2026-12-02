@@ -10,8 +10,8 @@
  * climbing cells at z -19.75 against a declared crossMax of -20.1. They are
  * genuinely standable and the flood is not what this changes. What is true, and
  * what nothing held, is that such a cell is never firm: its own centre has no
- * tread under it, and `_firm` (K14) is exactly that question. The route planner
- * leans on it, so this pins the ground it leans on.
+ * tread under it, and `firmCell` (K14, mapgroundsearch.js) is exactly that
+ * question. The route planner leans on it, so this pins the ground it leans on.
  *
  * Reads the map's declared staircases against the Warden's ground and drives
  * nothing. Registered from tests/index.js. Nothing here imports main.js
@@ -53,7 +53,7 @@ export function register(debugTools) {
           const along = stair.axis === 'x' ? x : z;
           if (along < stair.bottom || along > stair.top || !(y > lowest && y < highest)) return;
           climbing++;
-          // `_firm` asks about a cell's CENTRE, so the declared range is held
+          // `firmCell` asks about a cell's CENTRE, so the declared range is held
           // against the centre too. Against the cell's footprint it would call
           // every edge cell a failure, which is the wrong question: the half
           // cell that overhangs the edge is the flood's sliver, by design.

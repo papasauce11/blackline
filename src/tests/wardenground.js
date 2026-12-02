@@ -23,10 +23,25 @@
  * fixed step, asking on every frame that its feet are on its ground and, for
  * as long as it is walking the deck, that they are not a step below it.
  *
+ * The second check here (H122) holds the split that took the route search and
+ * the firmness predicate out of mapground.js into mapgroundsearch.js: read from
+ * source, sized, and then run - the search on the live ground, and every
+ * intermediate cell of the route the AI's own margin asks for held to the
+ * collision world's answer and not to `firmCell`'s.
+ *
+ * **The break to make** (it must go red): in `mapgroundsearch.js`, make
+ * `firmCell` `return true` unconditionally. Clause c goes red on "every
+ * intermediate cell is firm" - the firm search then walks the rim cells the
+ * flood proved, and `groundUnder` says none of them has deck under its centre
+ * - and on the sweep that holds `firmCell` to `groundUnder` cell by cell.
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
 import { CONFIG } from '../config.js';
+import { groundUnder } from '../groundprobe.js';
+import { searchCells, firmCell, segmentOnGround } from '../mapgroundsearch.js';
+import { moduleText } from './moduletexts.js';
 import { AI_STATE } from '../systems/ai.js';
 import { CHARGE } from '../systems/objective.js';
 import { plantAt } from './plantspots.js';
@@ -133,6 +148,158 @@ function walkRing(h) {
     problems,
     fact: `the deck ring from (${RING_STAND.x}, ${deck}, ${RING_STAND.z}) to ${RING_NODE_TAG}: ${frames} frames over ${points} route points, `
       + `lowest feet on the deck ${lowest.y.toFixed(2)}m (${lowest.x.toFixed(2)}, ${lowest.z.toFixed(2)}) against its ${deck}m, ${arrived ? 'arrived' : 'did not arrive'}`,
+  };
+}
+
+/** `mapground.js` is held under this many lines; the move took it from 578. */
+const GROUND_LINES = 520;
+/** Legs shorter or longer than this (metres) are not the search's to prove: too short to bend, too long for the cap. */
+const LEG_NEAR = 3;
+const LEG_FAR = 25;
+
+/** A module's line count, as `wc -l` counts it. */
+const lineCount = (body) => body.split('\n').length - (body.endsWith('\n') ? 1 : 0);
+
+/** Where a cell id is: grid indices, which floor, and the floor's height. */
+function cellOf(g, id) {
+  const k = id % 4;
+  const key = (id - k) / 4;
+  const i = key % g.nx;
+  const j = (key - i) / g.nx;
+  return { i, j, k, y: g.columns.get(key)[k] };
+}
+
+/**
+ * Legs read off the map's own waypoint graph: each link whose two ends are on
+ * the ground, on one floor, a few metres apart. Nothing plant-only - the yard
+ * has its own graph - and the plant's deck-ring leg is added when it is there.
+ */
+function groundLegs(h) {
+  const g = h.map.wardenGround;
+  const legs = [];
+  for (const a of h.map.waypoints) {
+    if (!a) continue;
+    for (const id of a.links) {
+      const b = h.map.waypoints[id];
+      if (!b || b.id < a.id) continue;
+      const d = Math.hypot(b.position.x - a.position.x, b.position.z - a.position.z);
+      if (d < LEG_NEAR || d > LEG_FAR || Math.abs(b.position.y - a.position.y) > W.stepHeight) continue;
+      const start = g.cellAt(a.position);
+      const goal = g.cellAt(b.position);
+      if (start && goal) legs.push({ from: a.position, to: b.position, start, goal, tag: `${a.id}-${b.id}` });
+    }
+  }
+  const node = h.map.waypoints.find((n) => n && n.tag === RING_NODE_TAG);
+  const deck = Math.max(...h.map.waypoints.filter(Boolean).map((n) => n.position.y));
+  const stand = { x: RING_STAND.x, y: deck, z: RING_STAND.z };
+  const ring = node && g.cellAt(stand) ? g.cellAt(node.position) : null;
+  if (ring) legs.push({ from: stand, to: node.position, start: g.cellAt(stand), goal: ring, tag: 'deck-ring' });
+  return legs;
+}
+
+/** The ids of a search's chain from goal back to start, or null if it does not reach start. */
+function chainOf(parent, startId, goalId) {
+  const ids = [];
+  for (let id = goalId; id !== undefined; id = parent.get(id)) {
+    ids.push(id);
+    if (id === startId) return ids;
+    if (ids.length > parent.size) return null;
+  }
+  return null;
+}
+
+async function checkSplit(h) {
+  const problems = [];
+  const origin = location.origin;
+  const ground = await moduleText(origin, 'src/mapground.js');
+  const search = await moduleText(origin, 'src/mapgroundsearch.js');
+
+  // a. The split, read from source.
+  for (const name of ['_search', '_firm', '_segmentOnGround']) {
+    if (new RegExp(`^\\s*${name}\\(`, 'm').test(ground.code)) problems.push(`a: mapground.js still defines ${name}()`);
+  }
+  for (const name of ['searchCells', 'firmCell', 'segmentOnGround']) {
+    const from = new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*'\\./mapgroundsearch\\.js'`);
+    if (!from.test(ground.body)) problems.push(`a: mapground.js does not import ${name} from ./mapgroundsearch.js`);
+  }
+  if (/class\s+WardenGround/.test(search.code)) problems.push('a: mapgroundsearch.js declares WardenGround: the class has moved with the search');
+  if (/from\s*'\.\/mapground\.js'/.test(search.body)) problems.push('a: mapgroundsearch.js imports ./mapground.js: a cycle, and layering is downward');
+
+  // b. The size the split bought.
+  const lines = lineCount(ground.body);
+  if (!(lines < GROUND_LINES)) problems.push(`b: mapground.js is ${lines} lines, not under ${GROUND_LINES}: the split has been folded back`);
+
+  // c. The search is live and composed.
+  const g = h.map.wardenGround;
+  const legs = groundLegs(h);
+  if (!legs.length) problems.push("c: no waypoint link has both ends on the Warden's ground to search between");
+  let chained = null;
+  let routed = 0;
+  let intermediates = 0;
+  for (const leg of legs) {
+    const startId = g.cellId(leg.start.i, leg.start.j, leg.start.k);
+    const goalId = g.cellId(leg.goal.i, leg.goal.j, leg.goal.k);
+    const plain = searchCells(g, startId, goalId, false);
+    if (plain && !chained) {
+      const ids = chainOf(plain, startId, goalId);
+      if (!ids || ids.length < 2) problems.push(`c: leg ${leg.tag}: the parent map does not chain from goal back to start`);
+      else chained = `${leg.tag} over ${ids.length} cells`;
+    }
+    // What route() does when asked for a margin: the firm search first.
+    const firm = searchCells(g, startId, goalId, true);
+    if (!firm) continue;
+    routed++;
+    const ids = chainOf(firm, startId, goalId) || [];
+    for (let n = 1; n < ids.length - 1; n++) {
+      const cell = cellOf(g, ids[n]);
+      intermediates++;
+      const under = groundUnder(g.collision, g.centreX(cell.i), g.centreZ(cell.j), cell.y, g.step);
+      if (!firmCell(g, cell.i, cell.j, cell.k, cell.y) || !under) {
+        if (problems.length < 6) problems.push(`c: leg ${leg.tag}: intermediate cell (${g.centreX(cell.i).toFixed(2)}, ${cell.y.toFixed(2)}, ${g.centreZ(cell.j).toFixed(2)}) is not firm`);
+      }
+    }
+  }
+  if (legs.length && !chained) problems.push('c: no leg of the waypoint graph searched through to a goal');
+  // firmCell is the collision world's answer, cell by cell, for the whole ground.
+  let cells = 0;
+  let soft = 0;
+  let wrong = 0;
+  g.forEach((x, y, z) => {
+    const at = g.indexAt(x, z);
+    const k = g.floorsAt(x, z).indexOf(y);
+    cells++;
+    const truth = groundUnder(g.collision, x, z, y, g.step);
+    if (!truth) soft++;
+    if (firmCell(g, at.i, at.j, k, y) !== truth) wrong++;
+  });
+  if (wrong) problems.push(`c: firmCell disagrees with groundUnder on ${wrong} of ${cells} cells`);
+
+  // d. The route of a known leg keeps its shape.
+  let shape = 'no leg to route';
+  const leg = legs[0];
+  if (leg) {
+    const route = g.route(leg.from, leg.to, Infinity, null, CONFIG.ai.routeEdgeMargin);
+    if (!route || route.length < 2) problems.push(`d: leg ${leg.tag}: route() gave ${route ? route.length : 'no'} point(s)`);
+    else {
+      // A pulled segment is longer than a cell and was tested by the pull; an
+      // adjacent pair is a cell edge the flood proved and the pull never asks.
+      let pulled = 0;
+      for (let n = 1; n < route.length; n++) {
+        if (Math.hypot(route[n].x - route[n - 1].x, route[n].z - route[n - 1].z) <= g.cell * 1.5) continue;
+        pulled++;
+        if (!segmentOnGround(g, route[n - 1], route[n])) problems.push(`d: leg ${leg.tag}: segment ${n} of the route is not walkable`);
+      }
+      shape = `leg ${leg.tag}: ${route.length} points, ${pulled} pulled segments walkable`;
+    }
+  }
+
+  return {
+    pass: problems.length === 0,
+    detail: problems.length === 0
+      ? `mapground.js ${lines} lines (under ${GROUND_LINES}) beside mapgroundsearch.js ${lineCount(search.body)}, the one importing the other's three names and not the reverse; `
+        + `the search chained ${chained} and ${routed} of ${legs.length} legs found a firm route with ${intermediates} intermediate cells all firm; `
+        + `firmCell agrees with groundUnder on all ${cells} cells (${soft} of them soft); ${shape}`
+      : problems.join('; '),
   };
 }
 
@@ -247,6 +414,18 @@ export function register(debugTools) {
             + `${DESCENT}m over it - a stair walked down), highest ${highest.toFixed(2)}m; ${ring.fact}`
           : problems.concat(off > 3 ? [`${off} steps off the ground in all`] : []).join('; '),
       };
+    },
+  });
+
+  debugTools.registerAutoTest({
+    id: 'the-ground-search-and-the-firmness-predicate-are-their-own-module',
+    spec: 'Section 3.1; Block A phase 8 (A8), K14; H122',
+    name: "The Warden ground's route search, firmness test and segment walk live in mapgroundsearch.js, mapground.js is under its size, and the search chains, firm routes have only firm cells, and a known leg routes to walkable segments",
+    run: async (h) => {
+      h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: true, objective: true });
+      h.menu.hide();
+      h.input.clearAll();
+      return checkSplit(h);
     },
   });
 }
