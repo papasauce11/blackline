@@ -27059,3 +27059,57 @@ import list it objected to: *"audiovoices.js imports [\"import { CONFIG } from
 '../config.js';\", \"import { occlusionFor } from './occlusion.js'; ...\"], want config only;
 audiovoices.js imports a sibling system"*. `detailLength` **234**, so for once nothing was
 cut - H110 bites the long readings, and this clause's is short.
+
+## Record batch H122/I10/H154: green on the first pass, and the details file does not say what the record said it says (2026-12-02, the 02:00 run)
+
+The closing verify ran at `a252d89` on a clean tree, no `--subset` and no `--runs`, so both
+maps twice. **Green, and on the first attempt** - unlike each of the last three batches, which
+spent a second verify on a red the first one found. Plant **295 / 1 / 10** twice (1,611,607
+and 1,626,730ms), yard **277 / 1 / 28** twice (1,208,596 and 1,221,654ms); **flaky empty,
+nothing skipped, 0 console errors, exit 0**, about 1h37m of wall for 94.7m of run time.
+**306 registered checks on each map**, up two from 304: one new check each from H122 and
+H154, with I10 extending a check it already had.
+
+**The one red is the benched H140 frame-budget check**, on all four runs, worst viewpoints
+`deck-south@2` at 863.80 and 1,016.50ms on plant and `store-west-south@3` 857.20ms and
+`site C@2` 1,041.30ms on yard - each on one sample and not a median, which is the check's own
+sentence about itself. The bench drop is applied at summary time, so `suite: OK` and exit 0
+print beside it.
+
+**And here the record was wrong about its own tooling.** HANDOFF.md's AUTO suite row has
+asserted since the twelve-job batch that the details file *"carries its own verdict on the
+benched check: it is listed under `expectedRed`"*. It is not. In this run's details file
+`expectedRed` is **empty**, `unexpectedGreen` is empty, the top-level `red` array is empty,
+and the check appears under **`benched`** with outcome `fail`, plus `pass: false` in each
+run's own results array. Either the shape changed or the sentence was written from what
+somebody expected the file to hold rather than from the file - and the row that asserted it
+was itself written the same night the claim first appeared, which makes the second reading the
+likelier one. The row now says **read `benched`, not `expectedRed`**, because a lead checking
+"is the one red the expected one?" against an empty `expectedRed` array would read a green
+suite as an unattributed red. `skipsWithheld`, `benchDropsWithheld` and `otherRunners` are all
+empty, and `besideOtherRunners` is false.
+
+**What the timings settle for H122.** The November revert was about cost: a faithful split
+with four green clauses froze a quarter of the yard's run. The yard's two runs here are
+1,208,596 and 1,221,654ms against the last green verify's 1,227,519 and 1,196,206 - inside the
+same band, in both directions, so the split taken again cost the yard nothing at the whole-run
+scale either. That is the second measurement to say so; the first was the yard climb check
+three times a tree on the identical lone-check command (the job's own entry).
+
+**Two readings, neither a verdict.** F16: both maps spread **1%** (plant 15,123ms, yard
+13,058ms), and **the pipeline wait swapped maps** - plant's wait spreads 10,019ms where the
+yard's spreads **207ms**, the reverse of the last two verifies. The wait is still where the
+variance lives; which map it lands on is not stable, and no run-pair has disagreed since F11.
+H79: **46 plant and 46 yard** checks answered differently between the two runs of their map,
+one more each than the last batch's 45.
+
+**The ceiling line reads 15 modules within 50 of 600, nearest `src/tests/difficulty.js` at
+600 (0 left) - of 274 this run loaded.** Two splits took two files out of the cluster in one
+run, which is the first time that has happened; the loaded count rose by the two new modules.
+The leader has not moved and has nothing left, which is **H157**, filed this run.
+
+**Landed:** ten commits, three jobs, 64 minutes of working time (02:15 to 03:19, inside D79),
+three builders inside D81, **no PM call**. The three builder worktrees are removed (H109),
+each proved to hold exactly one commit off `328183e` - its own job, landed. Ten older
+`agent-*` trees remain under H153, whose entry names five; the count is ten, and there is an
+eleventh unregistered directory beside them that `git worktree list` does not know about.

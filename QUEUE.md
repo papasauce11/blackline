@@ -1761,10 +1761,10 @@ the end of this list, never ahead of a game-facing job.
   reds where soft cells exist.
 
 - [ ] **H157 (S)** `src/tests/difficulty.js` is at **exactly 600**, the cap, with **0 left**,
-  and the ceiling line printed it that way on every run tonight (2026-12-02: *"16 modules
+  and the ceiling line printed it that way on every run tonight (2026-12-02, the closing verify: *"15 modules
   within 50 of 600, nearest src/tests/difficulty.js at 600 (0 left)"*). It is not over the
   cap, so nothing is red - and the next line any job adds to it breaks the rule, with no
-  warning that this is the file it will happen in. Sixteen modules sit within fifty.
+  warning that this is the file it will happen in. Fifteen modules sit within fifty, down from seventeen because H122 and H154 each took a file out of the cluster.
   *done-when:* the difficulty checks are split the way F3 split the others, by what the
   caller needs, `difficulty.js` is under about 450 with every clause and id unchanged, and
   the ceiling line of a full run names the new sizes.
@@ -2030,7 +2030,7 @@ K4, K5, K7.
 - [x] **K13 (S)** A leg to a stair node arrives under the stair — done 2026-11-20, under Done. `floored` on every ground-laid point of `_pathTo` and the floor condition in `_followRoute` (`src/systems/ainav.js`), `CONFIG.ai.waypointArriveRise` 0.5 (PROVISIONAL), clause (c) and `stairNodes()` on `a-warden-starting-a-patrol-leg-anywhere-reaches-its-node`. `bf0460b`.
 - [x] **K14 (S)** The deck ring walks off the deck — done 2026-11-20, under Done. **Measured, and it was none of the three guesses.** Every route point was on a `wardenGround` cell and no segment crossed a gap: `standableFloors` counts a cell as ground when *any sliver* of the footprint overlaps a top face, so the flood admits cells whose **centre is over the void** — the hall void's rim at x -27.25 and z -19.75, both inside `HALL_VOID`. The Warden walked 24m of them, the line wandered 0.1m, the sliver went, and it fell at (-26.89, 5.66, 5.18) on the **south** run, not near (-11, -19.8) where K11 put it. `route()` in `src/mapground.js` now runs the BFS over **firm** cells first when `margin > 0` (`_firm`, `groundUnder` at the cell's own centre, cached) and falls back to the old search over every flooded cell, so nothing is loosened and every route that existed still exists; the flood, the edges and `wardenGround` are untouched. Clause 4 of `the-warden-never-leaves-its-ground` walks the ring. `612ae81`.
 - [x] **K15 (S)** The Warden's ground has cells beyond the stair's declared width — done 2026-11-21, under Done. **Measured, and it was neither branch of the done-when.** The flood stands (a sliver-overlap cell is genuinely standable, and `groundprobe.js` says a stricter footprint test would shrink every walkable surface by a radius) and the declaration stands (the stair really is 2m wide). What landed is the invariant nothing held: **a climbing cell outside its stair's declared cross range is never firm**. climbing/outside/**firm** per stair — plant `stair-hall` 70/14/**0**, plant `stair-corridor` 74/18/**0**, yard `stair-walkway` 36/0/**0**. New module `src/tests/stairground.js`, `a-climbing-cell-outside-its-stairs-declared-width-is-never-firm`, three clauses. **It is both of the plant's stairs, not the hall alone.** D97. `94fe047`.
-- [ ] **K16 (M)** **prerequisite: H122** (`mapground.js` is at 578 of 600 and this job adds to it) — A route that clears a body, not just a floor. K12's two
+- [ ] **K16 (M)** **prerequisite: H122 - MET 2026-12-02 (`083e8da`), mapground.js is 490** (measured before the split: `mapground.js` is at 578 of 600 and this job adds to it) — A route that clears a body, not just a floor. K12's two
   measurements (D96) say the same thing from both ends: `_segmentOnGround` asks
   whether there is **ground under the line** and a margin either side, so a
   doorway's continuous floor passes at any margin, and the straightener pulls a
