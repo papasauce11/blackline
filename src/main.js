@@ -63,6 +63,7 @@ import { createWardenIntent } from './entities/enforcer.js';
 /** @type {import('./systems/ai.js').WardenAI} */ let wardenAI = null;
 /** @type {import('./systems/combat.js').Combat} */ let combat = null;
 /** @type {import('./systems/audio.js').AudioSystem} */ let audio = null;
+/** @type {import('./systems/barks.js').Barks} */ let barks = null;
 /** @type {import('./systems/gadgets.js').Gadgets} */ let gadgets = null;
 /** @type {import('./systems/objective.js').Objective} */ let objective = null;
 /** @type {import('./systems/effects.js').Effects} */ let effects = null;
@@ -251,7 +252,7 @@ async function bootstrap() {
   ({
     renderer, post, scene, camera, input, debugTools, freefly, map, shade, warden, detection, wardenAI,
     combat, audio, gadgets, objective, effects, deathCam, feedback, hud, groundView, menu, scoreboard,
-    briefing, cameraOwner, thumbnails, tutorial, tutorialPanel, bugReport, crashGuard, replays,
+    briefing, cameraOwner, thumbnails, tutorial, tutorialPanel, bugReport, crashGuard, replays, barks,
   } = built);
 
   impact = createImpact({ emitter, camera, lookRng });
@@ -481,6 +482,7 @@ const harness = createHarness({
   wardenAI: () => wardenAI,
   combat: () => combat,
   audio: () => audio,
+  barks: () => barks,
   gadgets: () => gadgets,
   objective: () => objective,
   effects: () => effects,

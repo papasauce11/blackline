@@ -41,6 +41,7 @@ import { createTorch } from './systems/torch.js';
 import { createWardenAI } from './systems/ai.js';
 import { createCombat } from './systems/combat.js';
 import { createAudio } from './systems/audio.js';
+import { createBarks } from './systems/barks.js';
 import { createGadgets } from './systems/gadgets.js';
 import { createObjective, CHARGE } from './systems/objective.js';
 import { createEffects } from './systems/effects.js';
@@ -191,6 +192,8 @@ export async function bootWorld({
     emitter, listener: shade, map, warden, torch,
     role: () => (match() ? match().role : CONFIG.match.humanRole),
   });
+  // N2: what the Warden says on her radio, and on which event.
+  const barks = createBarks({ emitter, audio, warden });
   const effects = createEffects({ scene, emitter });
   // C3: the hit marker, the damage direction and the health vignette, drawn
   // in the frame over the scene for whichever actor the human is driving.
@@ -323,6 +326,6 @@ export async function bootWorld({
   return {
     renderer, post, scene, camera, input, debugTools, freefly, map, shade, warden, detection, wardenAI,
     combat, audio, gadgets, objective, effects, deathCam, feedback, hud, groundView, menu, scoreboard,
-    briefing, cameraOwner, thumbnails, tutorial, tutorialPanel, bugReport, crashGuard, replays,
+    briefing, cameraOwner, thumbnails, tutorial, tutorialPanel, bugReport, crashGuard, replays, barks,
   };
 }

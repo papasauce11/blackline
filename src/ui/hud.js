@@ -89,6 +89,9 @@ const CSS = `
 #bl-centre .big { font-size: 46px; letter-spacing: 0.1em; }
 #bl-feed { right: 26px; top: 70px; text-align: right; }
 #bl-feed div { opacity: 0.75; margin-bottom: 3px; font-size: 11px; }
+/* N2: the Warden's radio line, under the prompt's place and over the lives; the Warden's colour, since it is hers. */
+#bl-subtitle { left: 50%; bottom: 12%; transform: translateX(-50%); text-align: center; display: none;
+  font-size: 13px; letter-spacing: 0.12em; color: ${hex(P.wardenOrange)}; text-shadow: 0 1px 3px rgba(0,0,0,0.8); }
 #bl-crosshair { left: 50%; top: 50%; transform: translate(-50%,-50%);
   width: 40px; height: 40px; display: none; }
 #bl-crosshair i { position: absolute; background: ${hex(P.wardenOrange)}; }
@@ -128,6 +131,7 @@ export class Hud {
       <div class="panel" id="bl-top"><div id="bl-timer">4:00</div><div id="bl-charge">charge carried</div></div>
       <div class="panel" id="bl-score">0 - 0</div>
       <div class="panel" id="bl-feed"></div>
+      <div class="panel" id="bl-subtitle"></div>
       <div class="panel" id="bl-prompt"><div id="bl-site">SITE A - Turbine Hall</div><div class="text">hold E to plant</div><div class="bar"><span></span></div></div>
       <div class="panel" id="bl-centre"><div class="big">15</div><div class="sub">reinserting</div></div>
       <div class="panel" id="bl-crosshair"><i></i><i></i><i></i><i></i></div>
@@ -153,6 +157,7 @@ export class Hud {
       charge: this.root.querySelector('#bl-charge'),
       score: this.root.querySelector('#bl-score'),
       feed: this.root.querySelector('#bl-feed'),
+      subtitle: this.root.querySelector('#bl-subtitle'),
       prompt: this.root.querySelector('#bl-prompt'),
       site: this.root.querySelector('#bl-site'),
       promptText: this.root.querySelector('#bl-prompt .text'),
@@ -191,6 +196,8 @@ export class Hud {
 
     /** @type {{text:string, life:number}[]} */
     this.feed = [];
+    /** N2: the radio line on screen, if any. */
+    this.subtitle = null;
     this.visible = true;
   }
 
@@ -211,6 +218,11 @@ export class Hud {
     while (this.feed.length > H.killFeedMaxLines) this.feed.pop();
   }
 
+  /** N2: a line the Warden said, shown for `seconds` of wall time; a newer one replaces it. */
+  say(text, seconds) {
+    this.subtitle = { text, life: seconds };
+  }
+
   /**
    * @param {number} dt wall delta
    * @param {object} state everything the HUD shows, gathered by main.js
@@ -225,6 +237,9 @@ export class Hud {
       this.feed[i].life -= dt;
       if (this.feed[i].life <= 0) this.feed.splice(i, 1);
     }
+    if (this.subtitle && (this.subtitle.life -= dt) <= 0) this.subtitle = null;
+    this.el.subtitle.textContent = this.subtitle ? this.subtitle.text : '';
+    this.el.subtitle.style.display = this.subtitle ? 'block' : 'none';
 
     const warden = state.role === 'warden';
     this.el.crosshair.style.display = warden ? 'block' : 'none';

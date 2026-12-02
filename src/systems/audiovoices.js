@@ -103,3 +103,22 @@ export function noiseSource(context, buffer) {
   source.loop = true;
   return source;
 }
+
+/**
+ * A line rendered offline, cut into a buffer and started at `destination`
+ * (N2). The context is handed in, as everything here is handed in: `audio.js`
+ * owns the device and this owns the voices. The book caps it like any other
+ * one-shot, so a bark is subject to `VOICE_CAP` and cannot be the voice that
+ * walks past it.
+ */
+export function playBuffer(book, context, samples, destination) {
+  if (!samples || !samples.length) return false;
+  const buffer = context.createBuffer(1, samples.length, context.sampleRate);
+  buffer.copyToChannel(samples, 0);
+  const source = context.createBufferSource();
+  source.buffer = buffer;
+  source.connect(destination);
+  if (!trackVoice(book, source, [destination])) return false;
+  source.start(context.currentTime);
+  return true;
+}

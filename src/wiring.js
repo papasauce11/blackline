@@ -65,6 +65,8 @@ export function wireMatchEvents(s) {
     console.warn(`[deathcam] wall-clock guard fired after ${event.after.toFixed(2)}s — forced the reinsert`);
   });
   emitter.on('objective:planted', (event) => hud.push(`charge armed at ${event.site}`));
+  // N2: the Warden's radio line, as a subtitle. The sound is barks.js's; this is the words.
+  emitter.on('bark', (event) => hud.say(event.text, event.seconds));
   // J4: the Warden's kneel. One line per attempt, not per frame - the event is
   // raised as progress leaves 0, so a resume inside the retain window says nothing.
   emitter.on('objective:defuse-start', (event) => hud.push(`defusing at ${event.site}`));

@@ -23,7 +23,7 @@ import { openDeviceJournal } from './audiodevice.js';
 import { SOUND_BUILDERS } from './audiosounds.js';
 import { Ambience } from './ambience.js';
 import { occlusionFor } from './occlusion.js';
-import { spatialDestination, trackVoice, noiseSource } from './audiovoices.js';
+import { spatialDestination, trackVoice, noiseSource, playBuffer } from './audiovoices.js';
 import { Ear } from './ear.js';
 import { RoomVerb } from './roomverb.js';
 import { Mixer } from './mixer.js';
@@ -490,6 +490,16 @@ export class AudioSystem {
     source.start(at);
     source.stop(at + duration);
     return true;
+  }
+
+  /**
+   * N2: a line rendered offline. `radiovoice.js` returns samples and opens
+   * nothing, so the plumbing cuts the buffer; this is the seam that knows the
+   * world, and keeping it this thin is what keeps the file inside H154's 540.
+   */
+  playSamples(samples, position, bus = 'sfx') {
+    if (!this.enabled || !this.context) return false;
+    return playBuffer(this, this.context, samples, this._destination(bus, position));
   }
 
   _tone(position, { bus = 'sfx', type = 'sine', frequency, duration, gain, sweepTo, delay = 0 }) {

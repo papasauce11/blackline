@@ -96,6 +96,7 @@ import { register as registerGrabWorld } from './grabworld.js';
 import { register as registerAudioContext } from './audiocontext.js';
 import { register as registerAmbience } from './ambience.js';
 import { register as registerRoomVerb } from './roomverb.js';
+import { register as registerBarks } from './barks.js';
 import { register as registerRadioVoice } from './radiovoice.js';
 import { register as registerSolverQuery } from './solverquery.js';
 import { register as registerAutoPick } from './autopick.js';
@@ -421,6 +422,8 @@ export function registerAutoTests(debugTools) {
   registerCrouchFeet(debugTools);
   // I3: a room holds its sound by its volume and outdoors only slaps it back, measured off offline renders and then through the live graph as the Shade walks out; it drives frames of its own and ends in a fresh match.
   registerRoomVerb(debugTools);
+  // N2: each of the five radio lines is said once on the event that means it (a state entered, a return to patrol, the first beep after a plant) and never on a state that says nothing, at the Warden's body, with a subtitle that shows and clears; it steps fixed frames in a match with the AI off, puts the Warden back on its spawn after the clause that moves it, and ends in that fresh match
+  registerBarks(debugTools);
   // I4: each bus slider reads through the live graph, a blur mutes the master and a focus gives it back, and the offline render ignores the lot; it drives the settings page and the window's focus events and restores both, so it ends in the state it began.
   registerMixer(debugTools);
   // L1: a synthetic pad climbs a ledge and plants a charge through the real input path, the deadzone and curve read to the formula, a vanished pad lets go of what it held, and one rendered frame lets Start pause; it draws that one frame at the cheap picture and ends in a fresh match.

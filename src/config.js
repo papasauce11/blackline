@@ -2067,15 +2067,24 @@ export const CONFIG = {
      * starting Hz and `fall` the share of it lost by the end (negative rises,
      * as a question does). `consonant` is the chance a syllable has a noise
      * head. Counts differ (2, 3, 4, 3, 5) and so do length and pitch, so the
-     * lines differ in more than one way a listener can hear.
+     * lines differ in more than one way a listener can hear. `text` is the
+     * subtitle (N2): what a Warden would say on a handset, short; `site`'s `%s`
+     * is the site's name, put in by the system that knows it.
      */
     lines: {
-      contact: { salt: 0x434f4e54, syllables: 2, vowels: ['o', 'a'], pitch: 175, fall: 0.15, syllableSeconds: 0.13, gapSeconds: 0.06, consonant: 0.9 },
-      lost: { salt: 0x4c4f5354, syllables: 3, vowels: ['o', 'i', 'i'], pitch: 105, fall: 0.35, syllableSeconds: 0.2, gapSeconds: 0.09, consonant: 0.5 },
-      heard: { salt: 0x48454152, syllables: 4, vowels: ['e', ['a', 'e'], 'u', 'i'], pitch: 150, fall: -0.1, syllableSeconds: 0.09, gapSeconds: 0.05, consonant: 0.7 },
-      site: { salt: 0x53495445, syllables: 3, vowels: ['a', ['e', 'i'], 'o'], pitch: 135, fall: 0.2, syllableSeconds: 0.15, gapSeconds: 0.07, consonant: 0.6 },
-      onDuty: { salt: 0x4f4e4459, syllables: 5, vowels: ['o', 'u', 'u', 'i', 'a'], pitch: 160, fall: 0.25, syllableSeconds: 0.1, gapSeconds: 0.055, consonant: 0.4 },
+      contact: { salt: 0x434f4e54, syllables: 2, vowels: ['o', 'a'], pitch: 175, fall: 0.15, syllableSeconds: 0.13, gapSeconds: 0.06, consonant: 0.9, text: 'Contact!' },
+      lost: { salt: 0x4c4f5354, syllables: 3, vowels: ['o', 'i', 'i'], pitch: 105, fall: 0.35, syllableSeconds: 0.2, gapSeconds: 0.09, consonant: 0.5, text: 'Lost him.' },
+      heard: { salt: 0x48454152, syllables: 4, vowels: ['e', ['a', 'e'], 'u', 'i'], pitch: 150, fall: -0.1, syllableSeconds: 0.09, gapSeconds: 0.05, consonant: 0.7, text: 'Heard something.' },
+      site: { salt: 0x53495445, syllables: 3, vowels: ['a', ['e', 'i'], 'o'], pitch: 135, fall: 0.2, syllableSeconds: 0.15, gapSeconds: 0.07, consonant: 0.6, text: 'Charge at %s - moving.' },
+      onDuty: { salt: 0x4f4e4459, syllables: 5, vowels: ['o', 'u', 'u', 'i', 'a'], pitch: 160, fall: 0.25, syllableSeconds: 0.1, gapSeconds: 0.055, consonant: 0.4, text: 'Back on patrol.' },
     },
+    /**
+     * Where the lines are said (N2). A subtitle stays for `subtitleSeconds`:
+     * long enough to read four words at a glance in a fight, short enough
+     * that it is gone before the next thing is said. `bus` is the line's
+     * place in the mix - a world sound, so it is placed at the Warden's body.
+     */
+    barks: { subtitleSeconds: 3, bus: 'sfx' },
     /**
      * The check's thresholds (tests/radiovoice.js). Derived from the recipe,
      * not yet measured: the lead fits them to the first run's readings.
