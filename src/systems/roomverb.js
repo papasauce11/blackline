@@ -14,13 +14,18 @@
  * module existed, and a verb that failed to start would cost the wet and
  * nothing else.
  *
- * **The feedback is derived.** A line of `delay` seconds that returns `g` of
- * its signal each pass is down 60 dB after `tail / delay` passes, so
- * `g^(tail / delay) = 10^-3` and
+ * **The feedback is derived.** A loop whose pass takes `period` seconds and
+ * returns `g` of its signal each time is down 60 dB after `tail / period`
+ * passes, so `g^(tail / period) = 10^-3` and
  *
- *     g = 10 ^ (-3 * delay / tail)
+ *     g = 10 ^ (-3 * period / tail)
  *
  * which is the whole of how a tail in seconds becomes a number on a gain node.
+ * The period is not `delay`: the DelayNode reads in 128-sample render blocks,
+ * so a pass takes `delay + renderQuantum / sampleRate` (I10, measured by I8's
+ * probe: the Hall's taps come 3850 samples apart, not 3721.7). Sized to
+ * `delay` alone, every room rang up to 9.7% longer than its curve. The rate is
+ * the context's own, read by whoever builds the values, never assumed.
  * The tail is the RT60 (the time to fall 60 dB), which is also what the check
  * measures off a render. `delay` itself is straight in log of volume between
  * two configured ends, so a bigger room is a longer line as well as a longer
@@ -78,24 +83,33 @@ export function tailForVolume(volume) {
  * Hall (7.0%) and the yard's bays (2.7%, 3.0%) were read at. Outdoors has no
  * tail and so no shortfall.
  */
-export function shortfallFor(volume) {
+export function shortfallFor(volume, sampleRate) {
   const tail = tailForVolume(volume);
   if (!(tail > 0)) return 0;
-  const lost = -Math.log(1 - C.lossPerPass) * (tail / valuesFor(volume).delay);
+  // A pass is a period of the loop, not a `delayTime`.
+  const lost = -Math.log(1 - C.lossPerPass) * (tail / periodFor(valuesFor(volume, sampleRate).delay, sampleRate));
   return tail * lost / (3 * Math.LN10 + lost);
+}
+
+/** Seconds one pass round the loop takes: the line plus the render block its read is quantised to. */
+function periodFor(delay, sampleRate) {
+  return delay + C.renderQuantum / sampleRate;
 }
 
 /**
  * What the graph is set to for a volume: the send into the line, the line's
- * length, its feedback and the gain it comes out at.
+ * length, its feedback and the gain it comes out at. `sampleRate` is the
+ * context's, and a finite volume without one throws: the quantum is a count of
+ * samples, so a guess at the rate would size every room wrong, quietly.
  */
-export function valuesFor(volume) {
+export function valuesFor(volume, sampleRate) {
   if (volume === Infinity) {
     return { send: C.outdoorWet, delay: C.outdoorSlapSeconds, feedback: 0, tap: C.outdoorSlapGain };
   }
+  if (!(sampleRate > 0)) throw new Error(`roomverb: valuesFor(${volume}) needs the context's sample rate, got ${sampleRate}`);
   const tail = tailForVolume(volume);
   const delay = C.shortDelay + (C.longDelay - C.shortDelay) * position(volume);
-  return { send: C.wet, delay, feedback: 10 ** (-3 * delay / tail), tap: 1 };
+  return { send: C.wet, delay, feedback: 10 ** (-3 * periodFor(delay, sampleRate) / tail), tap: 1 };
 }
 
 export class RoomVerb {
@@ -119,7 +133,7 @@ export class RoomVerb {
     const context = this.audio.context;
     if (this.nodes || !context) return false;
     this.context = context;
-    const v = valuesFor(volume);
+    const v = valuesFor(volume, context.sampleRate);
     this.target = v;
     const send = context.createGain();
     send.gain.value = v.send;
@@ -147,7 +161,8 @@ export class RoomVerb {
 
   /** Ease toward the values of the room `listenerPosition` is in; no position is the open air. */
   update(listenerPosition) {
-    const v = valuesFor(listenerPosition ? volumeAt(this.rooms, listenerPosition) : Infinity);
+    const context = this.context || this.audio.context;
+    const v = valuesFor(listenerPosition ? volumeAt(this.rooms, listenerPosition) : Infinity, context && context.sampleRate);
     this.target = v;
     if (!this.nodes) return;
     const now = this.context.currentTime;

@@ -2311,6 +2311,13 @@ export const CONFIG = {
     /** The delay line's length at each end, seconds; the feedback is derived from it and the tail, never set by hand. */
     shortDelay: 0.03,
     longDelay: 0.085,
+    /**
+     * Samples in one Web Audio render block. A DelayNode's read is quantised to it, so a trip round the feedback loop
+     * takes `delayTime + renderQuantum / sampleRate`, not `delayTime` (the Hall's 3721.7-sample line returns taps 3850
+     * apart): the feedback is sized to that period. It is the renderer's constant, not a tuning knob - changing it
+     * changes nothing the browser does.
+     */
+    renderQuantum: 128,
     /** How much of the sfx bus is sent in when indoors. */
     wet: 0.28,
     /** Outdoors: the one echo comes off the ring (the yard's perimeter wall); 0.22 s is 38 m there and back. It is sent in at `outdoorWet` and comes out at `outdoorSlapGain`. */
@@ -2346,10 +2353,11 @@ export const CONFIG = {
       /** The slap's peak is at least this share of `outdoorSlapGain` (the dry impulse is 1, and the lowpass takes some of an impulse's peak). */
       slapFloor: 0.1,
       /**
-       * A measured tail may sit this far above its target, and one delay line plus this far below the target less the
-       * shortfall `lossPerPass` accounts for (the last tap above -60 dB is a whole number of taps). The loop's period
-       * in Chrome is the delay plus one render quantum (3850 samples for the Hall's 3721.7), which lengthens a tail
-       * by up to 3.4% there and 9.7% at 500 m3: whole-sample, the Hall reads 0.049s over, past this slack.
+       * A measured tail may sit one delay line plus this far below the target less the shortfall `lossPerPass`
+       * accounts for (the last tap above -60 dB is a whole number of taps). It no longer sits above: the feedback is
+       * sized to the loop's period, the delay plus one `renderQuantum` (3850 samples for the Hall's 3721.7), and until
+       * I10 that quantum lengthened every tail by up to 3.4% at the Hall and 9.7% at 500 m3, inside a slack this size
+       * above the target that hid it.
        */
       slackSeconds: 0.03,
       /**

@@ -19,8 +19,10 @@
  *      `largeVolume`, is clamped either side, and outdoors (Infinity) is the
  *      open air's none, not the long tail.
  *   b. **Measured.** The map's smallest and its largest declared room each
- *      render a tail within `slackSeconds` above, and one delay line below, of
- *      `tailForVolume` for their own volume (the last tap above -60 dB is a
+ *      render a tail no longer than `tailForVolume` for their own volume (I10:
+ *      the feedback is sized to the loop's period, so the curve is a ceiling and
+ *      not a figure the render overshoots inside a slack) and within one delay
+ *      line and `slackSeconds` below it (the last tap above -60 dB is a
  *      whole number of taps) less `shortfallFor`: the loss the line's own
  *      fractional-sample read takes on every pass, derived from `lossPerPass`
  *      over the passes in the tail. That allowance must be narrower than the
@@ -40,11 +42,23 @@
  *      after the context's own clock has run `easeSeconds` and half again,
  *      not off what the verb says it intends. A verb `audio.js` never updates
  *      stays at where it started and is red here.
+ *   f. **The period, not the delay (I10).** On every rung of the ladder the
+ *      feedback `valuesFor` sets is `10 ** (-3 * period / tail)` with the
+ *      period `delay + renderQuantum / sampleRate`, written out here from the
+ *      config's numbers: a DelayNode's read is quantised to the render block,
+ *      so the Hall's 3721.7-sample line returns taps 3850 apart and a feedback
+ *      sized to the bare delay rings every room up to 9.7% long. The delay
+ *      field itself is the bare `delayTime`, and a finite volume asked with no
+ *      sample rate is a thrown error and not a quiet 44100.
  *   e. **The map has rooms to tell apart.** At least two declared rooms of
  *      different volume, read from the map's own list, so the clauses above
  *      cannot pass on a map with nothing to size.
  *
- * **The break to make** (it must go red): in `config.js`, set `lossPerPass`
+ * **The break to make** (it must go red): in `systems/roomverb.js`, drop the
+ * quantum back out of the period, so `valuesFor` returns
+ * `feedback: 10 ** (-3 * delay / tail)`: clause f goes red on the feedback of
+ * every rung, and clause b on the 500 and 800 m3 rooms, whose tails then ring
+ * past the curve. Or in `config.js`, set `lossPerPass`
  * to 0: the derived shortfall is nothing, and the Hall's 1.659s is under the
  * 1.670s edge. (Set to 0.1 instead and the allowance is wider than the flat
  * share it replaced.) Or in `systems/roomverb.js`, make
@@ -57,7 +71,7 @@
  */
 
 import { CONFIG } from '../config.js';
-import { tailForVolume, shortfallFor, RoomVerb } from '../systems/roomverb.js';
+import { tailForVolume, shortfallFor, valuesFor, RoomVerb } from '../systems/roomverb.js';
 
 const C = CONFIG.acoustics;
 const K = C.check;
@@ -73,12 +87,13 @@ function inRoom(room, at) {
 }
 
 /** What the graph should read for a volume, written out from the config's numbers and not taken from `valuesFor`. */
-function expected(volume) {
+function expected(volume, rate) {
   if (volume === Infinity) return { send: C.outdoorWet, delay: C.outdoorSlapSeconds, feedback: 0, tap: C.outdoorSlapGain };
   const t = volume > C.smallVolume ? Math.min(1, Math.log(volume / C.smallVolume) / Math.log(C.largeVolume / C.smallVolume)) : 0;
   const tail = C.shortTail + (C.longTail - C.shortTail) * t;
   const delay = C.shortDelay + (C.longDelay - C.shortDelay) * t;
-  return { send: C.wet, delay, feedback: 10 ** (-3 * delay / tail), tap: 1 };
+  const period = delay + C.renderQuantum / rate;
+  return { send: C.wet, delay, period, feedback: 10 ** (-3 * period / tail), tap: 1 };
 }
 
 /**
@@ -142,6 +157,29 @@ export function register(debugTools) {
       const open = tailForVolume(Infinity);
       if (!(open < C.shortTail)) problems.push(`a: outdoors (Infinity) has a tail of ${open}s, want the open air's none (below shortTail ${C.shortTail}s)`);
 
+      // f. The feedback is sized to the loop's period, which is the delay plus a render block.
+      {
+        const fed = [];
+        for (const volume of ladder) {
+          const want = expected(volume, RATE);
+          const got = valuesFor(volume, RATE);
+          if (!(Math.abs(got.feedback - want.feedback) <= 1e-12 * want.feedback)) {
+            problems.push(`f: ${volume} m3 sets a feedback of ${got.feedback.toFixed(6)}, want ${want.feedback.toFixed(6)} = 10^(-3 * (${want.delay.toFixed(5)}s + ${C.renderQuantum}/${RATE}) / ${tailForVolume(volume).toFixed(4)}s)`);
+          }
+          if (!(Math.abs(got.delay - want.delay) <= 1e-12)) {
+            problems.push(`f: ${volume} m3 sets a delay of ${got.delay}s, want the bare delayTime ${want.delay}s`);
+          }
+        }
+        for (const volume of [C.smallVolume, C.largeVolume]) {
+          const want = expected(volume, RATE);
+          fed.push(`${volume} m3 period ${(want.period * RATE).toFixed(1)} samples (${(want.delay * RATE).toFixed(1)} + quantum ${C.renderQuantum}) feedback ${want.feedback.toFixed(4)}`);
+        }
+        let threw = false;
+        try { valuesFor(C.smallVolume); } catch (error) { threw = true; }
+        if (!threw) problems.push(`f: valuesFor(${C.smallVolume}) with no sample rate returned instead of throwing: a finite room's rate is the context's, never assumed`);
+        notes.push(`f: ${fed.join(', ')}`);
+      }
+
       // b. Measured: the config's two pins, then the map's two extremes.
       const render3 = async (volume) => {
         const { data, delay } = await render(volume, tailForVolume(volume) + 1.5, false);
@@ -171,11 +209,11 @@ export function register(debugTools) {
           const volume = volumeOf(room);
           const m = await render3(volume);
           const want = tailForVolume(volume);
-          const short = shortfallFor(volume);
+          const short = shortfallFor(volume, RATE);
           const flat = K.shortfallCeiling * want;
           const low = want - short - m.delay - K.slackSeconds;
-          if (!(m.seconds <= want + K.slackSeconds && m.seconds >= low)) {
-            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s (allowed ${low.toFixed(3)}s to ${(want + K.slackSeconds).toFixed(3)}s, shortfall derived ${short.toFixed(3)}s)`);
+          if (!(m.seconds <= want && m.seconds >= low)) {
+            problems.push(`b: ${room.name} (${volume.toFixed(0)} m3) holds a sound ${m.seconds.toFixed(3)}s, tailForVolume says ${want.toFixed(3)}s (allowed ${low.toFixed(3)}s to ${want.toFixed(3)}s, shortfall derived ${short.toFixed(3)}s)`);
           }
           // The derived allowance has to be tighter than the flat guess it replaced, and a line that loses nothing is not what the render shows.
           if (!(short > 0 && short < flat)) {
@@ -280,8 +318,8 @@ export function register(debugTools) {
           };
 
           const inside = { x: (largest.min.x + largest.max.x) / 2, y: largest.floorY, z: (largest.min.z + largest.max.z) / 2 };
-          const indoor = expected(volumeOf(largest));
-          const outdoor = expected(Infinity);
+          const indoor = expected(volumeOf(largest), context.sampleRate);
+          const outdoor = expected(Infinity, context.sampleRate);
           // Out of every declared room: a spawn that is in none, else just over the largest room's ceiling.
           const spawn = [...map.shadeSpawns, ...map.wardenSpawns].map((s) => s.position)
             .find((p) => !map.rooms.some((room) => inRoom(room, { x: p.x, y: p.y + CONFIG.shade.standHeight / 2 + 0.05, z: p.z })));
