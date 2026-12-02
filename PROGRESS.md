@@ -26774,3 +26774,71 @@ Turbine Hall (4392 m3) holds a sound 1.659s, tailForVolume says 1.784s (allowed
 (0.1 of 1.784s) it replaced"*. So both halves of the new reading bite: the edge
 moves back to where the measurement does not fit, and a line that loses nothing
 is called out as not what the render shows.
+
+## H142 (continued): the clause that proved it fetched what moduletexts.js already had (H96, 2026-12-01, the 17:00 run)
+
+The run's closing verify came back **exit 1**, `suite: FAIL`, with **two reds per map**:
+the benched `the-frame-budget-holds-everywhere-not-just-at-site-a`, which is
+expected and not a verdict, and
+`the-resource-timing-buffer-has-room-for-every-request-the-page-makes`, which was
+not. Its text, identical on both maps:
+
+> *"mixer.js fetches a path under src/ for itself; tests/moduletexts.js reads
+> every module that ran once a page and hands back its text with both readings,
+> so a second fetch is a second list to get wrong and an entry of the buffer
+> this check is about (H96)"*
+
+**Attribution needed no subset, because the check names the file.** `src/tests/mixer.js`
+holds **0** `fetch(` calls at `afdefbd`, the commit HANDOFF's AUTO suite row names
+as the last completed verify, and **1** at `c4852d1`, where H142 landed. The one
+fetch is clause (h)'s own line. So the red is H142's, introduced this run, and the
+three-commit bisect step 8 offers was not spent on a question git had already
+answered.
+
+**It is the lead's miss and not the builder's.** The clause's comment says it reads
+the module's text *"on F8's model as tests/audiocontext.js does"* - and
+`audiocontext.js` takes its text from `moduleTexts(origin, modules)` at
+line 162 and reads `read.body`. The clause copied the **reading** model (code
+lines, prove the pattern can see the thing before trusting its absence) and
+invented its own **source**, a bare `fetch`. I designed it, I reviewed it against
+`audiocontext.js` by name, and I did not notice that the file I was holding it up
+against answers the same question one line earlier. H96's done-when is one
+sentence - *no census under `src/tests/` fetches a module's text for itself* - and
+it is enforced by a check that was already in the suite.
+
+**The fix is two lines.** `moduleText(location.origin, 'src/systems/audio.js')`
+in place of the fetch, `read.body` in place of `text`, `read.error` in place of
+the null, and an `import { moduleText } from './moduletexts.js'`. It costs
+**nothing**: `audiocontext.js`'s owner census reads this very file, the cache is
+the page's and not the run's, so whichever of the two asks first pays and the
+other is handed the text. One fetch became zero, and one entry of the Resource
+Timing buffer this check is about went back.
+
+**The break reading carries, by P19.** The fix touches exactly one file -
+`src/tests/mixer.js`, this job's own check file - and changes where clause (h)'s
+text comes from and nothing it asserts. H142's break already read red on all four
+of clause (g)'s and (h)'s sentences, so re-breaking would prove the same thing
+with the same edit.
+
+**What the record now says that it did not:** a check that wants a module's text
+takes it from `tests/moduletexts.js`. The rule reads as hygiene and is enforced as
+a red, the red lands on a check in a different file from the one at fault, and it
+names the file but not the clause - so the next person to meet it will be looking
+at `mixer.js` wondering which of its two hundred lines the buffer cares about.
+
+**Proved** on a 16-prefix subset over both maps - the red check, the mixer check, the
+reader names, the AudioContext owner, the ceiling, the network ban, the registry, the
+pixel floors, the draw sites, the device journal, the room verb and the settings round
+trip - **16 of 16 on each map**, flaky empty, 0 console errors, exit 0, and the check
+reads *"3 readers at 3 call sites, all declared: donedef.js, moduletexts.js,
+requestbuffer.js; no module under src/tests/ fetches one for itself, 272 read once
+between them (H96)"*. Committed `b852eb3`, stamped `48e3f38`. The run's second closing
+verify then read **exit 0** with the same sentence on all four runs.
+
+**One more thing the stamp did.** `npm run stamp` refused the first time - *"left alone -
+the working tree is dirty"* - and the dirty file was **`version.json` itself**, left
+behind by the stray stamp earlier in this run (it held `dd41b41` while HEAD's blob named
+`1dd5ec4`). TRAPS already says the stamp refuses in silence and exits 0 doing it; what it
+did not say is that the refusal can be caused by its own leftovers, so the stamp blocks
+on itself. Restoring the generated file cleared it and nothing was lost - its only
+content is a hash, and that hash was stale.

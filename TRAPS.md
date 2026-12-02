@@ -1726,3 +1726,36 @@ What it would have cost: the allowance I8 exists to remove would have been
 re-justified by a measurement proving the opposite of what it appeared to prove,
 and the real cause (the DelayNode's fractional-sample read) would have been
 ruled out along with the false one.
+
+## A check that fetches a module's text reds a check in another file, and the red names the file but not the clause (H142, H96, 2026-12-01)
+
+**Nothing under `src/tests/` may `fetch` a path under `src/`: the text comes from
+`tests/moduletexts.js`, which reads every module that ran once a page and hands
+back the body with both readings.** H96 made that so and left a check holding it -
+`the-resource-timing-buffer-has-room-for-every-request-the-page-makes` censuses
+every module under `src/tests/` with `/fetch\([^)]*\bsrc\//` on the weak reader -
+and H142's clause (h) in `tests/mixer.js` shipped with a bare
+`fetch(`${location.origin}/src/systems/audio.js`)` anyway. It cost the run's whole
+closing verify: **exit 1, 97 minutes, and two green jobs held back a commit.**
+
+Three things make it easy to walk into, and the third is why this entry exists
+rather than a line in the queue:
+
+- **The red lands in a different file from the fault.** `requestbuffer.js` fails,
+  `mixer.js` is at fault, and the detail names `mixer.js` but not which of its
+  lines - so the reader starts by wondering what a mixer check has to do with the
+  Resource Timing buffer. Grep the failing file for `FETCHES_SOURCE` and the
+  needle is one line; grep the named file for `fetch(` and the fault is one line.
+- **Reading the right model is not reading the right source.** Clause (h) was
+  written *"on F8's model as tests/audiocontext.js does"*, and
+  `audiocontext.js` does take its text from `moduleTexts` - the clause copied the
+  reading and invented the source. A comment that names a file as its model is a
+  claim to check against that file, not a citation that discharges it.
+- **It never fails locally.** A fetch of an already-cached module is instant and
+  correct; the only thing it breaks is a census of who fetched what. So a
+  builder's own parse check, a dry run and a 37-prefix subset proof can all pass
+  while the thing that reds is two files away and not in the subset.
+
+**The cure is to put the resource-timing check in any subset that adds or edits a
+module under `src/tests/`.** It is cheap (a source census, no frames), it is
+map-independent, and it is the only check that will say so.
