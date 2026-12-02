@@ -1729,24 +1729,7 @@ the end of this list, never ahead of a game-facing job.
   `phases-14-45` byte for byte or recorded here as abandoned and why.
 
 
-- [ ] **H154 (S)** `src/systems/audio.js` fills up for the third time, and nothing
-  holds it where a split left it. H51 split the Section 14 recipe table out of it at
-  **589** of 600; the line's replay took it to **602** and `6906888` moved the tension
-  pad whole into `systems/tensionpad.js` to get it back to 572; H142 added
-  `applySavedMaster` and its header and it is **588** (2026-12-01), twelve lines
-  from the cap with H149 still to come at its offline render. This is D77's question
-  in its plainest form - *nothing holds a module at the length a split bought it* -
-  and this file has now answered it in the wrong direction three times.
-  *The candidate:* the voice plumbing is the self-contained half - `_destination`
-  (the panner, and I5's occlusion chain), `_track` (the voice cap and the teardown)
-  and `_noiseSource` - about 70 lines that take a context and a bus and reach into
-  nothing. The offline render is the other candidate and is **H149's**, so take the
-  plumbing and leave the render alone or the two jobs collide.
-  *done-when:* `audio.js` is under 540, the new module imports config and nothing
-  else of `src/systems/`, `one-module-owns-the-audio-device-and-an-offline-render-gives-it-back`
-  still names `audio.js` as the sole owner of the realtime constructor (a moved
-  `createPanner` is fine; a moved `new AudioContext` is not), and the runner's own
-  `ceiling:` line is quoted before and after.
+- [x] **H154 (S)** The voice plumbing is its own module - done 2026-12-02, under Done (`973c042`, with `CENSUSFIX` for the clause that named the realtime constructor and so reddened the sole-owner census). `src/systems/audiovoices.js` 105 lines importing config only; `audio.js` 588 -> 528, so N2's ~19 lines fit. `_destination` stays as a three-line seam - `audio-spatialises-everything-but-ui` and `tests/occlusion.js` both reach it by name - and the `occlusionFor` call stayed with it, which is why the new module needs no sibling. Sole-owner census still names `audio.js` alone (3 lines of 274 modules scanned). Near-cap cluster 16 -> 15.
 
 - [ ] **H155 (S)** The graph check asserts a bus's design gain where the graph
   builds design times setting - the same fault as H142, one layer down. Found
@@ -2814,7 +2797,7 @@ Josh (D50): no music. The map's own sound carries it.
   per line, seeded within the recipe so it never repeats exactly; rendered
   offline for the checks. *done-when:* samples proved distinct per line.
   — **done 2026-12-01**, landed in `9c89920` (P19, the whole line at once): the break read red on clause (e) on both maps, every line's takes at cosine 1.0000 against a ceiling of 0.995.
-- [ ] **N2 (S)** **prerequisite: H154** (measured 2026-12-01, after H142: `src/systems/audio.js` is at **588 of 600** and this job needs about **19** lines in it) - Barks wired. Contact, lost him, heard something, the site
+- [ ] **N2 (S)** **prerequisite: H154 - MET 2026-12-02 (`973c042`), audio.js is 528** (measured 2026-12-01, after H142: `src/systems/audio.js` is at **588 of 600** and this job needs about **19** lines in it) - Barks wired. Contact, lost him, heard something, the site
   called by name on the beep, back on duty; subtitles on the Warden's HUD;
   positional for the Shade. *done-when:* each event produces its bark once.
   **Why it needs H154, measured and not guessed (2026-12-01):** `synthesiseLine`

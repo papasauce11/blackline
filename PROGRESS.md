@@ -26996,3 +26996,66 @@ plant and **1,398** on the yard against a stored 400, so **1,124 characters of t
 discarded** - enough that the details file cannot tell me whether clause (b) reddened beside
 (f), only that (f) did on every rung. A break whose reading is 1.5KB is exactly the case the
 cap makes unreadable.
+
+## H154: the voice plumbing is its own module, and my own brief wrote the clause that reddened it (2026-12-02, the 02:00 run)
+
+**Why.** `src/systems/audio.js` was **588 of the 600 cap** and nothing holds a module at the
+length a split bought it - H51 took the Section 14 table out at 589, the line's replay put it
+at 602, `6906888` moved the tension pad to get back to 572, and H142 brought it to 588. N2
+(Block N, voice lines) needs about 19 lines in it and was blocked on this. The voice plumbing
+is the half that needs no world, so it is now **`src/systems/audiovoices.js`** (105 lines,
+importing `../config.js` and nothing else) with `VOICE_CAP`, `spatialDestination`,
+`trackVoice` and `noiseSource`, and `audio.js` is **528**. N2's 19 lines fit.
+
+**What made the layering possible.** `_destination` used to call `occlusionFor` itself. That
+call **stayed in `audio.js`**, which computes `heard` and hands it in - so the new module
+takes a context, some buses, a position and an answer, and knows nothing about a map, a
+collision grid or a listener. That is the whole reason it can import config alone.
+
+**The builder's deviation, which was the right call.** My brief said delete `_destination`.
+It kept it as a three-line seam, because `audio-spatialises-everything-but-ui` calls
+`audio._destination(...)` directly and `tests/occlusion.js` shadows and wraps it in
+`recording()` - deleting it would have broken two existing checks to tidy one module, which
+is the trade this project never takes. `_track` and `_noiseSource` are gone, and
+`trackVoice(this, ...)` keeps `voices`, `played` and `dropped` as plain fields on
+`AudioSystem`, so `tests/audio.js`, `ambience.js`, `audiocontext.js` and `soak.js` all read
+them where they always did. It also dropped my clause (c): `audio-voices-are-capped-and-released`
+**already** floods 200 one-shots and crosses the cap, so a second cap clause would have been
+a duplicate - and it renamed the check from `...-and-the-cap-still-holds` to
+`the-voice-plumbing-is-its-own-module` rather than leave an id promising a clause it no
+longer has.
+
+**The red was my brief's, not the builder's.** I asked for a clause asserting that
+`audiovoices.js` contains no `new AudioContext` - an assertion that cannot be written that
+way, because `one-module-owns-the-audio-device-and-an-offline-render-gives-it-back` counts
+**every module under `src/` that names the realtime constructor**, and a clause naming it
+becomes a namer. Both maps went red: *"src/tests/audio.js names the realtime audio
+constructor on 1 line(s); only src/systems/audio.js may"*. The project already had the
+answer: `src/tests/audiocontext.js` spells its own needle `${'Audio'}${'Context'}` in pieces,
+with a comment saying it is so **the census does not flag itself - H30's check caught itself
+exactly this way**. The clause now builds its needle the same way, with that reason written
+beside it. Before spending another run I evaluated the rebuilt regex off the file itself: its
+source is `new\s+(?:Offline)?AudioContext`, it matches `new AudioContext()` and
+`new OfflineAudioContext(...)`, and it is false against the real module - so the assertion
+still holds what it held and is not a dead one. **A lesson for briefs, not for checks:** when
+a clause's subject is a forbidden string, the brief has to say how to spell it.
+
+**Proved.** 29 prefixes on both maps - the new check, the graph, the spatialisation, the
+voice cap, the tension pad and the **24-entry census set** - **29 of 29 on each map**, census
+not short, flaky empty, 0 console errors, exit 0. The new check reads *"audio.js 528 lines
+(under 540), audiovoices.js imports config only, no context built there; blocked chain
+lowpass 900Hz at 0.5, clear chain bare"*. The cap check reads *"flooded 200 -> 24 active (cap
+24, 176 refused); reset drained to 0"*. And the sole-owner census, the one the done-when
+names, reads *"274 modules under src/ scanned, 1 names the device constructor and it is
+src/systems/audio.js (3 lines); 8 modules name the offline one, which opens no device"* - so
+the moved `createPanner` is fine and `audiovoices.js` is not counted, which is what the job
+promised. The ceiling line's near-cap cluster went from **16 modules to 15** as `audio.js`
+left it.
+
+**The break.** `audiovoices.js` importing `occlusionFor` from `./occlusion.js` - a sibling
+system the split exists to keep it away from - made from a scratchpad copy and restored from
+it byte for byte. **Both maps red** on the layering clause, and the detail names the whole
+import list it objected to: *"audiovoices.js imports [\"import { CONFIG } from
+'../config.js';\", \"import { occlusionFor } from './occlusion.js'; ...\"], want config only;
+audiovoices.js imports a sibling system"*. `detailLength` **234**, so for once nothing was
+cut - H110 bites the long readings, and this clause's is short.
