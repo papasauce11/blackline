@@ -218,10 +218,19 @@ async function checkSplit(h) {
   for (const name of ['_search', '_firm', '_segmentOnGround']) {
     if (new RegExp(`^\\s*${name}\\(`, 'm').test(ground.code)) problems.push(`a: mapground.js still defines ${name}()`);
   }
-  for (const name of ['searchCells', 'firmCell', 'segmentOnGround']) {
+  // The two names mapground.js calls for itself. `firmCell` is not among
+  // them by design: only the search consults it, so importing it here would
+  // be a dead import. What the split owes is that the new module exports it
+  // and that the search still asks it.
+  for (const name of ['searchCells', 'segmentOnGround']) {
     const from = new RegExp(`import\\s*\\{[^}]*\\b${name}\\b[^}]*\\}\\s*from\\s*'\\./mapgroundsearch\\.js'`);
     if (!from.test(ground.body)) problems.push(`a: mapground.js does not import ${name} from ./mapgroundsearch.js`);
   }
+  for (const name of ['searchCells', 'firmCell', 'segmentOnGround']) {
+    if (!new RegExp(`export\\s+function\\s+${name}\\s*\\(`).test(search.code)) problems.push(`a: mapgroundsearch.js does not export ${name}()`);
+  }
+  // Once as its own definition, and at least once as the search's question.
+  if ((search.code.match(/\bfirmCell\s*\(/g) || []).length < 2) problems.push('a: nothing in mapgroundsearch.js calls firmCell: the search has stopped asking whether a cell is firm');
   if (/class\s+WardenGround/.test(search.code)) problems.push('a: mapgroundsearch.js declares WardenGround: the class has moved with the search');
   if (/from\s*'\.\/mapground\.js'/.test(search.body)) problems.push('a: mapgroundsearch.js imports ./mapground.js: a cycle, and layering is downward');
 
@@ -296,7 +305,7 @@ async function checkSplit(h) {
   return {
     pass: problems.length === 0,
     detail: problems.length === 0
-      ? `mapground.js ${lines} lines (under ${GROUND_LINES}) beside mapgroundsearch.js ${lineCount(search.body)}, the one importing the other's three names and not the reverse; `
+      ? `mapground.js ${lines} lines (under ${GROUND_LINES}) beside mapgroundsearch.js ${lineCount(search.body)}, the one importing the other's searchCells and segmentOnGround and not the reverse, all three exported and the search still asking firmCell; `
         + `the search chained ${chained} and ${routed} of ${legs.length} legs found a firm route with ${intermediates} intermediate cells all firm; `
         + `firmCell agrees with groundUnder on all ${cells} cells (${soft} of them soft); ${shape}`
       : problems.join('; '),
