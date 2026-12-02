@@ -1729,7 +1729,7 @@ the end of this list, never ahead of a game-facing job.
   `phases-14-45` byte for byte or recorded here as abandoned and why.
 
 
-- [x] **H154 (S)** The voice plumbing is its own module - done 2026-12-02, under Done (`973c042`, with `CENSUSFIX` for the clause that named the realtime constructor and so reddened the sole-owner census). `src/systems/audiovoices.js` 105 lines importing config only; `audio.js` 588 -> 528, so N2's ~19 lines fit. `_destination` stays as a three-line seam - `audio-spatialises-everything-but-ui` and `tests/occlusion.js` both reach it by name - and the `occlusionFor` call stayed with it, which is why the new module needs no sibling. Sole-owner census still names `audio.js` alone (3 lines of 274 modules scanned). Near-cap cluster 16 -> 15.
+- [x] **H154 (S)** The voice plumbing is its own module - done 2026-12-02, under Done (`973c042`, with `9450bd7` for the clause that named the realtime constructor and so reddened the sole-owner census). `src/systems/audiovoices.js` 105 lines importing config only; `audio.js` 588 -> 528, so N2's ~19 lines fit. `_destination` stays as a three-line seam - `audio-spatialises-everything-but-ui` and `tests/occlusion.js` both reach it by name - and the `occlusionFor` call stayed with it, which is why the new module needs no sibling. Sole-owner census still names `audio.js` alone (3 lines of 274 modules scanned). Near-cap cluster 16 -> 15.
 
 - [ ] **H155 (S)** The graph check asserts a bus's design gain where the graph
   builds design times setting - the same fault as H142, one layer down. Found
