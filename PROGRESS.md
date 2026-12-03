@@ -27396,3 +27396,50 @@ its-ground` 4,200 steps of AI play with 0 off its ground; `a-warden-starting-a-p
 the attempt to make it one was dropped because `route()` cannot return null on a `bodyFits` refusal
 (`_pullStraight` falls back to the adjacent cell) and `map.routes`' stages are climb boxes the Warden
 cannot stand on, so the clause would have been close to vacuous.
+
+## The batch verify: green on the first pass, and the 400-character cap bit a real reading (2026-12-03, the 02:00 run)
+
+**Four runs, exit 0.** At `26df3aa`: plant **298 passed / 1 failed / 10 not for this map** twice
+(1,663,482 and 1,646,179ms), yard **280 / 1 / 28** twice (1,216,106 and 1,196,819ms). `suite: OK`,
+0 console errors, and `red`, `flaky`, `skipped`, `skipsWithheld`, `benchDropsWithheld`,
+`expectedRed` and `unexpectedGreen` every one of them empty. **309 registered checks on each map**,
+up two for N3 and K16a, which is the count the two jobs predicted. About 1h38m wall from 03:02,
+95.4m of run time. The single red is the benched `the-frame-budget-holds-everywhere-not-just-at-
+site-a` once per run - two `benched` entries, one per map, both outcome `fail`, with `expectedRed`,
+`unexpectedGreen` and `red` all empty beside them. Not a verdict, not a regression.
+
+**Both new checks read the same on both runs of their map.** N3: the panner at (-22.00, 0.98,
+-12.00) and 40.92m from the listener on plant, (0.00, 0.98, -15.00) and 54.45m on yard, 4.00m
+further on after she walked 4m, the HUD empty with subtitles off. K16a: the refused segment
+(-8.25, 6.00, -19.75) to (-27.25, 0.00, -21.25) at pair 3, 36.49m from the jamb, and the yard its
+own honest line - *0 refused of 3,023, neither existence nor absence asserted here*. The two
+proofs' figures survived the verify unchanged, which is what a proof at `--runs 1` can only hope
+for: the 40.92m here against the 41.11m the proof measured is the listener having moved, not the
+panner.
+
+**H164 stopped being a hygiene note and became a lost reading.** K16a's plant detail is **450
+characters** against the suite's 400-character cap, so what is stored ends mid-phrase at *"a wall"* -
+and the clause it truncates is (c), the one that says *why* the refusal is the body's and not the
+floor's (`segmentOnGround` calls `walkable`, then `bodyFits` with no slack, then tests the margin).
+The check is green and `detailLength` sits right beside the cut detail saying 450, so nothing is
+hidden; but the sentence a future reader would most want is readable only off `--details`, and the
+prose report gives no sign it was cut. Filed this run before the verify confirmed it; the verify is
+the evidence that it costs something real.
+
+**Readings.** Pipeline tail 31.1 / 31.2 / 34.7 / 35.0% (F11), flat against `eaf47de`'s 31.1-34.9%.
+Both maps spread 1-2% of the longest (F16). The pipeline wait spreads **3,747ms on plant and
+2,074ms on yard**, closer together again than `eaf47de`'s 6,507 and 5,042 - a second verify running
+with the wait even across the two maps rather than lopsided, so the "the wait is where the variance
+lives, whichever map it lands on" reading now has two runs behind it. H79: 44 plant and 46 yard
+checks answered differently between the two runs of their map, a reading and not a verdict, and
+neither new check is among them. The `ceiling:` line is identical on all four runs: 15 modules
+within 50 of 600, nearest `src/tests/difficulty.js` **at 600 with 0 left**, of 277 loaded (H161).
+`eaf47de`'s one open question stayed settled - the mixer check has now passed all eight runs of two
+verifies and is in neither `red` nor `flaky`.
+
+**The benched check argued its own case this run.** Its worst viewpoint on the plant was
+`corridor-n@0` at **49.30ms** in run 1 and `hall-door@3` at **816.00ms** in run 2 - the same check,
+the same map, the same code, sixteen times apart on one sample each. That is the clearest reading
+yet of why it is benched and not a gate: on a software rasteriser the number it produces is about
+what the machine was doing, not about the game. `npm run bench` on the real GPU remains the only
+place the question can be asked, and the last one is still 2026-10-09 at `76c6e50`.
