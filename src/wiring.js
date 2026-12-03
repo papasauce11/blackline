@@ -7,6 +7,7 @@
  * events meet. Called once from bootstrap after every system exists.
  */
 
+import { SETTINGS } from './config.js';
 import { sayOutcome } from './ui/scoreboard.js';
 import { contextRestored } from './quality.js';
 import { clearReactions, flinch, stagger } from './entities/reactions.js';
@@ -66,7 +67,10 @@ export function wireMatchEvents(s) {
   });
   emitter.on('objective:planted', (event) => hud.push(`charge armed at ${event.site}`));
   // N2: the Warden's radio line, as a subtitle. The sound is barks.js's; this is the words.
-  emitter.on('bark', (event) => hud.say(event.text, event.seconds));
+  // N3: the gate is on the words and not on the bark - barks.js has already
+  // placed the sound by the time this runs, and a setting that silenced the
+  // event would silence the cue the Shade is meant to locate by ear.
+  emitter.on('bark', (event) => { if (SETTINGS.subtitles) hud.say(event.text, event.seconds); });
   // J4: the Warden's kneel. One line per attempt, not per frame - the event is
   // raised as progress leaves 0, so a resume inside the retain window says nothing.
   emitter.on('objective:defuse-start', (event) => hud.push(`defusing at ${event.site}`));

@@ -90,6 +90,7 @@ export const MENU_PAGES = {
       'bl-vol-amb': ['ambience volume', slider('bl-vol-amb', 0, 1, 0.05, SETTINGS.ambienceVolume)],
       'bl-vol-ui': ['interface volume', slider('bl-vol-ui', 0, 1, 0.05, SETTINGS.interfaceVolume)],
       'bl-mute': ['mute when unfocused', value('bl-mute', SETTINGS.muteUnfocused ? 'on' : 'off')],
+      'bl-subs': ['subtitles', value('bl-subs', SETTINGS.subtitles ? 'on' : 'off')],
       'bl-len': ['match length', value('bl-len', `best of ${SETTINGS.matchLength}`)],
       'bl-diff': ['difficulty', value('bl-diff', SETTINGS.difficulty)],
       'bl-brief': ['round briefing', value('bl-brief', SETTINGS.briefing ? 'on' : 'off')],
@@ -192,6 +193,12 @@ export const MENU_PAGES = {
     mute.onclick = () => {
       SETTINGS.muteUnfocused = !SETTINGS.muteUnfocused;
       mute.textContent = SETTINGS.muteUnfocused ? 'on' : 'off';
+      this._changed();
+    };
+    const subs = this.root.querySelector('#bl-subs');
+    subs.onclick = () => {
+      SETTINGS.subtitles = !SETTINGS.subtitles;
+      subs.textContent = SETTINGS.subtitles ? 'on' : 'off';
       this._changed();
     };
     const len = this.root.querySelector('#bl-len');
@@ -313,6 +320,7 @@ export const MENU_PAGES = {
       'bl-vol-amb': this._slider(amb, () => mixed(amb, 'ambienceVolume')),
       'bl-vol-ui': this._slider(ui, () => mixed(ui, 'interfaceVolume')),
       'bl-mute': mute,
+      'bl-subs': subs,
       'bl-len': len,
       'bl-diff': diff,
       'bl-brief': brief,

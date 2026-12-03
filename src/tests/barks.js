@@ -10,7 +10,7 @@
  * no audio device still decides to bark, and a clause that asked the voice
  * book would pass or fail on the machine rather than on the system. What the
  * voice sounds like is N1's (`tests/radiovoice.js`) and where it is panned is
- * N3's; clause g is only that the samples this module would hand over are
+ * N3's (the second check below); clause g is only that the samples this module would hand over are
  * a voice and not silence.
  *
  * Every state is staged with `wardenAI._enter`, as `tests/ai.js` stages them,
@@ -58,15 +58,52 @@
  * (the SEARCH entry adds no entry) and clause a is red naming `lost` as a
  * recipe no event says.
  *
+ * **N3's check: a bark is a positional cue, and the words are a setting.** The
+ * second check reads the panner the bark's buffer was really connected to. It
+ * wraps `audio._destination` on the live instance for the length of the check,
+ * calls the real one through and keeps what it returned, and puts it back in a
+ * `finally`: the node it reads is the one `spatialDestination` built, not a
+ * second one made here. (The audio module is held under its own ceiling, so no
+ * method was added there for the check's sake.) Its clauses, lettered afresh:
+ *
+ *   a. **A panner, and the real one.** The node has `positionX` (it is a
+ *      `PannerNode` and not the bare bus), HRTF, inverse, and the refDistance,
+ *      maxDistance and rolloffFactor `CONFIG.audio.panner` names. No
+ *      `AudioContext` on the machine returns the audio checks' own failure.
+ *   b. **At the body, not at the ear.** The panner is within 1cm of where the
+ *      Warden stood when she spoke, and not at the listener.
+ *   c. **It moves with her.** She is walked 4m and barks again: the second
+ *      panner is 4m from the first. A position fixed when the system was built
+ *      would be the same twice.
+ *   d. **The bus the config names.** `_destination` was handed
+ *      `CONFIG.radio.barks.bus`, which is not `ui`, and what it returned is
+ *      not a bus: it returns the bare bus for `ui` and for no position, so
+ *      either is a bark that is not placed at all.
+ *   e. **Subtitles off and she is still heard.** With `SETTINGS.subtitles`
+ *      false a bark still logs, still asks the device, still raises `bark`
+ *      with its text and `subtitleSeconds`, still builds a panner at her body,
+ *      and the HUD's subtitle is empty; with it true the HUD shows the text.
+ *      The setting is put back and saved in a `finally`: it is written to
+ *      localStorage whenever a decision is made, so a flipped one would reach
+ *      the next page load in this browser context.
+ *
+ * **The break to make for N3's check** (the one to run): in `systems/barks.js`
+ * `_play`, pass `null` instead of `position` to `audio.playSamples`.
+ * `_destination` then returns the bare bus and there is no panner at all:
+ * clauses a, b and d are red. The alternate: in `wiring.js`, drop the
+ * `SETTINGS.subtitles` guard on `hud.say`; clause e is red on the HUD showing
+ * a subtitle with the setting off.
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
-import { CONFIG } from '../config.js';
+import { CONFIG, SETTINGS } from '../config.js';
 import { AI_STATE } from '../systems/aistate.js';
 import { BARK_FOR_STATE, SITE_LINE, createBarks } from '../systems/barks.js';
 import { RADIO_LINES, synthesiseLine } from '../systems/radiovoice.js';
 import { Emitter } from '../emitter.js';
 import { gatherHudState } from '../hudstate.js';
+import { saveSettings } from '../settingsstore.js';
 
 const R = CONFIG.radio;
 const FALLBACK_RATE = 44100;
@@ -264,6 +301,150 @@ export function register(debugTools) {
         pass: problems.length === 0,
         detail: problems.length === 0
           ? `${lines.length} lines, ${said.size} said by an event: ${Object.entries(BARK_FOR_STATE).map(([s, l]) => `${s}->${l}`).join(', ')}, ${SITE_LINE} on the first beep; each entry once, silent where it should be, placed at the Warden, a ${R.barks.subtitleSeconds}s subtitle at ${rate}Hz`
+          : problems.join('; '),
+      };
+    },
+  });
+
+  debugTools.registerAutoTest({
+    id: 'a-bark-is-a-positional-cue-at-the-body-and-the-subtitle-is-a-setting',
+    spec: 'N3; Section 14',
+    name: 'A bark goes out through a real HRTF panner on the bus the config names, placed at the Warden\'s body and not at the ear, and a second bark after she has walked is placed where she then is; with subtitles off it is still logged, still sent to the device and still placed, and only the words are gone from the HUD',
+    run: (h) => {
+      const problems = [];
+      h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: false, objective: false });
+      const { wardenAI: ai, warden, barks, emitter, audio } = h;
+      if (!barks) return { pass: false, detail: 'the harness has no barks system' };
+      const context = audio.unlock();
+      if (!context) return { pass: false, detail: 'no AudioContext available' };
+
+      const spawns = h.map.wardenSpawns;
+      const was = SETTINGS.subtitles;
+      const real = audio._destination;
+      const ownedBefore = Object.prototype.hasOwnProperty.call(audio, '_destination');
+      /** Every destination the device was asked for, with the bus and position it was asked with. */
+      const asked = [];
+      audio._destination = function wrapped(bus, position) {
+        const node = real.call(this, bus, position);
+        asked.push({ bus, position, node });
+        return node;
+      };
+      const at = (node) => ({ x: node.positionX.value, y: node.positionY.value, z: node.positionZ.value });
+      const apart = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+      const hudTick = (dt) => {
+        h.hud.setVisible(true);
+        h.hud.update(dt, gatherHudState({
+          match: h.match, shade: h.shade, warden: h.warden, gadgets: h.gadgets, detection: h.detection,
+          combat: h.combat, objective: h.objective, post: h.post,
+        }));
+      };
+      /** One bark from nothing: the log and the device's asks are emptied first, and nothing is stepped, so only this bark is in them. */
+      const speak = () => {
+        ai._enter(AI_STATE.STUNNED);
+        barks.log.length = 0;
+        asked.length = 0;
+        let said = null;
+        const unlisten = emitter.on('bark', (event) => { said = event; });
+        ai._enter(AI_STATE.ENGAGE);
+        unlisten();
+        return { entry: barks.log[0], said, asks: asked.slice() };
+      };
+      const summary = {};
+
+      try {
+        warden.reset(spawns[0]);
+        h.stepFrames(1);
+        const ear = { x: context.listener.positionX.value, y: context.listener.positionY.value, z: context.listener.positionZ.value };
+        SETTINGS.subtitles = true;
+        const first = speak();
+        if (!first.entry || first.asks.length !== 1) {
+          problems.push(`a: a bark logged ${first.entry ? 1 : 0} entries and asked the device for ${first.asks.length} destinations, want one of each`);
+        } else {
+          const { bus, node } = first.asks[0];
+          const panner = CONFIG.audio.panner;
+
+          // a. A panner, and the real one.
+          if (!node || !node.positionX) {
+            problems.push(`a: the bark went to ${node === audio.buses[bus] ? `the bare '${bus}' bus` : 'a node with no positionX'}, not a PannerNode`);
+          } else {
+            if (node.panningModel !== 'HRTF') problems.push(`a: panningModel is '${node.panningModel}', want 'HRTF'`);
+            if (node.distanceModel !== 'inverse') problems.push(`a: distanceModel is '${node.distanceModel}', want 'inverse'`);
+            for (const key of ['refDistance', 'maxDistance', 'rolloffFactor']) {
+              if (!(Math.abs(node[key] - panner[key]) < 1e-6)) problems.push(`a: ${key} is ${node[key]}, want CONFIG.audio.panner's ${panner[key]}`);
+            }
+
+            // b. At the body, not at the ear.
+            const placed = at(node);
+            const off = apart(placed, first.entry.position);
+            if (!(off <= 0.01)) problems.push(`b: the panner is ${off.toFixed(3)}m from where the Warden spoke, want within 0.01m`);
+            const fromEar = apart(placed, ear);
+            if (!(fromEar > 0.01)) problems.push(`b: the panner is ${fromEar.toFixed(3)}m from the listener: a cue at the ear has no direction`);
+            summary.placed = placed;
+            summary.fromEar = fromEar;
+
+            // c. It moves with her.
+            const walked = 4;
+            warden.position.x += walked;
+            const second = speak();
+            if (second.asks.length !== 1 || !second.asks[0].node || !second.asks[0].node.positionX) {
+              problems.push(`c: the second bark asked the device for ${second.asks.length} destinations and the first was not a panner`);
+            } else {
+              const moved = apart(at(second.asks[0].node), placed);
+              const there = apart(at(second.asks[0].node), second.entry.position);
+              if (!(Math.abs(moved - walked) <= 0.01)) problems.push(`c: the Warden walked ${walked}m and the second panner is ${moved.toFixed(3)}m from the first`);
+              if (!(there <= 0.01)) problems.push(`c: the second panner is ${there.toFixed(3)}m from where she then stood`);
+              summary.moved = moved;
+            }
+            warden.reset(spawns[0]);
+          }
+
+          // d. The bus the config names.
+          if (bus !== R.barks.bus) problems.push(`d: the bark asked for the '${bus}' bus, want CONFIG.radio.barks.bus '${R.barks.bus}'`);
+          if (bus === 'ui') problems.push('d: the bark asked for the ui bus, which is never placed');
+          if (node === audio.buses.ui || node === audio.buses[bus]) problems.push(`d: what the bark went to is the bare '${bus}' bus`);
+          summary.bus = bus;
+        }
+
+        // e. Subtitles off and she is still heard.
+        hudTick(R.barks.subtitleSeconds + 1);
+        const subtitle = h.hud.root.querySelector('#bl-subtitle');
+        const shown = () => (subtitle && subtitle.style.display !== 'none' ? subtitle.textContent : '');
+        SETTINGS.subtitles = true;
+        const withWords = speak();
+        hudTick(0);
+        if (!withWords.said || shown() !== withWords.said.text) {
+          problems.push(`e: with subtitles on the HUD reads '${shown()}', want '${withWords.said && withWords.said.text}'`);
+        }
+        hudTick(R.barks.subtitleSeconds + 1);
+        SETTINGS.subtitles = false;
+        const without = speak();
+        hudTick(0);
+        if (!without.entry) problems.push('e: with subtitles off the bark was not logged');
+        if (without.asks.length !== 1 || !without.asks[0].node || !without.asks[0].node.positionX) {
+          problems.push(`e: with subtitles off the device was asked for ${without.asks.length} destinations, want one panner`);
+        } else if (without.entry && !(apart(at(without.asks[0].node), without.entry.position) <= 0.01)) {
+          problems.push('e: with subtitles off the panner is not at her body');
+        }
+        if (!without.said) {
+          problems.push('e: with subtitles off no `bark` event was raised');
+        } else {
+          if (without.entry && without.said.text !== without.entry.text) problems.push(`e: with subtitles off the event says '${without.said.text}', want '${without.entry.text}'`);
+          if (without.said.seconds !== R.barks.subtitleSeconds) problems.push(`e: with subtitles off the event says ${without.said.seconds}s, want ${R.barks.subtitleSeconds}s`);
+        }
+        if (shown() !== '') problems.push(`e: with subtitles off the HUD still reads '${shown()}'`);
+      } finally {
+        if (ownedBefore) audio._destination = real; else delete audio._destination;
+        SETTINGS.subtitles = was;
+        saveSettings();
+        warden.reset(spawns[0]);
+        hudTick(R.barks.subtitleSeconds + 1);
+      }
+
+      const fix = (p) => (p ? `(${p.x.toFixed(2)}, ${p.y.toFixed(2)}, ${p.z.toFixed(2)})` : 'none');
+      return {
+        pass: problems.length === 0,
+        detail: problems.length === 0
+          ? `a bark on the '${summary.bus}' bus is an HRTF inverse panner at her body ${fix(summary.placed)}, ${summary.fromEar.toFixed(2)}m from the listener, ${summary.moved.toFixed(2)}m further on after she walked 4m; with subtitles off it is still logged, raised and placed and the HUD is empty`
           : problems.join('; '),
       };
     },

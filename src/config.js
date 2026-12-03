@@ -2632,6 +2632,15 @@ export const CONFIG = {
       interfaceVolume: 1,
       /** Mute the master while the window or tab is not the one being played (I4). */
       muteUnfocused: true,
+      /**
+       * The Warden's radio lines as words on the HUD (N3). The sound is the cue
+       * and the words are the option: a bark is a positional cue the Shade can
+       * hear and place at her body, so off takes the text off the screen and
+       * changes nothing about what is played, where, or whether the `bark` event
+       * fires. On by default: the words are the only cue a player who cannot
+       * hear the game gets.
+       */
+      subtitles: true,
       matchLength: 5,
       difficulty: 'medium',
       /** The debug gate (Section 17.1, amended): off is the playtest build. */
@@ -2956,7 +2965,7 @@ export const BINDING_GROUPS = [
  */
 export const SETTINGS_GROUPS = [
   ['look', ['bl-sens', 'bl-sensy', 'bl-pad-look', 'bl-fov-shade', 'bl-fov-warden', 'bl-bob', 'bl-sprint-fov', 'bl-stop', 'bl-shake', 'bl-inv', 'bl-post', 'bl-quality']],
-  ['audio', ['bl-vol', 'bl-vol-fx', 'bl-vol-amb', 'bl-vol-ui', 'bl-mute']],
+  ['audio', ['bl-vol', 'bl-vol-fx', 'bl-vol-amb', 'bl-vol-ui', 'bl-mute', 'bl-subs']],
   ['match', ['bl-len', 'bl-diff', 'bl-brief']],
   ['system', ['bl-dbg', 'bl-reset']],
 ];

@@ -73,6 +73,10 @@ function changedValues() {
     ambienceVolume: 0.15,
     interfaceVolume: 0.65,
     muteUnfocused: !defaults.muteUnfocused,
+    // N3's, flipped: the words are the only part of a bark a setting touches,
+    // so a round trip that lost it would take the subtitle off a player's
+    // screen and come back reading as the default that put it there.
+    subtitles: !defaults.subtitles,
     matchLength: lengths.find((n) => n !== defaults.matchLength),
     difficulty: difficulties.find((name) => name !== defaults.difficulty),
     invertY: !defaults.invertY,
