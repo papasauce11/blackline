@@ -27443,3 +27443,177 @@ the same map, the same code, sixteen times apart on one sample each. That is the
 yet of why it is benched and not a gate: on a software rasteriser the number it produces is about
 what the machine was doing, not about the game. `npm run bench` on the real GPU remains the only
 place the question can be asked, and the last one is still 2026-10-09 at `76c6e50`.
+
+## N4: never a chatterbox, and the check caught the game keeping a dead round's words (2026-12-03, the 17:00 run)
+
+**N4** (`1033a7d`). "Cooldowns and priority; a check holds the maximum rate."
+Two rules in `CONFIG.radio.barks.rate`, both in **simulated** seconds: no line
+said again inside its own `cooldownSeconds`, and inside `minGapSeconds` of the
+last bark only a line that **outranks** it. Both halves are needed and neither
+does the other's work - the gap alone would let *contact, lost, contact, lost*
+run forever at one line every two seconds, and the cooldown alone would let
+five different lines land in a single frame. The ranks are distinct on purpose
+(a tie has no winner and the rule would be whichever row the table reached
+first): `site` 5, `contact` 4, `lost` 3, `heard` 2, `onDuty` 1 - the site on
+top because the plant *is* the round, going back on duty at the bottom because
+it is the quietest thing she says. The waits: gap 2s, `site` 4, `contact` 6,
+`lost` 6, `heard` 5, `onDuty` 8. All eight numbers are PROVISIONAL and the
+check reads every one of them rather than restating any (D129).
+
+**A suppressed bark is dropped, not queued, and the drop is recorded.** The
+system's own header already said a bark is what the body just did; a queued
+line arrives after the thing it was about. So suppression is the first thing
+`_say` does - **before the take advances** - and a line never uttered spends no
+reading of itself. The drop goes in `barks.drops` as `{line, at, reason}` with
+`reason` `'cooldown'` or `'gap'`, capped at `LOG_CAP` like the log, because a
+bark nobody can see suppressed is a bark nobody can hold to a rate. The clock
+is summed off `sim:step`, never a wall clock, so a replay and a check read the
+same seconds and a slow machine does not make her chattier.
+
+**What the check found in the game, which is the point of writing one.**
+`match:init` reset the takes, and N4 added the clock, the per-line times and
+the drops to it - but **not the log**. So a new round opened with the last
+round's words still in `barks.log`, and clauses (e) and (f) read them: *"4
+'bark' events for 6 log entries"*, *"'contact' said at 48.5s and again at
+0.1s"*, and a new round's log reading `[heard, contact, contact, lost, contact,
+lost, contact]` where `[contact]` was wanted. Three readings, one cause. The
+fix is one line in the game and not a line in the check: **the log is the
+round's**, and nothing in the game reads it (only checks do, grepped), so a
+reader that opened a new round on the last one's words would be reading a
+record of nothing. That inconsistency shipped with N2 and nothing had asked
+about it until a clause did.
+
+**Proved in three runs, each `--runs 1` on both maps.**
+- **The census set, 24 ids, plus N2's and N3's checks - 27 per map, counted off
+  the details file.** All 24 census ids green: the new module `tests/barkrate.js`
+  enrolled in none of the five censuses wrongly, which is worth saying because
+  N2's new module *did* (the pose census matched a local helper named `frame`,
+  **H160**). This run is also where the barks red above was found, for the
+  price of six minutes rather than a verify.
+- **Green, exit 0, `suite: OK`** on `^(the-warden-never-chatters|every-bark-fires|a-bark-is-a-positional)`,
+  3 of 3 per map, `red`, `flaky`, `expectedRed`, `unexpectedGreen`, `skipped`
+  and `skipsWithheld` all empty, 0 console errors. **The storm said 4 of 100**:
+  `contact@0.1 lost@2.2 contact@6.3 lost@8.4`, 96 suppressed, the `bark` events
+  exactly equal to the log entries. Inside the 2s gap, lost-then-heard said
+  `[lost]` and heard-then-contact said `[heard, contact]` - the priority rule
+  read both ways in one clause. Two contacts **6.5s apart** against a 6s
+  cooldown. **Identical on both maps**, which is right: the rate is the
+  Warden's and not the map's.
+- **The break** - the one line returning `'cooldown'` deleted from `_suppress` -
+  **red on clauses (c) and (e) on both maps**, the clauses it was aimed at,
+  with N2's and N3's checks **green as controls**: *"ENGAGE twice inside 6s
+  logged 2 'contact'"*, *"the two 'contact' entries are 5.50s apart, want at
+  least 6s"*, and the same storm logging **7** lines - `contact@0.1
+  contact@2.1 contact@4.1 lost@6.2 contact@6.3 lost@8.4 contact@8.5` - against
+  a cap of 6. That pair, 7 broken against 4 whole, is the measurement of what
+  the cooldown buys. Restored from a scratchpad copy proved **md5-identical**
+  (`9f590d54...`), through a read-replace-write in Node; `sed -i` was not used
+  and `git checkout --` never touched a source file.
+
+**H164 bit again, in the break's own detail.** The red read *"e: 'contact' said
+at 0.1s and again at 2"* - cut mid-number at the 400-character cap, with
+nothing saying so. The clause is fine and the reading is lost. That is the
+third time this cap has eaten a real number in two runs.
+
+**N2's and N3's stagings move the clock, and that was the risky half.** Both
+checks staged several utterances of one line with nothing stepped between,
+which the rate rule no longer permits, so seven stagings gained
+`barks.seconds += SKIP` (`SKIP = 20`) - the clock is a public field and adding
+to it moves no body. **Every assertion, threshold, count and message is as it
+was**, and both checks were green on both maps in every run after it. Stepping
+frames instead was rejected on a measurement, not on taste: N3's clause (c)
+measures a 4.00m walk off `warden.position.x += 4`, and 360 frames of physics
+there would have moved the body and left the clause measuring the floor. A
+config flag the checks could switch the rule off with was rejected outright
+(D130).
+
+**Left:** the rate numbers are first fits, not measurements - nobody has heard
+the eight of them in a round yet, and D129 says which line to move. Found:
+**H164** earning a third sighting, and the open question of whether a line
+should be *allowed* to interrupt the one playing rather than merely outrank it
+in the log, which is an audio question N4 did not ask.
+
+## K16b: the gate was the cause, the fix works, and the shipped replays will not let it land (2026-12-03, the 17:00 run)
+
+**K16b did not land, and the reason is a finding rather than a failure.** The
+job was built, the cause was measured and attributed, the fix took the fault
+from a timeout to an arrival, its own clause went **green in the suite** - and
+then `every-shipped-replay-replays-to-its-recorded-end` went red on both maps
+and **P22's pre-committed condition fired**: land nothing this run, leave the
+job `[~]` with the measurement, and do not reach for P20's fallback inside the
+hour. P22 wrote that condition before the proof ran, which is the only reason
+this was a two-minute decision at 17:55 instead of an improvisation.
+
+**The gate is the cause, measured per frame.** `_followRoute` set `forward = 1`
+once `|off| < Math.PI / 3`, so a body walked at up to **60 degrees** off its
+line; from a standing start there is no momentum to bring it back. On the
+plant's jamb leg, (17.25, 4.75) to `site-c` at yaw 0: the body starts 2.96 rad
+off, turns on the spot for 33 frames, and **first walks at 1.05 rad** (peak
+1.09 while walking - the gate, exactly). The perpendicular stray reaches
+**0.355m by frame 48** and **0.448m by frame 54**; it pins on the vault door's
+wall face at z 5.18, creeps east at 0.2 m/s, fires **12 stuck re-paths** and
+**times out without arriving**. With the fix - standing, the gate is
+`followStartAlign` 0.12 rad; moving (over `followMovingSpeed` 0.3 m/s),
+unchanged - it first walks at **0.128 rad**, strays **0.002m**, and clause (e)
+read in the suite: *"site-c from (17.25, 4.75): arrived in 3.1s, ended at
+(18.19, 11.44), stuck re-paths 0"*, with the yard correctly saying it has no
+`site-c`.
+
+**Two older readings are settled by this one.** `|off|` is under 0.003 rad from
+frame 54 on, which **confirms P20's narrowing of D96**: the 2026-11-20 probe
+measured the body aligned to within a degree *while it slid*, and those 657
+frames were all after the stray - they never covered the approach, so "steering
+cannot fix it" was drawn from the wrong frames. And the stuck re-path from the
+pin is **no different under K16a**: it finishes at (18.09, 5.18), the same face.
+
+**Clause (d) does not land either, and that is P22's other half.** One plant
+stand of 200 fails, **(18.25, 4.25) to `site-c`**, by a different mechanism: the
+body walks the first leg straight at 3 m/s and reaches the bend at (17.25,
+5.25) **still moving, 0.85 rad off**, so the untouched 60-degree gate applies,
+it cuts the bend, strays 0.2-0.26m and pins at (17.6, 5.18) - the same face. It
+**does arrive**, in 9.15s against the check's computed 8.5s, with 2 re-paths.
+The temptation is `SLACK` or `TURNS`; the lead refused and P22 agreed, because
+the body arriving slowly is still a 0.26m stray and PLAN.md's "never weaken a
+check to make it pass" covers a limit exactly as it covers a clause. It is now
+**K16c**, with clause (d) verbatim and the work kept on `k16c-wip` (`b6ef1e4`).
+
+**What actually stopped it, and why it is bigger than this job.** The shipped
+replay fixtures pin the Warden's **exact end position**, so *any* deliberate
+change to AI navigation reds that check. The numbers: the plant replay ended
+**1.37m** away in x (`warden [8.014528,6.976,-21.018224,-1.573606] ->
+[6.643314,6.976,-21.014247,-1.57261]`) and the yard **0.09m**
+(`[-18.602279,0.976,1.350699,-4.104308] -> [-18.691714,0.976,1.419769,-4.104937]`).
+Read one way those two numbers are the blocker; read the other way they are
+**evidence the fix is not cosmetic** - it moves the Warden more than a metre
+over a real match. Either way the check as it stands forbids every follower
+fix, this one and K16c and K12 behind them. Re-recording the fixtures is the
+obvious move and is exactly the move that would stop the check catching an
+*unintended* movement change, so it is **not the routine's to take**: it is a
+PM call on who approves a re-record and what evidence rides with it. Nothing
+was re-recorded, no expectation was edited and no limit was moved.
+
+**The attribution was done properly rather than assumed.** The combined proof
+had two changes in the tree, so the red had two candidates. `radiovoice.js`
+says in its own header that it never touches `rng` or `lookRng`, and
+`playSamples` touches none either, so N4 should not have been able to move a
+body - but that is inference. K16b's three files were reverted (preserved in
+`b6ef1e4`, on `k16c-wip` and as a patch), and the same four-check subset ran
+**green on both maps at exit 0** with N4 alone in the tree: `every-shipped-replay`,
+`a-match-replays-identically-from-its-seed`, `the-simulations-stream-is-drawn`
+and `no-source-file-calls-math-random` all passing. So the red is K16b's, N4 is
+clear, and `1033a7d` stands.
+
+**The rest of the ai/nav set is green on the fix**, which is worth recording
+because it is most of what P22 asked for: **49 of 50 on the plant and 45 of 46
+on the yard** (four "not for this map" on the yard), the single red being the
+replay check alone - `flaky`, `expectedRed`, `unexpectedGreen`, `skipped` and
+`skipsWithheld` all empty, 0 console errors. `a-match-replays-identically-from-its-seed`
+passed **with the fix in the tree**, which says the change is deterministic;
+it is the *recorded* end that moved, not the determinism.
+
+**Left:** the PM call above, then the break for clause (e)
+(`const gate = Math.PI / 3;`, unmeasured as yet) and the census set. Found: the
+replay-fixture blocker, and a seam in the fix itself - the gate is evaluated
+every frame, not only on the first step, and `followMovingSpeed` 0.3 sits
+inside the measured wall-shuffle band of 0.14-0.31 m/s, so the threshold is
+inside the band it is meant to classify. Both are written into K16c.

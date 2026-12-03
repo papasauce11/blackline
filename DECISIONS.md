@@ -5199,3 +5199,138 @@ refusal, because `_pullStraight` falls back to the next adjacent cell, and
 are skipped as off its ground. A clause that cannot fail is not a clause, so it
 was dropped and the census stays prose. If a future job wants the census held,
 it needs a different lever than `route()` returning null.
+
+### D129 — What "never a chatterbox" is: a rank and a wait, and a drop rather than a queue (N4, Provisional, 2026-12-03)
+
+Taken by the lead; not Josh's ground and not the PM's. D84 gives him the
+game's personality, its styling and its key feel — *how moving and fighting
+handle*. How often an AI opens her radio is a rule's tuning, and the words
+themselves were already his (D122's WAV, D126's subtitles). Nothing here
+changes a line, a voice or a number he gave.
+
+**The rule, in two halves.** `CONFIG.radio.barks.rate`: no line is said again
+inside its own `cooldownSeconds`, and inside `minGapSeconds` of the last bark
+only a line that **outranks** it is said. Both halves are needed and neither
+does the other's work: the gap alone would let *contact, lost, contact, lost*
+run forever at one line every two seconds, and the cooldown alone would let
+five different lines land in one frame.
+
+**Why a drop and not a queue.** `systems/barks.js`'s own header already says a
+bark is what the body just did. A queued line arrives after the thing it was
+about and is a lie about when it happened, so a suppressed bark is discarded —
+and discarded **before** the take advances, so a line that was never uttered
+does not spend a reading of itself. The drop is recorded in `barks.drops`
+(`{line, at, reason}`, `'cooldown'` or `'gap'`, the last 32) because a bark
+nobody can see suppressed is a bark nobody can hold to a rate.
+
+**The ranks**, distinct on purpose — a tie has no winner and the rule would be
+whichever row the table reached first: `site` 5, `contact` 4, `lost` 3,
+`heard` 2, `onDuty` 1. The site is top because the plant *is* the round and a
+charge nobody called is a charge nobody defends; going back on duty is the
+quietest thing she says. The waits: gap 2s, `site` 4, `contact` 6, `lost` 6,
+`heard` 5, `onDuty` 8. A line runs about 1–2s with its squelch, so 2s is the
+floor at which two never tread on each other.
+
+**The clock is the simulation's**, summed off `sim:step`, never a wall clock —
+so a replay and a check read the same seconds and a slow machine does not make
+her chattier. `match:init` zeroes it with the takes, which keeps N2's contract
+that a round replays its own readings.
+
+Overrule: any of the eight numbers is one line in `config.js`, and the check
+reads every one of them rather than restating it.
+
+### D130 — N2's and N3's stagings move the clock; the rule does not bend for them (N4, Provisional, 2026-12-03)
+
+Taken by the lead. A rate rule makes five utterances in one frame something
+the game no longer permits, and N2's and N3's checks stage exactly that: N3's
+`speak()` fires `contact` five times with nothing stepped between, and N2's
+clause (d) wants two `contact` entries back to back. Three ways out, and only
+one of them is honest:
+
+1. **Add `SKIP` seconds to `barks.seconds` in the stagings.** The clock is a
+   public field; `tests/barks.js` already writes `barks.log.length = 0` and
+   `warden.position.x += 4` by hand, so this is the house style. Every
+   assertion, threshold, count and message is untouched — only the time
+   between the stagings is new. **Taken.**
+2. Step the frames instead. Rejected on a measurement, not on taste: N3's
+   clause (c) measures a 4.00m walk off `warden.position.x += 4`, and running
+   360 frames of physics there would move the body and the clause would be
+   measuring the floor instead of the panner.
+3. Gate the rule behind a config flag a check can switch off. Rejected: a rule
+   with an escape hatch is a rule nothing holds, and PLAN.md's "never weaken a
+   check" cuts both ways — a game that weakens itself for its checks is worse
+   than a check that weakens itself for the game.
+
+The line is `barks.seconds += SKIP` (`SKIP = 20`, past every cooldown and the
+gap) at seven stagings, each commented with why that one needed it. If a
+future job finds an assertion that only passes because of the added time, that
+is a red to attribute here.
+
+### P22 — K16b lands as the standing-start gate with clause (e) alone; the moving bend becomes K16c (2026-12-03)
+
+Called after the builder's probe attributed the stray and left one stand of
+200 red. Not Josh's (D84): the AI follower's path following is neither the
+player's feel nor the game's personality.
+
+**The fix is attributed and measured** on the case K16b named. The plant's
+jamb leg, (17.25, 4.75) to `site-c` at yaw 0: the follower walked at **1.05
+rad (60 degrees)** off its line from a standstill, strayed **0.448m** by frame
+54, pinned on the vault door's wall face at z 5.18 with 12 stuck re-paths and
+**timed out without arriving**. With the gate, it first walks at **0.128 rad**,
+strays **0.002m**, and **arrives in 3.13s with 0 stuck re-paths**. `|off|`
+under 0.003 rad from frame 54 on confirms P20's narrowing of D96: those 657
+frames were all sliding frames, and the stray was made before frame 54. The
+stuck re-path from the pin is **no different under K16a** - it finishes at
+(18.09, 5.18), the same face.
+
+**The speed gate is wider than P20's words** ("a route's first point"): it
+covers any standstill, not only the first point. Accepted by P20's own reason -
+a body over `followMovingSpeed` 0.3 m/s is untouched, so a moving walk is
+unchanged. The cost is a longer turn on the spot, about 0.87s against 0.56s
+for the jamb leg's 2.96 rad at `turnRate` 3.4.
+
+**Clause (d) does not land.** One plant stand of 200, **(18.25, 4.25) to
+`site-c`**, fails by a different mechanism: the body reaches the bend at
+(17.25, 5.25) **moving at 3 m/s and 0.85 rad (49 degrees) off**, so the
+untouched 60-degree gate applies, it cuts the bend, strays 0.2-0.26m and pins
+at (17.6, 5.18) - the same wall face. It **does arrive**, in 9.15s against the
+check's computed 8.5s, with 2 re-paths. So it is a timeout, not a permanent
+pin, and it is one stand of 537 across both maps.
+
+**Refused, with reasons:**
+- **Widening the gate to bends** inside this run: it changes every bend on
+  both maps with no census and no measurement, inside a D79 hour that still
+  owed a proof and a verify. It also breaks P20's scope on purpose rather than
+  by accident.
+- **Landing nothing**: it withholds a measured fix from the deployed branch
+  for a fault it did not cause and does not worsen.
+- **Raising clause (d)'s time limit** so the 9.15s stand passes. The lead
+  refused it first and the PM agrees: the body arrives, but the 0.26m bend
+  stray is a real fault, and PLAN.md's "never weaken a check to make it pass"
+  covers a limit exactly as it covers a clause.
+
+**What lands:** `src/systems/ainav.js` and `src/config.js` whole; from
+`src/tests/patrolleg.js` only clause **(e)**, `JAMB`, `JAMB_NODE_TAG` and the
+(e) header line. `shortStands`, `SHORT_FLOOR`, the (d) block and `shortNote`
+are left out. The letter (e) is kept as `38d8da4` lettered it, with a header
+line saying (d) is held for K16c. The builder's commit message says "Lands
+clauses (d) and (e)" and is corrected as it lands. **If the proof reds any
+ai/nav check or `every-shipped-replay-replays-to-its-recorded-end`: land
+nothing this run, leave K16b `[~]` with the measurement, and do not take P20's
+first-segment fallback inside this hour.**
+
+**K12 stays `[~]`, re-pointed to `blocked: K16c`.** This amends P20's
+"unblocks the day clause (e) lands": K12's done-when *is* the short-leg sweep,
+which is (d), and a short leg still pins on the same vault-door face.
+
+**`k16a-wip` is deleted** and `b6ef1e4` is kept as `k16c-wip` instead. The
+refused slack variant `b7e6585` differs from the landed `0b78747` by one line -
+`bodyFits(g, a, b, substeps, Math.min(margin, 0.2))` in `segmentOnGround` -
+which turned (d) and (e) green and bent 178 of 380 plant routes. That line is
+written into K16c's entry and the branch preserves nothing a sentence cannot.
+The global planner slack stays refused, for K16c too.
+
+**A claim to confirm, not a fact:** clause (d)'s header says "with the jamb
+unmended exactly one of the plant's fails". That one failing stand is probably
+the moving bend, and the sweep probably never sampled the jamb stand (17.25,
+4.75) at all. K16c's entry carries this as a question.
