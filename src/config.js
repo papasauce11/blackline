@@ -2084,7 +2084,39 @@ export const CONFIG = {
      * that it is gone before the next thing is said. `bus` is the line's
      * place in the mix - a world sound, so it is placed at the Warden's body.
      */
-    barks: { subtitleSeconds: 3, bus: 'sfx' },
+    barks: {
+      subtitleSeconds: 3,
+      bus: 'sfx',
+      /**
+       * Never a chatterbox (N4). Two rules, both in seconds of simulated time:
+       * no two barks closer than `minGapSeconds` unless the later line
+       * *outranks* the earlier one, and no line said again inside its own
+       * `cooldownSeconds`. A suppressed bark is dropped, never queued: a bark
+       * is what the body just did, and a line that arrives late is a lie about
+       * when it happened.
+       *
+       * The ranks are the order a listener needs them in: the site is the
+       * round (a charge nobody called is a charge nobody defends), contact is
+       * the next loudest, and going back on duty is the quietest thing she
+       * says. Every rank is distinct, because a tie has no winner and the rule
+       * would be whichever row the table happened to reach first.
+       *
+       * PROVISIONAL (the lead's, D84: a rule's tuning is not Josh's). The
+       * numbers are a first fit to the lines' own lengths - a line runs about
+       * 1-2s with its squelch, so 2s between any two is the floor at which
+       * they never tread on each other.
+       */
+      rate: {
+        minGapSeconds: 2,
+        lines: {
+          site:    { priority: 5, cooldownSeconds: 4 },
+          contact: { priority: 4, cooldownSeconds: 6 },
+          lost:    { priority: 3, cooldownSeconds: 6 },
+          heard:   { priority: 2, cooldownSeconds: 5 },
+          onDuty:  { priority: 1, cooldownSeconds: 8 },
+        },
+      },
+    },
     /**
      * The check's thresholds (tests/radiovoice.js). Derived from the recipe,
      * not yet measured: the lead fits them to the first run's readings.

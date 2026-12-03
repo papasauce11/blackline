@@ -25,7 +25,20 @@
  * decided (`played` is what the device said). A take advances with every
  * utterance of a line and starts again with the round, so a round replays its
  * own readings, which is also what lets the rendered buffer be kept: the same
- * (line, take) comes round again next round and costs nothing.
+ * (line, take) comes round again next round and costs nothing. **The log is
+ * the round's**, so `match:init` empties it along with the takes and the rate
+ * state (N4): nothing in the game reads it, but a reader that opened a new
+ * round on the last one's words would be reading a record of nothing.
+ *
+ * **She is never a chatterbox, and the clock is the simulation's.** Two rules
+ * hold her to a rate (`CONFIG.radio.barks.rate`): a line waits out its own
+ * cooldown, and inside the minimum gap only a line that outranks the last one
+ * is said. The seconds are summed off `sim:step`, never read from a wall
+ * clock, so a replay and a check read the same seconds and a slow machine does
+ * not make her chattier. A suppressed bark is dropped and not queued (it is
+ * what the body just did, and late it is a lie), and the drop is recorded in
+ * `drops` because a bark nobody can see suppressed is a bark nobody can hold
+ * to a rate.
  *
  * Layering (Section 3.1): imports config, aistate and radiovoice.
  */
@@ -61,8 +74,15 @@ export class Barks {
     this.emitter = emitter;
     this.audio = audio;
     this.warden = warden;
-    /** @type {{line:string, take:number, text:string, position:{x:number,y:number,z:number}, played:boolean}[]} */
+    /** @type {{line:string, take:number, at:number, text:string, position:{x:number,y:number,z:number}, played:boolean}[]} */
     this.log = [];
+    /** Simulated seconds since the round began, summed off `sim:step`. */
+    this.seconds = 0;
+    /** @type {{line:string, at:number, reason:'cooldown'|'gap'}[]} Every bark the rate rules held back. */
+    this.drops = [];
+    this._saidAt = new Map();
+    this._lastAt = -Infinity;
+    this._lastPriority = -Infinity;
     this._takes = new Map();
     this._rendered = new Map();
     /** The site the charge is on until its first beep has been heard; null when nothing is armed. */
@@ -70,6 +90,7 @@ export class Barks {
     this._unsubscribe = [];
     const on = (event, handler) => this._unsubscribe.push(emitter.on(event, handler));
 
+    on('sim:step', (dt) => { this.seconds += dt; });
     on('ai:state', (event) => {
       const line = BARK_FOR_STATE[event.to];
       if (!line) return;
@@ -89,6 +110,12 @@ export class Barks {
     on('match:init', () => {
       disarm();
       this._takes.clear();
+      this.log.length = 0;
+      this.seconds = 0;
+      this._saidAt.clear();
+      this._lastAt = -Infinity;
+      this._lastPriority = -Infinity;
+      this.drops.length = 0;
     });
   }
 
@@ -97,12 +124,35 @@ export class Barks {
     this._unsubscribe.length = 0;
   }
 
+  /** The rank and the wait this line is held to; a line with no row is unranked and unheld. */
+  _rateFor(line) {
+    return B.rate.lines[line] || { priority: 0, cooldownSeconds: 0 };
+  }
+
+  /** Why this line may not be said now, or null. Order matters: its own wait first, then the gap. */
+  _suppress(line) {
+    const spec = this._rateFor(line);
+    const said = this._saidAt.get(line);
+    if (said !== undefined && this.seconds - said < spec.cooldownSeconds) return 'cooldown';
+    if (this.seconds - this._lastAt < B.rate.minGapSeconds && spec.priority <= this._lastPriority) return 'gap';
+    return null;
+  }
+
   /** Decide, log, then ask the device: the log does not depend on there being one. */
   _say(line, text) {
+    const reason = this._suppress(line);
+    if (reason) {
+      this.drops.push({ line, at: this.seconds, reason });
+      if (this.drops.length > LOG_CAP) this.drops.shift();
+      return;
+    }
+    this._saidAt.set(line, this.seconds);
+    this._lastAt = this.seconds;
+    this._lastPriority = this._rateFor(line).priority;
     const take = this._takes.get(line) || 0;
     this._takes.set(line, take + 1);
     const at = this.warden.position;
-    const entry = { line, take, text, position: { x: at.x, y: at.y, z: at.z }, played: false };
+    const entry = { line, take, at: this.seconds, text, position: { x: at.x, y: at.y, z: at.z }, played: false };
     this.log.push(entry);
     if (this.log.length > LOG_CAP) this.log.shift();
     entry.played = this._play(line, take, entry.position);

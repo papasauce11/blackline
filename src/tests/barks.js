@@ -94,6 +94,14 @@
  * `SETTINGS.subtitles` guard on `hud.say`; clause e is red on the HUD showing
  * a subtitle with the setting off.
  *
+ * **Why the stagings move the clock (N4).** The game gained a rate rule: no
+ * line twice inside its cooldown, and inside the gap only a louder one. A
+ * staging that fires five utterances in one frame is staging something the
+ * game does not permit, so each staging that says a line again, or says two in
+ * quick succession, adds `SKIP` seconds to `barks.seconds` first. Every
+ * clause's assertion is as it was; only the time between the stagings is new.
+ * (The rule itself is held by `tests/barkrate.js`.)
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
@@ -106,6 +114,8 @@ import { gatherHudState } from '../hudstate.js';
 import { saveSettings } from '../settingsstore.js';
 
 const R = CONFIG.radio;
+/** N4: seconds added so a line is past every cooldown and the gap; the clock is a public field and adding to it moves no body. */
+const SKIP = 20;
 const FALLBACK_RATE = 44100;
 const MIN_SECONDS = 0.2;
 /** What each state is meant to say, written out here and not read from the table the clause is holding to account. */
@@ -146,6 +156,7 @@ export function register(debugTools) {
       /** A state's entry from one that says nothing, with the log empty before it. */
       const enterFresh = (state) => {
         ai._enter(AI_STATE.STUNNED);
+        barks.seconds += SKIP; // N4: past every cooldown and the gap
         clear();
         ai._enter(state);
         h.stepFrames(1);
@@ -161,6 +172,7 @@ export function register(debugTools) {
         }
       }
       ai._enter(AI_STATE.ENGAGE);
+      barks.seconds += SKIP; // N4: the return to duty is a lower rank than the contact before it
       clear();
       ai._enter(AI_STATE.PATROL);
       h.stepFrames(1);
@@ -180,12 +192,15 @@ export function register(debugTools) {
 
       // d. A re-entry is not a second bark, and a second entry is.
       ai._enter(AI_STATE.STUNNED);
+      barks.seconds += SKIP; // N4
       clear();
       ai._enter(AI_STATE.ENGAGE);
       ai._enter(AI_STATE.ENGAGE);
       h.stepFrames(1);
       if (log.length !== 1) problems.push(`d: entering ${AI_STATE.ENGAGE} twice running logged ${named(log)}, want one 'contact'`);
+      barks.seconds += SKIP; // N4: the SEARCH is a lower rank, the second ENGAGE is a line inside its own cooldown
       ai._enter(AI_STATE.SEARCH);
+      barks.seconds += SKIP; // N4
       ai._enter(AI_STATE.ENGAGE);
       const contacts = log.filter((e) => e.line === 'contact');
       if (contacts.length !== 2) {
@@ -198,6 +213,7 @@ export function register(debugTools) {
       const site = 'site-n2';
       const beep = () => emitter.emit('objective:beep', { at: { x: 0, y: 0, z: 0 }, remaining: 1 });
       ai._enter(AI_STATE.STUNNED);
+      barks.seconds += SKIP; // N4
       clear();
       beep();
       if (log.length) problems.push(`e: a beep with no plant before it logged ${named(log)}, want nothing`);
@@ -341,6 +357,8 @@ export function register(debugTools) {
       /** One bark from nothing: the log and the device's asks are emptied first, and nothing is stepped, so only this bark is in them. */
       const speak = () => {
         ai._enter(AI_STATE.STUNNED);
+        // N4: past the cooldown and the gap. No frames: clause c's 4m walk is measured off her position and physics would move her.
+        barks.seconds += SKIP;
         barks.log.length = 0;
         asked.length = 0;
         let said = null;
