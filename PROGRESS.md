@@ -27252,3 +27252,39 @@ proves both, and the run confirmed nothing else in the subset moved.
 `slackSeconds` back above the edge - **turns nothing red**, because after I10 there is no
 slack up there to put back; that is recorded here so the next reader does not take the
 queue's wording for a live fault.
+
+## The batch verify: green on the first pass, and the mixer red did not come back (2026-12-02, the 17:00 run)
+
+**Four runs, exit 0.** At `eaf47de`: plant **296 passed / 1 failed / 10 not for this map** twice
+(1,644,745 and 1,654,052ms), yard **278 / 1 / 28** twice (1,197,393 and 1,204,134ms). `suite: OK`,
+0 console errors, `skipped` and `skipsWithheld` both empty, 307 registered checks on each map (up
+one: N2's check is new, I11 extended one `roomverb.js` already had). About 1h38m wall, 95.0m of run
+time. The single red is the benched `the-frame-budget-holds-everywhere-not-just-at-site-a`, once per
+run - `benched` holds exactly two entries, one per map, both outcome `fail`, while `expectedRed`,
+`unexpectedGreen` and `red` are all empty. Not a verdict, not a regression.
+
+**`flaky` was empty and this time it had been measured.** That is the whole reason the verify is
+worth its 95 minutes here, and it is H162 in practice: a per-job proof runs each map once, so it
+cannot disagree with itself, and it prints the same empty list a two-run verify earns. N2's proof had
+one beside a live red.
+
+**The mixer red is settled as one occurrence with no cause.**
+`the-mixer-sets-each-bus-through-the-graph-and-a-blur-mutes-the-master` read *"a graph built while
+away and muting came up at 0.310, want 0"* on the yard during N2's first proof, on code identical to
+the plant's. In the verify it **passed on all four runs** (plant 1,219 and 1,240ms, yard 2,968 and
+907ms) and is **not** in `flaky`; the H79 "answered differently between the 2 runs" readings list 45
+plant and 46 yard checks and it is not among them either. So: not attributed to N2, not written up as
+a base fault, and not quietly forgotten - it is recorded as one occurrence. The useful residue is the
+detail line every run ends on, *"a new graph's master came up at 0.310 for a saved 0.310, 0.000 away
+and muting, 0.310 away with the mute off"*: the same 0.310 the failure named, read against the value
+the check saved rather than against 0. If it returns, that is where to start, and the question is why
+one run compared it to 0.
+
+**Readings.** Pipeline tail 31.1 / 31.3 / 34.7 / 34.9% (F11), flat against `a252d89`'s 30.9-35.1%.
+Both maps spread 1% of the longest. The pipeline wait spreads 6,507ms on plant and 5,042ms on yard -
+closer together than any verify before this one, where it had been lopsided one way or the other
+three times running, which is one more reading that the wait is where the variance lives rather than
+one map being the slow one. Warm-up frame 1 took 14, 12, 11, 12ms. The `ceiling:` line is identical
+on all four runs: 15 modules within 50 of 600, nearest `src/tests/difficulty.js` at 600 with 0 left,
+of 276 loaded - and that line, not HANDOFF's Source cell, is what a job should be sized against
+(H161, which this run earned the hard way).
