@@ -27288,3 +27288,14 @@ one map being the slow one. Warm-up frame 1 took 14, 12, 11, 12ms. The `ceiling:
 on all four runs: 15 modules within 50 of 600, nearest `src/tests/difficulty.js` at 600 with 0 left,
 of 276 loaded - and that line, not HANDOFF's Source cell, is what a job should be sized against
 (H161, which this run earned the hard way).
+
+**And the frames for Josh found a gap worth a job.** The run's visible work is N2's subtitle, which
+is D126 and therefore Josh's to redirect - and it **cannot be photographed from a scheduled run**.
+`scripts/shot.mjs` writes `renderer.domElement.toDataURL()`, the WebGL canvas alone; the HUD is DOM
+over the top of it; the Browser pane, which would capture the page, is forbidden here. So the two
+frames sent are `--pose aim` on both maps - the Warden with her sights up, 20,235px of body on plant
+and 20,061px on yard - and the subtitle went to him as words. That is the gap: **D84 reserves
+styling to Josh, and for everything drawn in DOM a scheduled run structurally cannot put it in front
+of him.** Filed as **H163**, with a done-when that asks for a pixel of the subtitle's own colour at
+its own place, so a frame that quietly loses the DOM again reds rather than merely coming back
+emptier.

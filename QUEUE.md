@@ -1835,6 +1835,18 @@ the end of this list, never ahead of a game-facing job.
   the ceiling line of a full run names the new size.
 
 
+- [ ] **H163 (S)** A scheduled run cannot show Josh the HUD, and the HUD is his to decide.
+  Found 2026-12-02 trying to send him N2's subtitle. `scripts/shot.mjs` photographs
+  `renderer.domElement.toDataURL()` - **the WebGL canvas alone** - and the HUD is DOM over the top of
+  it (`#bl-subtitle`, `#bl-*`), so no frame a scheduled run can make contains any of it. The Browser
+  pane, which would capture the page, is forbidden in a scheduled run. So the one class of thing
+  **D84 reserves to Josh** - styling - is, for everything drawn in DOM, the one class a scheduled run
+  structurally cannot put in front of him. This run shipped D126 as a defensible default and had to
+  describe the subtitle in words. *done-when:* `npm run shot` can write a frame with the HUD in it -
+  a CDP `Page.captureScreenshot` beside the canvas path (headless.mjs already drives CDP) or an
+  explicit `--page` flag - and one pose drives a bark so the subtitle is on screen in it; the check
+  that proves it reads a pixel of the subtitle's own colour at its own place, so a frame that quietly
+  lost the DOM again is red rather than merely emptier.
 - [ ] **H162 (S)** An empty `flaky` list is read as evidence at `--runs 1`, where it cannot be.
   Found 2026-12-02 while attributing a red: a per-job proof is `--runs 1 --map plant --map yard` by
   P2, flakiness is a disagreement **between two runs of one map**, and the report still prints
