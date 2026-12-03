@@ -143,6 +143,7 @@ import { register as registerPatrolLeg } from './patrolleg.js';
 import { register as registerCameraFeed } from './camerafeed.js';
 import { register as registerCameraClip } from './cameraclip.js';
 import { register as registerStairGround } from './stairground.js';
+import { register as registerBodyClearance } from './bodyclearance.js';
 import { register as registerIdleLife } from './idlelife.js';
 import { register as registerReactions } from './reactions.js';
 import { register as registerDustLight } from './dustlight.js';
@@ -398,6 +399,8 @@ export function registerAutoTests(debugTools) {
   registerCameraClip(debugTools);
   // K15: a climbing cell outside its stair's declared width is never firm; it reads the map against the Warden's ground and drives nothing.
   registerStairGround(debugTools);
+  // K16a: a segment the floor passes and the body does not is refused, found by the planner's own cell path, and the call is read from source in its order; it reads the ground and drives nothing.
+  registerBodyClearance(debugTools);
   // J8: both figures breathe at rest, the Warden's head leads its body, the yard's wind moves the hood and the plant's air does not, and a menu stills all of it; it drives frames of its own and ends in a fresh match.
   registerIdleLife(debugTools);
   // J7: a knife hit jolts the Warden's head and arms, a taser rocks its chest back before the sag, a round jolts the Shade, a pause holds the flinch, and no camera moves; it drives frames of its own and ends in a fresh match.

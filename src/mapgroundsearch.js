@@ -82,7 +82,45 @@ export function firmCell(g, i, j, k, y) {
 }
 
 /**
- * Can a standing body walk this line, resting on whatever is under it -
+ * Does a standing body fit along this line - is the volume it sweeps free of
+ * solid? `walkable()` and the margin ask what is *under* the line, and a
+ * doorway's floor is continuous straight through its jamb, so a line grazing
+ * the jamb passes both and the body is walked into a wall edge it cannot fit
+ * past (K12's measured vault door: aligned to within a degree, sliding at a
+ * tenth of a metre a second). So the box `radius` either side and as tall as
+ * the stand is swept along it, sampled where `segmentOnGround` samples.
+ *
+ * **The band starts at `stepHeight` above the line, not at the floor**: the
+ * slab the body rests on and a kerb it steps over are not in its way, a jamb
+ * is. Start it at the floor and every segment on both maps is refused. The
+ * height edge is strict for that reason - a kerb of exactly a step touches
+ * the band and is walked; the sides are inclusive, as `groundUnder()`'s are.
+ */
+export function bodyFits(g, a, b, substeps, slack = 0) {
+  if (!g.collision) return false;
+  const r = W.radius + slack;
+  for (let s = 0; s <= substeps; s++) {
+    const t = s / substeps;
+    const x = a.x + (b.x - a.x) * t;
+    const z = a.z + (b.z - a.z) * t;
+    const y = a.y + (b.y - a.y) * t;
+    const lo = y + W.stepHeight;
+    const hi = y + W.standHeight;
+    const candidates = g.collision.query({ x: x - r, y: lo, z: z - r }, { x: x + r, y: hi, z: z + r });
+    for (let i = 0; i < candidates.length; i++) {
+      const box = candidates[i];
+      if (!box.solid) continue;
+      if (box.max.x < x - r || box.min.x > x + r || box.max.z < z - r || box.min.z > z + r) continue;
+      if (box.max.y <= lo || box.min.y >= hi) continue;
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ * Can a standing body walk this line, resting on whatever is under it, with
+ * room for its width and height along it (`bodyFits`) -
  * and, `margin` metres to either side of it, is there still something to
  * rest on? See `route()` for why the second question is asked.
  */
@@ -91,6 +129,10 @@ export function segmentOnGround(g, a, b, margin = 0) {
   const length = Math.hypot(b.x - a.x, b.z - a.z);
   const substeps = Math.max(1, Math.ceil(length / (g.cell / WALK_SUBSTEPS)));
   if (!walkable(g.collision, a.x, a.z, a.y, b.x, b.z, b.y, g.half, g.step, substeps)) return false;
+  // P20: the body's true width and no straying allowance. A slack here makes the
+  // planner pessimistic to pay for a follower that leaves the line (K16b), and it
+  // bends 178 of the plant's 380 routes to do it.
+  if (!bodyFits(g, a, b, substeps)) return false;
   if (!(margin > 0) || length < 1e-6) return true;
   // The two lines beside it. A body there has strayed, not stepped, so it
   // is held to the line's own height and not to a tread's: the ground it
