@@ -1847,6 +1847,17 @@ the end of this list, never ahead of a game-facing job.
   explicit `--page` flag - and one pose drives a bark so the subtitle is on screen in it; the check
   that proves it reads a pixel of the subtitle's own colour at its own place, so a frame that quietly
   lost the DOM again is red rather than merely emptier.
+- [ ] **H164 (S)** A check's `detail` is cut at **400 characters** with nothing saying so,
+  so the end of a clause can vanish from the one record a verify leaves behind. Found
+  2026-12-03 by K16a's proof: `the-ground-search-and-the-firmness-predicate-are-their-own-module`
+  has a real detail of **435** characters on the plant and **433** on the yard and both were
+  stored at 400, losing the tail mid-word; `a-planned-segment-clears-the-body-and-not-just-the-floor`
+  hit the same cap on its green run, so the segment it found was readable only because the
+  clause it names comes first. The data to fix it already exists - the details file carries
+  `detailLength` beside the truncated string - so the cheap half is to say so. *done-when:* a
+  stored detail that was cut carries a visible marker and its true length, a check holds that
+  a 500-character detail round-trips either whole or visibly marked, and the two details above
+  read complete or flagged.
 - [ ] **H162 (S)** An empty `flaky` list is read as evidence at `--runs 1`, where it cannot be.
   Found 2026-12-02 while attributing a red: a per-job proof is `--runs 1 --map plant --map yard` by
   P2, flakiness is a disagreement **between two runs of one map**, and the report still prints
@@ -2104,13 +2115,36 @@ K4, K5, K7.
 - [x] **K13 (S)** A leg to a stair node arrives under the stair — done 2026-11-20, under Done. `floored` on every ground-laid point of `_pathTo` and the floor condition in `_followRoute` (`src/systems/ainav.js`), `CONFIG.ai.waypointArriveRise` 0.5 (PROVISIONAL), clause (c) and `stairNodes()` on `a-warden-starting-a-patrol-leg-anywhere-reaches-its-node`. `bf0460b`.
 - [x] **K14 (S)** The deck ring walks off the deck — done 2026-11-20, under Done. **Measured, and it was none of the three guesses.** Every route point was on a `wardenGround` cell and no segment crossed a gap: `standableFloors` counts a cell as ground when *any sliver* of the footprint overlaps a top face, so the flood admits cells whose **centre is over the void** — the hall void's rim at x -27.25 and z -19.75, both inside `HALL_VOID`. The Warden walked 24m of them, the line wandered 0.1m, the sliver went, and it fell at (-26.89, 5.66, 5.18) on the **south** run, not near (-11, -19.8) where K11 put it. `route()` in `src/mapground.js` now runs the BFS over **firm** cells first when `margin > 0` (`_firm`, `groundUnder` at the cell's own centre, cached) and falls back to the old search over every flooded cell, so nothing is loosened and every route that existed still exists; the flood, the edges and `wardenGround` are untouched. Clause 4 of `the-warden-never-leaves-its-ground` walks the ring. `612ae81`.
 - [x] **K15 (S)** The Warden's ground has cells beyond the stair's declared width — done 2026-11-21, under Done. **Measured, and it was neither branch of the done-when.** The flood stands (a sliver-overlap cell is genuinely standable, and `groundprobe.js` says a stricter footprint test would shrink every walkable surface by a radius) and the declaration stands (the stair really is 2m wide). What landed is the invariant nothing held: **a climbing cell outside its stair's declared cross range is never firm**. climbing/outside/**firm** per stair — plant `stair-hall` 70/14/**0**, plant `stair-corridor` 74/18/**0**, yard `stair-walkway` 36/0/**0**. New module `src/tests/stairground.js`, `a-climbing-cell-outside-its-stairs-declared-width-is-never-firm`, three clauses. **It is both of the plant's stairs, not the hall alone.** D97. `94fe047`.
-- [ ] **K16a (S/M)** **prerequisite: H122 - MET 2026-12-02 (`083e8da`). Built and measured 2026-12-02, awaiting its own clause and a verify; P20 split K16 into this and K16b** - A route that clears a body, not just a floor: the body's true width, and no more. `_segmentOnGround` asks whether there is **ground under the line** and a margin either side, so a doorway's continuous floor passes at any margin and the straightener pulls a segment through a jamb the body cannot fit past. `bodyFits(g, a, b, substeps, slack = 0)` in `src/mapgroundsearch.js` sweeps the standing body - `CONFIG.warden.radius` either side, from `y + stepHeight` to `y + standHeight`, so a kerb the body steps over is not an obstruction - and `segmentOnGround` calls it straight after `walkable()`.
+- [x] **K16a (S/M)** **prerequisite: H122 - MET 2026-12-02 (`083e8da`); P20 split K16 into this and K16b, and P21 amended this one's done-when (i)** - A route that clears a body, not just a floor: the body's true width, and no more. `_segmentOnGround` asks whether there is **ground under the line** and a margin either side, so a doorway's continuous floor passes at any margin and the straightener pulls a segment through a jamb the body cannot fit past. `bodyFits(g, a, b, substeps, slack = 0)` in `src/mapgroundsearch.js` sweeps the standing body - `CONFIG.warden.radius` either side, from `y + stepHeight` to `y + standHeight`, so a kerb the body steps over is not an obstruction - and `segmentOnGround` calls it straight after `walkable()`.
   **The build exists off the branch** on `k16a-wip` in the 2026-12-02 builder's worktree (`.claude/worktrees/agent-a0a3feb6fb8971564`): **`0b78747`** is this job at radius-only, and `b7e6585` before it the slack-0.2 variant P20 refused. Cherry-pick `0b78747`; it is 4 lines of change over H122's file plus the new function.
   **Measured at radius-only** (counts, not wall-clock, three builders were running): the plant's **37 of 380** routes change (3 longer, 6 shorter, max **+0.62 m**, 1 extra leg, **none lost**) and the yard's **0 of 420**; **5,307** plant segments refused and **0** on the yard, of the 85,909 and 3,023 that reached the clearance pass at all - the length test and `walkable()` reject the other 661,077 and 129,936 first, and the pass cost 2,260,368 (123,617) `collision.query` calls, about 26 a segment. **`ai-paths-between-every-waypoint-pair` cannot move**: it is a pure waypoint A* that plans zero ground segments. The load is `route()`, from the AI's `_pathTo`/`_leadTo` and the patrolleg sweep.
   *done-when:* (i) a clause of its own - the segment from the measured pin **(17.73, 5.18) to (18.25, 10.25)** is refused, and the planned line from **(17.25, 4.75)**, which clears the jamb by **0.14 m**, is accepted; (ii) the route census above is in PROGRESS.md; (iii) the ai/nav check set is green with **no expectation edited, no replay re-recorded and no budget moved** - P20 reads K16's guard by its reason, that a clearance test must not refuse what the body *can* walk, not by its word "shorten"; (iv) clause **(d)** of `38d8da4` lands here **only if** it reads 200/200 on the plant and 337/337 on the yard at radius-only, which is unmeasured and may be 199/200.
   **Answer this before building** (P20's open question): whether the plant has a recorded replay among the 37 changed routes. If one needs re-recording that counts as "moved" and is said in the record, never done quietly.
 
-- [ ] **K16b (S/M)** **prerequisite: K16a** (P20, 2026-12-02) - The standing-start stray, which is what actually pins the body. With the clearance test in and correct, the plant's jamb leg still fails: the planned line clears the jamb by 0.14 m and the body **does not follow it** - from a standing start at yaw 0 it cuts east to **x 17.73 by z 5.18**, 0.4 m off the line, its x+r then passes the jamb at x=18 and it pins on the wall face at z 5.6. That z 5.18 is exactly where the 2026-11-20 probe measured the pin. The candidate cause is in `src/systems/ainav.js` (about line 191): `forward = 1` once `|off| < Math.PI / 3`, so a body may walk while **60 degrees** off the line.
+  — **done 2026-12-03** (the 02:00 run), landed in `5ef9f4b`. The build is the
+  2026-12-02 builder's `0b78747`, byte-identical. **Done-when (i) was not
+  satisfiable as written and P21 amended it**: (17.73, 5.18) is where the *body*
+  pinned, not a line the planner was asked about - at y 6 `cellAt` is null there
+  and `walkable()` refuses it (the floor's refusal, proving nothing about
+  `bodyFits`), and at y 0 `bodyFits` passes it. The clause now finds its segment
+  the planner's way, unwinding `route()`'s own cell path with each cell at **its
+  own height** and probing in `_pullStraight`'s order: on the plant
+  **(-8.25, 6.00, -19.75) to (-27.25, 0.00, -21.25)**, **36.49m** from the jamb,
+  refused at margin 0 and 0.6. An earlier search that forced both ends to the
+  start's y found **none of the census's 5,307** and is why the first two
+  attempts failed. The check is its own module, `src/tests/bodyclearance.js`
+  (222), because `tests/wardenground.js` hit **610** (D127); that file is
+  untouched at 440. Clause (b): the door's line accepted at margin 0 and 0.6 and
+  **not clear at slack 0.2** (flip measured **0.163**); no clearance figure
+  asserted, P20's 0.14 and 0.163 possibly being different quantities. Green on
+  both maps, 36/36 plant and 35/35 yard, exit 0; the break (the `bodyFits` call
+  deleted) red on **(a) and (c)** on the plant and **(c)** on the yard.
+  **Done-when (iii) is met and P20's replay question is answered**:
+  `every-shipped-replay-replays-to-its-recorded-end` is green on both maps,
+  comparing both bodies to six decimals, so no replay moved and none was
+  re-recorded. Census recorded as prose, not a clause (D128). Found: **H164**.
+
+- [ ] **K16b (S/M)** **prerequisite: K16a - MET 2026-12-03 (`5ef9f4b`)** (P20, 2026-12-02) - The standing-start stray, which is what actually pins the body. With the clearance test in and correct, the plant's jamb leg still fails: the planned line clears the jamb by 0.14 m and the body **does not follow it** - from a standing start at yaw 0 it cuts east to **x 17.73 by z 5.18**, 0.4 m off the line, its x+r then passes the jamb at x=18 and it pins on the wall face at z 5.6. That z 5.18 is exactly where the 2026-11-20 probe measured the pin. The candidate cause is in `src/systems/ainav.js` (about line 191): `forward = 1` once `|off| < Math.PI / 3`, so a body may walk while **60 degrees** off the line.
   **D96 is narrowed and not withdrawn** (P20): its measurement stands - the body is aligned to within a degree *while it slides* - but "steering cannot fix it" is withdrawn, because those 657 frames were all **sliding** frames, after the stray, and never covered the approach.
   **Measure first:** `off`, x and z per frame over the first ~60 frames of the jamb leg, to attribute the 0.4 m to that gate or rule it out; and whether the stuck re-path from the pin differs under K16a. Fix at the follower, **scoped to a standing start on a route's first point**, so a moving walk is unchanged. *Fallback only if a follower fix moves the ai/nav set broadly:* an allowance on the **first segment from the feet alone**, sized from the measured stray - never the global planner slack P20 refused (178 of 380 plant routes at 0.2, 292 and +84 legs at `routeEdgeMargin`).
   *done-when:* clause **(e)** of `38d8da4` green - the plant's leg from (17.25, 4.75) to `site-c` arrives, the detail giving its seconds, end and stuck count, and the yard saying it has no `site-c`; **(d)** green if K16a did not land it, zero tolerance kept and no stand excluded; the ai/nav set green on the same three conditions as K16a.
@@ -2877,9 +2911,25 @@ Josh (D50): no music. The map's own sound carries it.
   `no-source-file-outside-config-is-over-600-lines` is a wall and not a warning.
   Take **H154** first; it takes the voice plumbing out and the seam goes with it.
   — **done 2026-12-02** (the 17:00 run), landed in `02b8096`. `systems/barks.js` (128) holds the mapping, `playSamples` in `audio.js` is four lines over `playBuffer` in `audiovoices.js` (so the file is **538** against H154's 540, which the brief had mistaken for the 600 cap), the subtitle is `hud.say()` fed by `wiring.js`, and the system is built in `boot.js` so `main.js` pays two lines. `every-bark-fires-once-on-the-event-that-means-it`, nine clauses, green on both maps in a 40-check subset at **exit 0**; the break (the `SEARCH` row deleted) read red on clauses (a) and (b) on both maps. Two reds found and fixed first: the 540 ceiling, and the pose census enrolling the check for a local helper named `frame` (**H160**). Calls recorded as **D125**/**D126**; rate limiting left to N4. Found: **H160**, **H161** (`main.js` 597 of 600), **H162**.
-- [ ] **N3 (S)** The Shade hears it. A bark is a positional cue at the
+- [x] **N3 (S)** The Shade hears it. A bark is a positional cue at the
   Warden's position; a subtitles setting. *done-when:* a check reads the
   panner.
+  — **done 2026-12-03** (the 02:00 run), landed in `d80f5ca`. The panner was
+  already built by `spatialDestination`; what N3 owed was the proof. The check
+  wraps `audio._destination` on the live instance and keeps what the real one
+  returned, so it reads the panner that bark actually went to and **no line was
+  added to `audio.js`** (538 of the 540 its own clause holds). Five clauses,
+  green on both maps in a 41-prefix subset at exit 0: the panner at
+  **(-22.00, 0.98, -12.00)** on the plant **41.11m** from the listener,
+  **(0.00, 0.98, -15.00)** on the yard **54.67m** from it, and **4.00m** of
+  travel after she walks 4m. `SETTINGS.subtitles` (on by default) gates
+  `hud.say` in `wiring.js` and nothing else, so with the words off the bark is
+  still logged, still placed and still raised. The break (`position` -> `null`
+  in `_play`) read red on **a, d and e** on both maps with N2's check green as
+  the control; **clause b did not fire**, sitting behind a's panner-exists
+  guard, where the brief had predicted it would. Found: **H7's census earned
+  its keep again** - `changedValues()` had no non-default for `subtitles` and
+  said so by name in 3.5 minutes instead of a 65-minute verify - and **H164**.
 - [ ] **N4 (S)** Never a chatterbox. Cooldowns and priority; a check holds
   the maximum rate. *done-when:* the rate check.
 

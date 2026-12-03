@@ -5142,3 +5142,60 @@ branch on `k16a-wip` in the K16 builder's worktree, as `38d8da4` keeps K12's:
 radius-only one P20 calls for, with clause (e) red in it on purpose. The PM's
 last question - whether the plant has a recorded replay among the 37 changed
 routes - is **unanswered** and belongs in K16a's brief before it is built.
+
+### P21 — K16a's done-when (i) is amended; P20's pin coordinate was a body position, not a planner segment (2026-12-03)
+
+P20 asked that the segment from (17.73, 5.18) to (18.25, 10.25) be refused.
+Measured on the live plant: at y 6 (`site-c`'s own deck height) `g.cellAt` is
+null at the start and `walkable()` refuses the line - the floor's refusal,
+proving nothing about `bodyFits` - and at y 0 `bodyFits` passes it; y 0.4, 3,
+5.6 and 6.4 all give `walkable()` false. That point is where the body pinned
+after its 0.4 m stray (K16b's subject), and the planner is only ever asked
+about segments between points on the Warden's ground (`mapground.js:238`
+calls `segmentOnGround(this, cells[at], cells[probe], margin)`), so an
+off-ground coordinate can never carry a planner clause.
+
+**Done-when (i) becomes:** on the plant, a deterministic search ordered by
+distance from the vault door jamb finds a segment with both ends on the
+Warden's ground that `walkable()` passes and `bodyFits` refuses, names it in
+the detail, and `segmentOnGround` refuses it at margin 0 and at
+`routeEdgeMargin`; the line from (17.25, 4.75) to `site-c` is accepted at both
+margins and refused by `bodyFits` at slack 0.2 with `walkable()` true (the
+flip measured at 0.163); the call sits after `walkable()`, before the margin
+test, with no slack argument; and deleting the call turns the clause red,
+demonstrated by the lead. **No clearance figure is asserted** - P20's 0.14 and
+this run's 0.163 may be different quantities. Done-when (ii) to (iv) stand
+unchanged. Clause (d) stays with K16b unless measured 200/200 and 337/337 at
+radius-only, per P20's own condition, and it is still unmeasured.
+
+**Refused:** parking K16a for a verbatim coordinate that cannot carry the
+clause; landing the build with no clause of its own. **Not Josh's:** AI route
+planning and a check's wording. **Settled this run:** the open replay
+question - `every-shipped-replay-replays-to-its-recorded-end` is green on both
+maps at radius-only, comparing both bodies to six decimals, so no replay moved
+and none was re-recorded.
+
+### D127 — K16a's check lives in its own module, not in `tests/wardenground.js` (Provisional, 2026-12-03)
+
+The second attempt put the clause in `tests/wardenground.js` and took that
+file from 440 to **610**, past the 600 cap that
+`no-source-file-outside-config-is-over-600-lines` holds. Options: compress the
+clause to fit (refused - it compresses a check to hit a number, and the clause
+had already lost one vacuous part); split `wardenground.js` first (a hygiene
+job in front of a game-facing one); **or give the check its own module**.
+Taken: `src/tests/bodyclearance.js` (222), registered from `tests/index.js`,
+with `wardenground.js` untouched at 440. The cost is four source-census rows
+and a registry row, all of which the job's own proof subset ran green. A new
+module under `src/tests/` is the cheaper half of that trade whenever the
+alternative is a file within 50 of the cap.
+
+### D128 — the route census is a record line and not a clause (Provisional, 2026-12-03)
+
+K16a's done-when (ii) asks for the route census in PROGRESS.md, and a first
+draft of the check also asserted it as a clause ("no declared route is lost").
+That clause cannot go red: `route()` does not return null on a `bodyFits`
+refusal, because `_pullStraight` falls back to the next adjacent cell, and
+`map.routes`' stages are climb boxes the Warden cannot stand on, so most pairs
+are skipped as off its ground. A clause that cannot fail is not a clause, so it
+was dropped and the census stays prose. If a future job wants the census held,
+it needs a different lever than `route()` returning null.

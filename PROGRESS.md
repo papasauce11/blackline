@@ -27299,3 +27299,100 @@ styling to Josh, and for everything drawn in DOM a scheduled run structurally ca
 of him.** Filed as **H163**, with a done-when that asks for a pixel of the subtitle's own colour at
 its own place, so a frame that quietly loses the DOM again reds rather than merely coming back
 emptier.
+
+## N3: the Shade hears her, and the words are a setting (2026-12-03, the 02:00 run)
+
+**What was built.** A bark was already placed: `playSamples` hands `audio._destination(bus, position)`
+the Warden's position, and `spatialDestination` builds a real HRTF panner there. What N3 owed was the
+proof that it does, and the setting that makes the words optional while the sound stays. `src/wiring.js`
+(143) gates `hud.say` on `SETTINGS.subtitles` and nothing else — the `bark` event still fires and the
+device is still asked, because a setting that silenced the event would silence the cue the Shade is meant
+to locate by ear. `CONFIG.settings.defaults.subtitles` is on by default (the words are the only cue a
+player who cannot hear the game gets), `'bl-subs'` joins the **audio** group of `SETTINGS_GROUPS`, and
+`src/ui/menupages.js` (543) carries the row, its click handler and its entry in the keyboard ring.
+
+**How it was proved.** `a-bark-is-a-positional-cue-at-the-body-and-the-subtitle-is-a-setting` in
+`src/tests/barks.js` (452), five clauses. It wraps `audio._destination` on the live instance, calls the
+real one through and keeps what it returned, so the node it reads is the panner
+`spatialDestination` actually built for that bark and not a second one made by the check — and no line
+was added to `audio.js`, which its own clause holds under 540 and which had two lines of headroom.
+41 of 41 prefixes ran on both maps, **exit 0, `suite: OK`, 0 console errors, `flaky`, `benched`,
+`skipped` and `skipsWithheld` all empty**: plant 41/0 (129,079ms), yard 41/0 (88,049ms). Measured on
+the pass: the panner sat at **(-22.00, 0.98, -12.00)** on the plant, **41.11m** from the listener, and at
+**(0.00, 0.98, -15.00)** on the yard, **54.67m** from it; walking her 4m moved the next bark's panner
+**4.00m** on both maps, which is the clause that separates a position read per bark from one fixed when
+the system was built.
+
+**The break.** `_play` passing `null` instead of `position` to `audio.playSamples` — one line, written
+byte-preserving and restored from a scratchpad copy proved md5-identical afterwards. Red on both maps on
+clauses **a, d and e** ("the bark went to the bare 'sfx' bus, not a PannerNode"), with N2's
+`every-bark-fires-once-on-the-event-that-means-it` **green** throughout as the control, since it reads
+the bark log and not the device. **Clause b did not appear**: it sits inside the guard that clause a's
+panner exists, so a missing panner skips it rather than reddening it. The brief had predicted a, b and d;
+the actual reach is a, d, e, and that is what the header should say.
+
+**What was found.** H7's census caught the new setting in **3.5 minutes** instead of a 65-minute verify:
+`changedValues()` in `tests/settingsstore.js` had no non-default value for `subtitles` and said so by
+name, red on both maps. One row fixed it. That is the trap working exactly as TRAPS.md says it does.
+
+## K16a: a route that clears a body, and the done-when that had to be corrected first (2026-12-03, the 02:00 run)
+
+**What was built.** `bodyFits(g, a, b, substeps, slack = 0)` in `src/mapgroundsearch.js` (151) sweeps the
+standing body along a line — `CONFIG.warden.radius` either side, in a band from `y + stepHeight` to
+`y + standHeight`, so the slab it rests on and a kerb it steps over are not in its way and a jamb is —
+and `segmentOnGround` calls it straight after `walkable()` and before the margin test, at **no slack**
+(P20 refused the straying allowance). The code is the 2026-12-02 builder's measured `0b78747`, taken
+byte-identical; this run did not rewrite it. The check is a **new module**, `src/tests/bodyclearance.js`
+(222), registered from `tests/index.js` (438): the previous attempt put it in `tests/wardenground.js` and
+took that file to **610**, past the 600 cap, so `wardenground.js` is untouched at 440 and the new module
+has room.
+
+**P20's done-when (i) was wrong, and measurement is what said so (P21).** It asked that the segment from
+**(17.73, 5.18) to (18.25, 10.25)** be refused. Measured on the live plant: at y 6 (`site-c`'s own deck
+height) `g.cellAt` is **null at the start** and `walkable()` refuses the line — the *floor's* refusal,
+proving nothing about `bodyFits` — and at y 0 **`bodyFits` passes it**; y 0.4, 3, 5.6 and 6.4 all give
+`walkable()` false. That point is where the **body** pinned after its 0.4 m stray, which is K16b's
+subject, and the planner is only ever asked about segments between points on the Warden's ground
+(`mapground.js:238`). The PM amended the done-when rather than park the build.
+
+**A second attempt failed on the same conflation, one level down.** Asked for "a searched segment", it
+scanned 25,304 cells from `g.forEach` and found **none** where `walkable()` is true and `bodyFits` false
+— against a census of 5,307. The census cannot be wrong: `segmentOnGround` calls `bodyFits` *only after*
+`walkable()` has returned true, so every one of those 5,307 is by construction such a segment. The search
+was pairing a start with an end **at the start's own y**, and the plant is multi-level, so the flat
+segment made `walkable()` false and the gate discarded every candidate before `bodyFits` was ever asked.
+It also visited tens of thousands of starts, far too slow for the suite.
+
+**So the clause uses the planner's own endpoints.** `cellPath` unwinds `route()`'s cell path exactly as
+`route()` does — each cell at **its own** height out of `columns` — and then probes it in
+`_pullStraight`'s far-to-near order, stopping at the first pair the floor passes and the body does not.
+The segment it found on the plant, at pair 3, is **(-8.25, 6.00, -19.75) to (-27.25, 0.00, -21.25)**,
+**36.49 m from the jamb**, refused at margin 0 and at 0.6 — and its two ends sit at y 6.00 and y 0.00,
+which is precisely the height difference the failed search had flattened away.
+
+**How it was proved.** 36 of 36 id prefixes on the plant and 35 of 35 on the yard (`a-mantle-never-
+passes-through-a-solid` is not for the yard), **exit 0, `suite: OK`, 0 console errors**, `flaky`,
+`benched`, `skipped`, `skipsWithheld`, `expectedRed` and `unexpectedGreen` all empty; plant 130,857ms,
+yard 86,478ms. Clause (b): the door's line (17.25, 6.00, 4.75) to (18.00, 6.00, 12.50) is **accepted** at
+margin 0 and 0.6 and **not clear at slack 0.2** — the slack P20 refused, with the flip measured at
+**0.163** — which is what ties the clause to the vault door now the pin coordinate is gone. **No
+clearance figure is asserted**: P20's 0.14 and this run's 0.163 may be different quantities and are
+recorded as such. Clause (c) reads the source: `walkable`, then `bodyFits` with no slack, then the margin.
+
+**Done-when (iii) is met, and that answers P20's open question.** `every-shipped-replay-replays-to-its-
+recorded-end` is **green on both maps** — plant.json 960 steps / 127 events, shade at -10.10,0.93,24.13 —
+and it compares both bodies **to six decimals**, so no recorded replay moved and none was re-recorded. The
+AI/nav set is green with no expectation edited and no budget moved: `ai-paths-between-every-waypoint-pair`
+400 and 441 node pairs all valid and acyclic; `ai-patrols-without-getting-stuck` **0 stuck re-paths** on
+both maps; `ai-patrol-order-is-seed-reproducible` covering all 20 and 21 nodes; `the-warden-never-leaves-
+its-ground` 4,200 steps of AI play with 0 off its ground; `a-warden-starting-a-patrol-leg-anywhere`
+74 of 74 stair legs and 327/339 stands reaching a node beyond 10 m.
+
+**What was left.** Clause **(d)** of `38d8da4` stays with **K16b**: P20 lands it here only if it reads
+200/200 on the plant and 337/337 on the yard, that is still unmeasured, and by P20's own condition (d) and
+(e) therefore go together with K16b. The route census (37 of the plant's 380 routes changed, 3 longer,
+6 shorter, max +0.62 m, 1 extra leg, **none lost**; 0 of the yard's 420; 5,307 plant segments refused of
+85,909 that reached the clearance pass, 0 of the yard's 3,023) is recorded here and is **not** a clause —
+the attempt to make it one was dropped because `route()` cannot return null on a `bodyFits` refusal
+(`_pullStraight` falls back to the adjacent cell) and `map.routes`' stages are climb boxes the Warden
+cannot stand on, so the clause would have been close to vacuous.
