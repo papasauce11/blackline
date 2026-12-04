@@ -27947,3 +27947,118 @@ branch `worktree-agent-a43275dc2dcffb43c` deleted, the worktree clean and the
 cherry-pick proved identical first: `git show 6a6ce15` and `git show 320e91b`
 over both files `diff` to nothing. `agent-a4173203ae2063715` stays with
 `k16c-wip` and is not an H153 stray.
+
+## K16b: a body standing still turns on to its line before it walks, and the first two fixtures re-recorded under P23 (2026-12-04, the 17:00 run)
+
+Two commits: the code `adf11de`, the re-records `9e9a505`. The fix itself was
+built and measured on 2026-12-03 and did not land that day, because the shipped
+replay fixtures pin the Warden's exact end and any deliberate navigation change
+reds them - which is the question **P23** answered. This run is the other half:
+the break the fix still owed, the census set, and the two re-records under the
+protocol.
+
+**The fix, from the parked patch.** `20c016c` on `k16b-trimmed` still applied
+clean to this run's HEAD (`git apply --check`), so nothing was rebuilt. The
+clause-(e)-only trimmed form is what P22 approved: `ainav.js` and `config.js`
+whole, and from `patrolleg.js` only clause (e), `JAMB` and `JAMB_NODE_TAG`.
+`_followRoute` walked once the body was within 60 degrees of its line, standing
+or moving; standing there is no momentum to carry it back on, so the gate is now
+`followStartAlign` 0.12 rad (about 7 degrees) at rest and the old 60 degrees
+above `followMovingSpeed` 0.3 m/s. Both are PROVISIONAL in `config.js` and the
+threshold's seam is K16c's (it sits inside the 0.14-0.31 m/s wall-shuffle band
+the builder measured, and the gate is read every frame rather than on the first
+step).
+
+**Reviewed before it was proved.** `A` is the `aistate.js` alias the file
+already imports, and `speed` is a real getter on the Enforcer
+(`src/entities/enforcer.js:157`, the planar magnitude of `velocity`), so the new
+line reads nothing it invented. `node --check` on all three files.
+
+**Clause (e) green on both maps before any fixture was touched**, which is P23
+point 1 and the reason the order matters. Run with the census set, 25 of 25
+prefixes matched and **25 of 25 green on each map**, exit 0, `red`, `flaky`,
+`expectedRed`, `unexpectedGreen`, `skipped` and `skipsWithheld` all empty, 0
+console errors. The plant reads *"site-c from (17.25, 4.75): arrived in 3.1s,
+ended at (18.19, 11.44), stuck re-paths 0"* - the same 3.1s the 2026-12-03 probe
+measured - and the yard *"no site-c stand of the plant's on this map (the jamb
+leg is the plant's)"*.
+
+**The break, which was the proof still owed.** `const gate = Math.PI / 3;` in
+`_followRoute`, the whole of the fix undone in one line, byte-preserving (a Node
+read-replace-write with a uniqueness assertion, restored from a scratchpad copy
+proved **md5-identical**, `f75e78506e1ef46d55a669bf1cf683dc` both ways). It reds
+**exactly the clause it is for and nothing else**: exit 1, the plant's only
+sentence *"from (17.25, 4.75) to site-c the Warden timeout after 8.0s at (18.2,
+5.2), stuck re-paths 2"*, and the yard green, as it must be with no `site-c`.
+**(18.2, 5.2) is the vault-door face** - the same z 5.18 the 2026-11-20 probe
+and the 2026-12-03 per-frame measurement both pinned on, so the break does not
+merely fail, it fails back on to the original fault. Its **2** stuck re-paths
+against the 12 the 2026-11-20 probe counted is K16a's clearance test showing:
+the leg is planned differently now and still times out with the old gate.
+
+**The two re-records, and what the probe saw that the suite could not.** P23
+says to read the full `endDiff` off a probe, because the check's line slices at
+220 characters and can hide a second moved key. A probe mirroring
+`tests/replays.js`'s own `playThrough` read **`diffKeys: 1` on both maps** -
+`warden` alone - with `journalSame: true`:
+
+| | recorded | reached | moved |
+|---|---|---|---|
+| plant | `[8.014528,6.976,-21.018224,-1.573606]` | `[6.643314,6.976,-21.014247,-1.57261]` | **1.3712m** |
+| yard | `[-18.602279,0.976,1.350699,-4.104308]` | `[-18.691714,0.976,1.419769,-4.104937]` | **0.1130m** |
+
+The plant moves in x alone (-1.371214, with z +0.003977 and yaw +0.000996, y
+unchanged). **The yard's number in the record was wrong, and only by being
+honest about which quantity it was**: 0.09m is its x; the distance is 0.1130m
+(x -0.089435, z +0.069070). Both numbers are the same to the digit as
+2026-12-03's, which is itself a reading - the change is deterministic, it is the
+*recorded* end that moved.
+
+**A seed nobody had written down.** `record.js` calls `initMatch` with no seed,
+so `deriveSeed` falls through to `Date.now() >>> 0` and the first re-record came
+back on seed 1126611288 against the plant fixture's 1395586586 - a changed
+`seed`, which P23 point 2 refuses outright. The documented command therefore
+cannot be used for the only purpose it exists for. The way through is
+`--query "seed=<the fixture's own>"`, read out of the file being replaced
+(`deriveSeed` returns a named seed verbatim), and with that the records came
+back on **the right seed with all 127 `events` lines, `match`, `score` and
+`steps` identical**. That is **H167**.
+
+**The diff is three lines on the plant and two on the yard.** `build` (now
+`adf11de`, the job's own code commit, recorded from a clean tree), `end.warden`,
+and on the plant `bindings` - which grew by three, `torch` KeyT, `nightVision`
+KeyV and `xray` KeyX **added**, nothing changed and nothing removed, leaving it
+byte-identical to the bindings the yard fixture already carried from its more
+recent re-record (`26ab1f86`, K11's `fe0fb97`). That is the keymap-growth case
+point 2 allows, and it is worth knowing it was hiding there: the plant fixture
+was three actions stale and any future re-record of it would have carried the
+same three lines. `end.shade`, `shadeHealth`, `wardenState`, `round`, `score`
+and `rngCalls` are byte-identical on both maps.
+
+**Attributed twice, both times by reverting rather than by argument** (P23 point
+3). The 2026-12-04 verify at `ff60035` read both *old* ends green on all four
+runs with the parked patch out of the tree, and the 2026-12-03 run ran a
+four-check subset green on both maps with these same three files reverted. Why
+each map moves: the standing-start gate is global, so any leg either Warden
+begins from a standstill in those sixteen seconds now aims before it walks. The
+two sizes differ by two orders of the same cause and **the per-map mechanism is
+not separately measured** - the plant's recorded round works the vault end where
+the tight geometry is, the yard's crosses open ground - so that sentence is a
+reading and not a measurement.
+
+**Then the ai/nav set, green on the re-record** (P23 point 5): 40 prefixes, exit
+0, **plant 40 of 40 and yard 31 of 31** with nine legitimately not for the yard,
+every array empty, 0 console errors. `every-shipped-replay-replays-to-its-recorded-end`
+passes on both maps on all three of its claims - the end, the journal as the
+file's own events, and the end being about the input - and
+`a-match-replays-identically-from-its-seed` passes beside it, which says again
+that what moved was the recording and not the determinism.
+
+**Found, besides H167.** Clause (e) pushed the plant's patrol-leg detail to
+**433 characters against the 400 cap**, so it now carries H164's
+`... [cut, 433 of 400]` marker and its last clause is unreadable in a report -
+a 24th and 19th entry for **H166**'s census, caused by this job rather than
+found by it. K16c is unblocked (`adf11de`); K12 stays behind K16c, which is
+where P22 put it.
+
+**Left.** The batch verify, and K16c with the threshold seam.
