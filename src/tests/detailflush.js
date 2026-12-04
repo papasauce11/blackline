@@ -28,6 +28,13 @@
  * after the last map. Move any one back out and the first check three from
  * the end of a run is a lost file again.
  *
+ * H164: a detail stored at the 400-character budget says it was cut, with its
+ * true length (`... [cut, 435 of 400]`), and one at or under the budget is
+ * stored bare. Clauses (a)-(d) of part 2 run the shaper over 500, 400 and 399
+ * characters. The break that reddens (a) and (b) and leaves (c) and (d) green
+ * is the marker deleted from `shapeResult`'s `detail` in scripts/details.mjs,
+ * so a cut line is stored bare again.
+ *
  * Names a token in two halves where it quotes one, so this file does not
  * enrol itself in a census that reads for it (H131, TRAPS.md).
  *
@@ -110,8 +117,38 @@ export function register(debugTools) {
       const rich = { id: 'rich', pass: true, detail: 'd', ms: 0.4, ceiling: { c: 1 }, roster: ['a'], draws: { total: 3 } };
       const bare = { id: 'bare', pass: false, ms: 2, draws: { total: 0 } };
       const shaped = shapeResult(long);
-      if (shaped.pass !== true || shaped.detail.length !== 400 || shaped.detailLength !== 500 || shaped.ms !== 13) {
-        problems.push(`a long result is shaped as ${JSON.stringify({ pass: shaped.pass, cut: shaped.detail.length, was: shaped.detailLength, ms: shaped.ms })}`);
+      if (shaped.pass !== true || shaped.detailLength !== 500 || shaped.ms !== 13) {
+        problems.push(`a long result is shaped as ${JSON.stringify({ pass: shaped.pass, was: shaped.detailLength, ms: shaped.ms })}`);
+      }
+      // 2, continued (H164). A cut line says it was cut. Four clauses over one
+      // shaper, each read off the stored line itself: (a) 500 characters come
+      // back as the first 400 of them and then the marker, naming 500 and 400,
+      // with detailLength still 500; (b) the marker is machine-readable, so a
+      // reader of a details file can tell a cut line from a line that merely
+      // ends in a bracket; (c) exactly the budget is whole, no marker; (d) one
+      // under is byte for byte what went in. The break that reddens (a) and
+      // (b) and leaves (c) and (d) green is the marker deleted from
+      // shapeResult's detail, so a cut line is stored bare.
+      const words = Array.from({ length: 500 }, (_, i) => String.fromCharCode(97 + (i % 26))).join('');
+      const marked = shapeResult({ id: 'm', pass: true, detail: words, ms: 1 });
+      const markerAt = /\.\.\. \[cut, (\d+) of (\d+)\]$/.exec(marked.detail);
+      if (!marked.detail.startsWith(words.slice(0, 400)) || marked.detail.length <= 400 || !markerAt || marked.detail.slice(0, markerAt.index) !== words.slice(0, 400)) {
+        problems.push(`(a) a 500-character detail is stored as ${marked.detail.length} characters, not the first 400 and then the marker`);
+      }
+      if (!markerAt || markerAt[1] !== '500' || markerAt[2] !== '400' || marked.detailLength !== 500) {
+        problems.push(`(a) the marker on a 500-character detail names ${markerAt ? `${markerAt[1]} of ${markerAt[2]}` : 'nothing'} and detailLength is ${marked.detailLength}, not 500 of 400`);
+      }
+      const bracket = shapeResult({ id: 'b', pass: true, detail: 'ends in a bracket [cut, 9 of 4]', ms: 1 }).detail;
+      if (!markerAt || Number(markerAt[1]) !== marked.detailLength || /\.\.\. \[cut, \d+ of \d+\]$/.test(bracket)) {
+        problems.push('(b) a reader cannot recover the true length from the stored line, or takes a line that ends in a bracket for a cut one');
+      }
+      const exact = shapeResult({ id: 'e', pass: true, detail: words.slice(0, 400), ms: 1 });
+      if (exact.detail !== words.slice(0, 400) || exact.detail.length !== 400 || exact.detailLength !== 400) {
+        problems.push(`(c) a detail of exactly the budget is stored as ${exact.detail.length} characters, ${exact.detail === words.slice(0, 400) ? 'unchanged' : 'altered'}, detailLength ${exact.detailLength}`);
+      }
+      const under = shapeResult({ id: 'u', pass: true, detail: words.slice(0, 399), ms: 1 });
+      if (under.detail !== words.slice(0, 399) || under.detailLength !== 399) {
+        problems.push(`(d) a 399-character detail is not stored byte for byte as it went in: ${under.detail.length} characters, detailLength ${under.detailLength}`);
       }
       if (Object.keys(shaped).join() !== 'id,pass,detail,detailLength,ms') problems.push('a plain result gained a key it did not have, so two-hundred-odd lines each carry a null');
       if (Object.keys(shapeResult(rich)).join() !== 'id,pass,detail,detailLength,ms,ceiling,roster,draws') problems.push('a result with a ceiling, a roster and draws lost one');

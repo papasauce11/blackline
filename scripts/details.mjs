@@ -33,11 +33,18 @@
  * drift nobody looks for in a file read only after a failure.
  */
 export function shapeResult(x) {
+  const was = String(x.detail ?? '').length;
   return {
-    id: x.id, pass: !!x.pass, detail: String(x.detail ?? '').slice(0, 400),
+    // H164: a cut line says so. The first 400 characters are the check's
+    // own words, untouched, and the marker follows them, so the end of a
+    // clause that vanished at the cut is at least named as gone, with the
+    // length it had. A line at or under the budget is stored bare. The
+    // literal 400 stays beside the slice because runnerguard.js reads it
+    // from this file's text and holds it equal to CONFIG.debug.detailBudget.
+    id: x.id, pass: !!x.pass, detail: String(x.detail ?? '').slice(0, 400) + (was > 400 ? `... [cut, ${was} of 400]` : ''),
     // H91: how long the line was before the cut above (CONFIG.debug.
     // detailBudget, held equal by runnerguard.js), so a cut is visible.
-    detailLength: String(x.detail ?? '').length,
+    detailLength: was,
     // What --details quotes, and the evidence the stall budget
     // rests on: the slowest single check is the longest gap
     // between two beats (F10).
