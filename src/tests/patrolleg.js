@@ -41,7 +41,10 @@
  * route with a different failure - the plant's vault door, from (17.25, 4.75)
  * to site-c, grazes the jamb on a pulled segment and slides at a tenth of a
  * metre a second - and is not what a circuit leg's first node is about. It is
- * recorded in PROGRESS.md, not hidden here.
+ * recorded in PROGRESS.md, and clause (e) walks it. **K12's other half, the
+ * short-leg sweep over the same stands, is clause (d) and is NOT here**: it is
+ * red on one plant stand by a different mechanism (a bend taken at speed) and
+ * is held for K16c on the branch `k16c-wip` (P22).
  *
  * **The time allowed** is the walk the route itself lays, at the Warden's
  * walking speed, with `SLACK` over for the bends and the stairs and `TURNS`
@@ -68,6 +71,9 @@
  *                          stair node standing above the lowest floor. A map
  *                          with none (the yard's stair is not a waypoint) says
  *                          so. The detail gives the y the slowest finished at.
+ *   (e) the jamb           the plant's measured leg, (17.25, 4.75) to site-c,
+ *                          arrives; the detail gives its seconds, end and
+ *                          stuck count. The yard has no site-c and says so.
  *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
@@ -99,6 +105,9 @@ const TURNS = 4;
 /** The one stand the freeze was measured at, and the node its leg was for. */
 const SPOT = { x: -12, z: -17 };
 const SPOT_NODE_TAG = 'stair-hall-foot';
+/** K12's measured leg: the raw point the jamb pinned a body at, and the node it was walking to. */
+const JAMB = { x: 17.25, z: 4.75 };
+const JAMB_NODE_TAG = 'site-c';
 /** The stand the under-the-stair finish was measured at, and the tag of the stair's head it was walking to. */
 const STAIR_SPOT = { x: -26.25, z: -19.25 };
 const STAIR_NODE_TAG = 'stair-hall-head';
@@ -267,6 +276,18 @@ export function register(debugTools) {
         if (legs.length === 0) problems.push('no stand was found for a stair leg');
         if (bad > 3) problems.push(`${bad} of ${legs.length} stair legs did not arrive on the stair`);
         facts.push(`${climbed} of ${legs.length} stair legs arrived within ${FLOOR.toFixed(2)}m of the node's height${slowestStair ? `, slowest ${slowestStair.seconds.toFixed(1)}s from ${slowestStair.label} to ${slowestStair.to.tag || slowestStair.to.id}, finishing at y ${slowestStair.y.toFixed(2)} for the node's ${slowestStair.to.position.y.toFixed(2)}` : ''}`);
+      }
+
+      // (e) The measured case, plant only: the leg that pinned on the vault door's jamb (K16b: a standing start walked 60 degrees off its line).
+      const jambGoal = goal ? h.map.waypoints.find((node) => node && node.tag === JAMB_NODE_TAG) : null;
+      if (jambGoal) {
+        const leg = walkLeg(h, { x: JAMB.x, y: jambGoal.position.y, z: JAMB.z }, jambGoal);
+        facts.push(`${JAMB_NODE_TAG} from (${JAMB.x}, ${JAMB.z}): ${leg.how} in ${leg.seconds.toFixed(1)}s, ended at (${h.warden.position.x.toFixed(2)}, ${h.warden.position.z.toFixed(2)}), stuck re-paths ${leg.stuck}`);
+        if (leg.how !== 'arrived') {
+          problems.push(`from (${JAMB.x}, ${JAMB.z}) to ${JAMB_NODE_TAG} the Warden ${leg.how} after ${leg.seconds.toFixed(1)}s at (${leg.at.x.toFixed(1)}, ${leg.at.z.toFixed(1)}), stuck re-paths ${leg.stuck}`);
+        }
+      } else {
+        facts.push(`no ${JAMB_NODE_TAG} stand of the plant's on this map (the jamb leg is the plant's)`);
       }
 
       fresh(h);

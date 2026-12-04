@@ -187,8 +187,15 @@ export const NAVIGATION = {
 
     const off = this._face(target, dt);
     // Walk once roughly aligned, so the Warden turns on the spot rather than
-    // orbiting its target.
-    if (Math.abs(off) < Math.PI / 3) {
+    // orbiting its target. K16b: standing still there is no momentum to carry
+    // the body back on to the line, so a 60-degree walk strays (0.43m by the
+    // time the turn is done, measured on the plant's jamb leg) and the stray
+    // is what pins it on a jamb. Standing, turn on the spot until it is nearly
+    // on the line; moving, the old gate - a walk that stopped to re-aim at
+    // every bend would read as a stutter, and a bend is cut on purpose
+    // (`waypointArriveRadius`).
+    const gate = this.warden.speed > A.followMovingSpeed ? Math.PI / 3 : A.followStartAlign;
+    if (Math.abs(off) < gate) {
       this.intent.forward = 1;
       this.intent.sprint = sprint;
     }

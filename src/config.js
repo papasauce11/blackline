@@ -1408,6 +1408,20 @@ export const CONFIG = {
     routeEdgeMargin: 0.6,
     /** Turn rate, radians per second. */
     turnRate: 3.4,
+    /**
+     * PROVISIONAL (K16b). How far off the line a body standing still may be
+     * and walk (radians, 0.12 is about 7 degrees). Standing it has no
+     * momentum to bring it back on to the line, so the follower's moving gate
+     * of 60 degrees walked the plant's jamb leg 0.43m off its line while it
+     * turned, and the stray pinned it. Moving, the gate is still 60 degrees.
+     */
+    followStartAlign: 0.12,
+    /**
+     * PROVISIONAL (K16b). Metres per second above which a body is "moving"
+     * for that gate: low enough that any real walk (1.8) is moving and a body
+     * shuffling against a wall at a tenth of a metre a second is not.
+     */
+    followMovingSpeed: 0.3,
 
     /**
      * Directions swept looking for a wall to hang the alarm camera on, and so
