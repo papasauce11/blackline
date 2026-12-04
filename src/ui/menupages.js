@@ -483,12 +483,16 @@ export const MENU_PAGES = {
     // The live bindings when the root has wired them, the defaults otherwise:
     // this page is reachable before a match exists.
     const bindings = (this.handlers.bindings && this.handlers.bindings()) || DEFAULT_BINDINGS;
+    // L2: the pad's buttons when the pad was the last thing touched, as the card's.
+    const padBindings = this.handlers.padBindings && this.handlers.padBindings();
+    const pad = padBindings && this.handlers.lastDevice && this.handlers.lastDevice() === 'pad'
+      ? { bindings: padBindings } : null;
     const sections = HOW_TO_ROLES.map((role) => {
-      const rows = controlRows(role, bindings).map(
+      const rows = controlRows(role, bindings, pad).map(
         ([key, does]) => `<tr><td class="key">${key}</td><td class="does">${does}</td></tr>`
       ).join('');
       return `<h2 style="font-size:13px;letter-spacing:0.24em;margin:18px 0 6px">${role.title}</h2>
-        <div class="prose"><p>${objectiveLine(role, bindings)}</p>${role.role === 'shade' ? `<p>${lensLine(role, bindings)}</p>` : ''}</div>
+        <div class="prose"><p>${objectiveLine(role, bindings, pad)}</p>${role.role === 'shade' ? `<p>${lensLine(role, bindings, pad)}</p>` : ''}</div>
         <table>${rows}</table>`;
     }).join('');
 

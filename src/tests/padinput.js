@@ -108,6 +108,8 @@ export function register(debugTools) {
 
       const was = {
         source: pad.source,
+        // L2: the poll flips the device to the pad; this check puts it back.
+        device: input.lastDevice,
         locked: input.locked,
         dx: input.mouse.dx,
         dy: input.mouse.dy,
@@ -294,6 +296,7 @@ export function register(debugTools) {
         letGo(synthetic);
         input.pollPad(FRAME);
         pad.source = was.source;
+        input.lastDevice = was.device;
         input.clearAll();
         input.locked = was.locked;
         input.mouse.dx = was.dx;

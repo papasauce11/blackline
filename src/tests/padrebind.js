@@ -86,6 +86,8 @@ export function register(debugTools) {
 
       const was = {
         source: pad.source,
+        // L2: the poll flips the device to the pad; this check puts it back.
+        device: input.lastDevice,
         open: menu.open,
         page: menu.page,
         back: menu._settingsReturn,
@@ -246,6 +248,7 @@ export function register(debugTools) {
         poll();
         input.clearEdges();
         pad.source = was.source;
+        input.lastDevice = was.device;
         pad.clearAll();
         input.resetBindings();
         for (const action of Object.keys(was.keys)) input.setBinding(action, was.keys[action]);

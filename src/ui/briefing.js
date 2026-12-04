@@ -59,8 +59,36 @@ export function keyLabel(code) {
   return code.replace(/^(Key|Digit)/, '');
 }
 
-/** Every key bound to an action, `W / Up`; the first alone for a cluster. */
-function keys(bindings, action, firstOnly = false) {
+/**
+ * What a pad code is drawn as where a key would be (L2): the face buttons as
+ * the circled letters the pad prints, the shoulders and triggers as the two
+ * letters printed on them, the d-pad as the arrow itself, a stick click as
+ * its name. PROVISIONAL styling (D84, the lead's defensible default): one
+ * `PAD_GLYPHS` line redirects any of them. The controls page keeps plain
+ * words (`PAD_LABELS` in menupages.js) - a table of bindings reads better in
+ * words, a prompt mid-round reads better as the shape on the pad.
+ */
+const PAD_GLYPHS = {
+  PadA: '\u24B6', PadB: '\u24B7', PadX: '\u24CD', PadY: '\u24CE',
+  PadLB: 'LB', PadRB: 'RB', PadLT: 'LT', PadRT: 'RT',
+  PadBack: 'Back', PadStart: 'Start', PadLS: 'LS', PadRS: 'RS',
+  PadUp: '\u2191', PadDown: '\u2193', PadLeft: '\u2190', PadRight: '\u2192',
+};
+
+/** A pad code as the prompt draws it; a code with no glyph shows as itself. */
+export function padGlyph(code) {
+  return PAD_GLYPHS[code] || code;
+}
+
+/**
+ * Every key bound to an action, `W / Up`; the first alone for a cluster. With
+ * a `pad` (L2: `{ bindings }`, given when the pad was the last device) the
+ * pad's glyphs instead - and an action the pad has no button for still shows
+ * the key that works, never `unbound`.
+ */
+function keys(bindings, action, firstOnly = false, pad = null) {
+  const padCodes = pad && pad.bindings[action];
+  if (padCodes && padCodes.length) return (firstOnly ? padCodes.slice(0, 1) : padCodes).map(padGlyph).join(' / ');
   const codes = bindings[action] || [];
   if (!codes.length) return 'unbound';
   return (firstOnly ? codes.slice(0, 1) : codes).map(keyLabel).join(' / ');
@@ -72,8 +100,8 @@ function keys(bindings, action, firstOnly = false) {
  * two places (H5): the card and the page are one sentence, read from the same
  * live bindings.
  */
-export function objectiveLine(match, bindings) {
-  const interact = keys(bindings, 'interact', true);
+export function objectiveLine(match, bindings, pad = null) {
+  const interact = keys(bindings, 'interact', true, pad);
   if (!match.objectiveEnabled) {
     return 'Free roam: no opponent, no clock, no score. Learn the map, feel the gun, try the gadgets.';
   }
@@ -92,45 +120,47 @@ export function objectiveLine(match, bindings) {
  * bindings, the range is the rule's own number, and the Warden, who has
  * neither, gets nothing.
  */
-export function lensLine(match, bindings) {
+export function lensLine(match, bindings, pad = null) {
   if (match.role === 'warden') return '';
-  return `Night vision (${keys(bindings, 'nightVision', true)}) lifts the dark; the x-ray (${keys(bindings, 'xray', true)}) `
+  return `Night vision (${keys(bindings, 'nightVision', true, pad)}) lifts the dark; the x-ray (${keys(bindings, 'xray', true, pad)}) `
     + `draws the Warden through crates, ducts and other thin cover within ${CONFIG.shade.xray.range} metres, never through a wall. `
     + 'They share one lens: turning one on turns the other off.';
 }
 
 /** The rows of the controls table for a role: `[keys, what it does]`. Shared with the menu's How to play page (H5). */
-export function controlRows(match, bindings) {
+export function controlRows(match, bindings, pad = null) {
   const b = bindings;
-  const move = ['forward', 'left', 'back', 'right'].map((a) => keys(b, a, true)).join(' ');
+  const k = (action, firstOnly = false) => keys(b, action, firstOnly, pad);
+  const move = ['forward', 'left', 'back', 'right'].map((a) => k(a, true)).join(' ');
+  // A stick, not a fallback: the sticks are axes, and an axis has no code to glyph.
   const rows = [
-    [move, 'move'],
-    ['Mouse', 'look'],
-    [keys(b, 'sprint'), 'sprint'],
+    [pad ? 'L stick' : move, 'move'],
+    [pad ? 'R stick' : 'Mouse', 'look'],
+    [k('sprint'), 'sprint'],
   ];
   if (match.role === 'warden') {
     rows.push(
-      [keys(b, 'fire'), 'fire'],
-      [keys(b, 'ads'), 'aim down sights'],
-      [keys(b, 'reload'), 'reload'],
+      [k('fire'), 'fire'],
+      [k('ads'), 'aim down sights'],
+      [k('reload'), 'reload'],
     );
-    if (match.objectiveEnabled) rows.push([keys(b, 'interact'), 'defuse - hold at the charge']);
-    rows.push([keys(b, 'torch'), 'torch - on and off, the night map only']);
-    rows.push([[1, 2, 3].map((n) => keys(b, `gadget${n}`, true)).join(' '), 'stun grenade, frag, alarm camera']);
+    if (match.objectiveEnabled) rows.push([k('interact'), 'defuse - hold at the charge']);
+    rows.push([k('torch'), 'torch - on and off, the night map only']);
+    rows.push([[1, 2, 3].map((n) => k(`gadget${n}`, true)).join(' '), 'stun grenade, frag, alarm camera']);
   } else {
     rows.push(
-      [keys(b, 'crouch'), 'crouch - slide from a sprint'],
-      [keys(b, 'jump'), 'jump, climb - at a high ledge tap to hang, hold to go over'],
+      [k('crouch'), 'crouch - slide from a sprint'],
+      [k('jump'), 'jump, climb - at a high ledge tap to hang, hold to go over'],
     );
-    if (match.objectiveEnabled) rows.push([keys(b, 'interact'), 'plant - hold in a site room']);
+    if (match.objectiveEnabled) rows.push([k('interact'), 'plant - hold in a site room']);
     rows.push(
-      [keys(b, 'melee'), 'knife'],
-      [keys(b, 'nightVision'), 'night vision - on and off'],
-      [keys(b, 'xray'), 'x-ray - on and off'],
-      [[1, 2, 3].map((n) => keys(b, `gadget${n}`, true)).join(' '), 'smoke, flashbang, taser'],
+      [k('melee'), 'knife'],
+      [k('nightVision'), 'night vision - on and off'],
+      [k('xray'), 'x-ray - on and off'],
+      [[1, 2, 3].map((n) => k(`gadget${n}`, true)).join(' '), 'smoke, flashbang, taser'],
     );
   }
-  rows.push([keys(b, 'pause'), 'pause']);
+  rows.push([k('pause'), 'pause']);
   return rows;
 }
 
@@ -180,9 +210,10 @@ export class Briefing {
    * @param {number} state.round the round about to start
    * @param {{id:string,name:string}[]} state.sites the map's plant sites
    * @param {Record<string,string[]>} state.bindings the Input's live action map
+   * @param {{bindings:Record<string,string[]>}} [state.pad] the Input's `padBindings`, given only when the pad was the last device (L2)
    * @param {string} [state.mapName] the map's name, after the sites (D1)
    */
-  show({ match, round, sites, bindings, mapName }) {
+  show({ match, round, sites, bindings, mapName, pad = null }) {
     const warden = match.role === 'warden';
     const heading = match.objectiveEnabled ? `Round ${round}` : 'Free roam';
     const where = mapName ? ` &middot; <i>${mapName}</i>` : '';
@@ -191,11 +222,11 @@ export class Briefing {
       <div class="card">
         <h1>${heading}</h1>
         <div class="sub">you are the ${warden ? 'Warden' : 'Shade'}</div>
-        <div class="objective">${objectiveLine(match, bindings)}</div>
-        ${warden ? '' : `<div class="lens">${lensLine(match, bindings)}</div>`}
+        <div class="objective">${objectiveLine(match, bindings, pad)}</div>
+        ${warden ? '' : `<div class="lens">${lensLine(match, bindings, pad)}</div>`}
         <div class="sites">${(sites || []).map((site) => `<span><b>${site.id}</b> ${site.name}</span>`).join(' &middot; ')}${where}</div>
         <table><tbody>
-          ${controlRows(match, bindings).map(([key, does]) => `
+          ${controlRows(match, bindings, pad).map(([key, does]) => `
             <tr><td class="key">${key}</td><td class="does">${does}</td></tr>`).join('')}
         </tbody></table>
         <div class="foot">any key to start &middot; the briefing can be turned off in settings</div>

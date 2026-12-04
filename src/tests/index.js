@@ -156,6 +156,7 @@ import { register as registerEar } from './ear.js';
 import { register as registerPadInput } from './padinput.js';
 import { register as registerPadMenu } from './padmenu.js';
 import { register as registerPadRebind } from './padrebind.js';
+import { register as registerPadGlyphs } from './padglyphs.js';
 import { register as registerMixer } from './mixer.js';
 
 /** @param {import('../ui/debug.js').DebugTools} debugTools */
@@ -438,4 +439,6 @@ export function registerAutoTests(debugTools) {
   registerPadMenu(debugTools);
   // L4: a pad button is rebound from the controls page with the pad itself (a key binds nothing into it, Start cancels), the game holds the new button and not the old, a reload keeps it and a record from before L4 loads the shipped buttons, and the pad look row scales a full right push; it restores the keymap, the stored record, the pad, the setting and the page.
   registerPadRebind(debugTools);
+  // L2: after the pad was last touched the controls rows and the tutorial prompt name its buttons, after a key they name keys again, a resting pad changes nothing, and an action the pad has no button for still shows its key; it drives the real pad poll and a real keydown, restores the pad, and ends on the keyboard.
+  registerPadGlyphs(debugTools);
 }

@@ -54,6 +54,16 @@ export class Input {
      * both and either answer counts.
      */
     this.pad = null;
+    /**
+     * L2: `'keys'` or `'pad'` - the device the player last used, which the UI
+     * reads to decide what a prompt calls a button. A key or a mouse button
+     * sets `'keys'`; a pad poll that found a button or a stick off its rest
+     * sets `'pad'`. A resting pad does not, and a pad that vanishes does not
+     * take it back: only a real key or mouse press does. The suite drives
+     * `heldCodes` / `pressedCodes` directly, which deliberately flips nothing,
+     * so every check keeps the keyboard labels it asserts.
+     */
+    this.lastDevice = 'keys';
     /** L3: called at the end of every pad poll; the menu reads the pad's edges here, before a step can. */
     this.onPadPoll = null;
     this.padBindings = {};
@@ -289,7 +299,14 @@ export class Input {
    * does, and Start can pause.
    */
   pollPad(wallDelta) {
-    if (this.pad) this.pad.poll(wallDelta);
+    if (this.pad) {
+      const pad = this.pad;
+      pad.poll(wallDelta);
+      // Only a pad that did something: a resting one is not the player's hand.
+      if (pad.held.size || pad.pressed.size || pad.move.x || pad.move.y || pad.look.yaw || pad.look.pitch) {
+        this.lastDevice = 'pad';
+      }
+    }
     if (this.onPadPoll) this.onPadPoll();
   }
 
@@ -382,6 +399,8 @@ export class Input {
   _onKeyDown(e) {
     if (this._shouldSuppress(e)) e.preventDefault();
     this.hasUserGesture = true;
+    // Before the early returns: a key held and repeating is still the keyboard.
+    this.lastDevice = 'keys';
     // The press that bound a key is not also a press of it (H8).
     if (this._swallowUntilKeyUp) return;
     // Browsers repeat keydown while a key is held. Only the first is an edge.
@@ -403,6 +422,7 @@ export class Input {
 
   _onMouseDown(e) {
     this.hasUserGesture = true;
+    this.lastDevice = 'keys';
     if (this._swallowNextMouseDown) {
       this._swallowNextMouseDown = false;
       return;

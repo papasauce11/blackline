@@ -23,7 +23,7 @@ import { saveBindings } from './bindingstore.js';
 import { createHud } from './ui/hud.js';
 import { createMenu } from './ui/menu.js';
 import { createScoreboard } from './ui/scoreboard.js';
-import { createBriefing, keyLabel } from './ui/briefing.js';
+import { createBriefing, keyLabel, padGlyph } from './ui/briefing.js';
 import { createTutorialPanel } from './ui/tutorial.js';
 import { tutorialSeen, tutorialFits } from './systems/tutorial.js';
 
@@ -78,6 +78,8 @@ export function createPanels({
     briefing.show({
       match: match(), round: objective().round.number, sites: map().sites, bindings: input().bindings,
       mapName: map().name,
+      // L2: the card names the buttons when the pad was the last thing touched.
+      pad: input().lastDevice === 'pad' ? { bindings: input().padBindings } : null,
     });
   };
 
@@ -136,6 +138,8 @@ export function createPanels({
     },
     // L4: the pad's half of the same page, from the same Input.
     padBindings: () => (input() ? input().padBindings : null),
+    // L2: what How to play calls a button follows the last device touched.
+    lastDevice: () => (input() ? input().lastDevice : 'keys'),
     padConflicts: () => (input() ? madePadShares(bindingConflicts(input().padBindings)) : new Map()),
     onRebindPad: (action, code) => {
       if (!input()) return;
@@ -221,7 +225,11 @@ export function createPanels({
   if (emitter) {
     // `[W]` rather than `W`, so the panel can pick the keys out of the
     // sentence; the labels are the live bindings, as the briefing card's are.
+    // L2: after a pad touch, the pad's glyph; an action the pad has no button
+    // for still names its key.
     const key = (action) => {
+      const padCodes = input() && input().lastDevice === 'pad' && input().padBindings[action];
+      if (padCodes && padCodes.length) return `[${padGlyph(padCodes[0])}]`;
       const codes = (input() && input().bindings[action]) || [];
       return codes.length ? `[${keyLabel(codes[0])}]` : '[unbound]';
     };
