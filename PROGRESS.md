@@ -27662,3 +27662,194 @@ reading about this machine's software rasteriser and not a red.
 
 **Left:** the PM call on the shipped replay fixtures, which the next run must
 take before K16b, K16c or K12 can move.
+
+## P23: the shipped replay fixtures get a protocol, and K16b is parked for a run of its own (2026-12-04, the 02:00 run)
+
+**The run's one PM call, taken first because three jobs stood behind it.**
+`every-shipped-replay-replays-to-its-recorded-end` compares the end state
+exactly - `endDiff` is a `JSON.stringify` inequality per key and `endState`
+pins both bodies to six decimals - so any deliberate change to AI navigation
+reds it on every map with a fixture. That is what stopped K16b on 2026-12-03
+with its own clause green, and K16c and K12 sit behind K16b.
+
+**The ruling** (DECISIONS.md, `P23`): the routine may re-record without asking
+again, when all of five things hold - the change measured per frame and green on
+the job's own clause **before** the fixture is touched; only the declared `end`
+keys moved (`warden` alone for a navigation job) with seed, match, steps,
+events, the Shade's end, `wardenState`, round, score and `rngCalls` identical;
+the red attributed by reverting the job's files and getting the old end back
+exactly, with a sentence per moved fixture on why that map moves; the fixture
+recorded on the job's own code commit from a clean tree so `build` is that hash,
+re-recorded in its own commit quoting before and after; and the whole check
+green on both maps after. A hand edit, an unattributed red, a fixture dropped
+from `index.json`, a change to `record.js`'s input route and a second re-record
+by a landed job all stay PM calls. **A position tolerance in `endDiff` is
+refused outright**: the claim is determinism, and 0.05m would hide the yard's
+real 0.09m.
+
+**The precedent carried the rule the lead's draft had missed.** `fe0fb97` (K11,
+the yard) is the one re-record in the project's history, and reading its diff is
+what produced point 2: it moved **only** `build`, `bindings` and the `warden`
+array - same seed, same events, same Shade end, same rng count. That is the line
+between a navigation change and a behaviour change, and the draft had asked only
+for the moved keys to be *quoted*, not for everything else to be *identical*.
+
+**K16b did not land here either, and that is the call too.** It still owes its
+break (`const gate = Math.PI / 3;`, unmeasured) and the census set, plus two
+re-records and a both-map verify; folding a fixture-moving navigation change
+into another job's verify is the mixed attribution P22 existed to prevent. It
+goes first in the next run as that run's one verified job.
+
+**What was made durable instead.** The clause-(e)-only trimmed patch lived
+*only* in the 2026-12-03 run's scratchpad, which a reboot or a cleanup can
+clear, so it is now `20c016c` on branch **`k16b-trimmed`**, one file at
+`.claude/parked/k16b-trimmed.patch`, pushed. It applies clean to `93f08a6`
+(`git apply --check`). The commit was built with a temporary index
+(`GIT_INDEX_FILE`, `git commit-tree`) rather than a checkout, because a builder
+was working in the main tree at the time and the parking must not disturb it.
+
+**Found while designing L2, filed as L5:** `src/ui/hud.js:374` sets the plant
+prompt to the literal `'hold E to plant'`. It is the one label in the game that
+ignores the live bindings - the one the player reads mid-round, in the middle of
+the screen - and a rebind to `KeyQ` leaves it saying `E`.
+
+## L2: the prompts name the pad's buttons, and the sticks are named rather than glyphed (2026-12-04, the 02:00 run)
+
+**What was built.** `Input.lastDevice` - `'keys'` or `'pad'` - set by a real
+`keydown` or `mousedown`, and set to `'pad'` by `pollPad` only when the pad did
+something that poll (a held code, a pressed code, or a stick off its rest, read
+off `pad.move` and `pad.look`). A resting pad does not flip it, and a pad that
+vanishes does not take it back: only a real key or mouse press does. The suite
+drives `heldCodes` / `pressedCodes` directly, which deliberately flips nothing,
+so every existing check keeps the keyboard labels it asserts.
+
+`PAD_GLYPHS` and `padGlyph` live in `src/ui/briefing.js` beside `keyLabel`, in
+`\u` escapes so the file stays ASCII (**D131**, Provisional): the face buttons as
+the circled letters, `LB RB LT RT`, the d-pad as the arrow, `LS` / `RS`, Back and
+Start in words. `keys`, `objectiveLine`, `lensLine`, `controlRows` and
+`Briefing.show` each take an **optional** `pad` as their last argument -
+`{ bindings: <the Input's padBindings> }`, its presence meaning *the pad is what
+they last touched* - so every existing call site and every existing check keeps
+working untouched. Three readers follow it: the briefing card, the tutorial
+prompt in `panels.js`, and the menu's *How to play* page, which H5 requires to
+say the same sentence as the card.
+
+**The controls page keeps its plain words.** `menupages.js` line 35 already said
+*"the glyphs are the HUD's (L2)"* before this job existed, so `PAD_LABELS` is
+untouched: a table of bindings reads better in words, a prompt mid-round reads
+better as the shape on the pad.
+
+**Two things the lead sent back after reading the diff.** The builder's first
+pass let the move row fall through to the keyboard's `W A S D`, because
+`DEFAULT_PAD_BINDINGS` has a button for every action **except** forward, left,
+back and right - the left stick owns them. Honest under the fallback rule, and
+wrong on the page: it tells a pad player the game has no way to walk. The move
+row now reads **`L stick`**, the sibling of the `R stick` the look row already
+read, and the comment says why - the sticks are axes, and an axis has no code to
+glyph. That emptied clause (g) of its subject, so (g) moved to the staged form.
+
+**And the leak, fixed at the source rather than by registration order.**
+`padinput.js`, `padmenu.js` and `padrebind.js` each drive a real pad poll and
+each now left `lastDevice` at `'pad'` for everything after them. The builder's
+mitigation was that its own check is registered last and ends on a key; the lead
+refused that - an order dependency is what H105's entry exists to complain about -
+and all three now read the device on entry and put it back in the `finally` they
+already had, beside `pad.source`. **No clause, threshold, expectation or message
+in any of them was touched.** `clearAll()` was deliberately *not* made to reset
+the device: a blur must not make a pad player's prompts read keys while they
+stand still.
+
+**How it was proved.** A 38-prefix subset - the job's check, the checks of every
+module it touched (briefing, bindings, menu, the three pad checks, tutorial) and
+the 24-check census set - on both maps at `--runs 1`: **exit 0, `suite: OK`,
+plant 38 of 38 and yard 37 of 37** with `the-first-run-tutorial-clears-every-prompt`
+reported as *"1 not for this map"* on the yard, which is by design. The counts
+were read off the details file against the 38 prefixes, not off the prose (H138,
+H144), and the runner corrected the brief's arithmetic: 38 alternatives, not the
+37 the brief claimed. `flaky` empty and **not evidence** at `--runs 1` (H162).
+The check reads the same on both maps: *"jump row Ⓐ (key Space); device a:keys
+b:pad e:keys; (staged) melee falls back to "F"; move "L stick" / "W A S D"; was
+keys"*.
+
+**The break, red on exactly its own clauses.** `this.lastDevice = 'pad';`
+removed from `pollPad` - made byte-preserving by a Node read-replace-write and
+restored from a scratchpad copy proved **md5-identical** (`break-l2-input.good.js`,
+md5 `8f2bf048...`); `git checkout --` never touched a source file. **Exit 1 on
+both maps**, (b), (c) and (d) red and (a), (e), (f) and (g) green, reading *"(b)
+PadA through pollPad left the device keys; (c) with the pad last the device is
+keys; (d) the prompt reads ... want "hold Ⓧ to plant""*. Clause (c) reds because
+it asserts the device **before** it trusts the glyph - `controlRows` takes the
+pad as an argument and would have passed on its own.
+
+**What the green pass found about its own record.** Clause (d)'s reading quoted
+`prompt.slice(0, 40)`, which is the panel's step counter - *"9 of 9 stand in a
+site room"* - and said nothing about the glyph the clause had just asserted. The
+assertion was right and the record was useless, so the lead changed the reading
+to the window around the match, out of the panel's own `textContent`. It is a
+one-line change to what is *reported*, not to what is asserted.
+
+**Left:** Josh cannot be sent a picture of any of this. The briefing card and
+the tutorial prompt are DOM over the canvas, `npm run shot` photographs the
+canvas by `toDataURL`, and a scheduled run may not use the Browser pane - which
+is **H163**, now biting the third job in a row on the ground D84 says is his.
+D131 goes to him in words, as D126's subtitle did.
+
+## H164: a cut detail says it was cut, and it proved itself in its own proof (2026-12-04, the 02:00 run)
+
+**The fault.** `shapeResult` in `scripts/details.mjs` stored a check's `detail`
+cut at 400 characters with **nothing saying so**, so the end of a clause could
+vanish from the one record a verify leaves behind. It had bitten four jobs:
+K16a's ground-search check (435 characters on the plant, 433 on the yard, both
+stored at 400, losing the tail mid-word), K16a's segment check on its *green*
+run, K16b's clause-(e) detail and N4's break. The data to fix it was already
+there - `detailLength` is stored beside the cut string.
+
+**What was built.** A cut line now carries `... [cut, <true length> of 400]`
+after the first 400 characters, and a line at or under the budget is stored
+**bare, byte for byte as before**. `detailLength` is unchanged.
+
+**The constraint that shaped the implementation.** `tests/runnerguard.js` reads
+`details.mjs` as *text* and holds the cut's number equal to
+`CONFIG.debug.detailBudget` with the regex
+`/detail: String\(x\.detail \?\? ''\)\.slice\(0, (\d+)\)/`. So the literal
+`String(x.detail ?? '').slice(0, 400)` had to survive verbatim, with the literal
+400, and the marker had to be built around it rather than by replacing the
+literal with the constant - which is the tidy-looking change that would have
+reddened the guard. It did survive; the regex was run in node against the new
+file's text and still captures `400`.
+
+**The existing expectation that had to change, and only that one.**
+`detailflush.js` asserted `shaped.detail.length === 400` for a 500-character
+detail. That is false by design now (the stored line is 421), so it went, and
+the content and the marker are asserted instead by four new clauses: (a) 500
+characters come back as the first 400 and then the marker, naming 500 and 400,
+with `detailLength` still 500; (b) the marker is machine-readable, and a line
+that merely *ends* in a bracket is not read as cut; (c) exactly the budget is
+whole, no marker; (d) one under is byte for byte what went in. The key-order
+assertions were untouched and **no key was added to the shape**.
+
+**How it was proved, and the finding is the proof itself.** The green pass above
+covered it, and `a-killed-run-keeps-the-verdicts-it-already-earned` came back
+reading its own detail as *"... the kill `... [cut, 493 of 400]`"* on **both
+maps**. That check's own detail is **493 characters** and had been silently
+truncated at 400 on every run before this one - so the job demonstrated the
+fault it fixes, on itself, in the run that proved it.
+
+**The break.** The marker deleted from `shapeResult`'s `detail`, byte-preserving
+through a Node read-replace-write and restored from a copy proved md5-identical
+(`break-h164-details.good.mjs`, md5 `853547f1...`). **Exit 1 on both maps**, (a)
+and (b) red and (c) and (d) green - which is the right shape, because (c) and (d)
+are about lines at or under the budget and those are stored bare either way. The
+break is in the machinery that writes the details file, so that run's own details
+carried bare cut lines; the check's detail came back at 309 characters, under the
+budget, so it was not itself cut.
+
+**Found and not fixed, worth a reader's attention:** `scripts/detaildrift.mjs`
+compares two detail strings and its own comment already knows about the cut
+(*"a detail line is cut at 400 characters (H42)"*). `skeleton()` replaces numbers
+with a placeholder, so the marker's words are stable across runs and cannot cause
+a *wording* drift - but a check whose detail length varies between two runs now
+shows a **numeric** drift where before the difference lay past the cut and was
+invisible. That is a new and honest signal rather than a fault, and it may add a
+few entries to H79's "answered differently" reading. Named here so the next
+reader of that number knows why it moved.

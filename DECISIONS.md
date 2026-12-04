@@ -5400,3 +5400,53 @@ into another job's verify is the mixed attribution P22 existed to prevent. It
 goes **first in the next run as that run's one verified job**; K16c and K12
 follow under the same rule. The Sunday audit lists every re-record since the
 last audit with its job and the distance moved - visibility, not approval.
+
+### D131 — What a pad button looks like where a key would be, and why the sticks are named and not glyphed (L2, Provisional, 2026-12-04)
+
+A defensible default, shipped the way **D122** shipped N1's voice and **D126**
+N2's subtitle. The face buttons are the circled letters the pad prints -
+`\u24B6 \u24B7 \u24CD \u24CE` for A, B, X, Y - the shoulders and triggers are
+the two letters printed on them (`LB RB LT RT`), the d-pad is the arrow itself
+(`\u2191 \u2193 \u2190 \u2192`), a stick click is `LS` / `RS`, and Back and
+Start keep their words. The table lives in `src/ui/briefing.js` as `PAD_GLYPHS`
+and **one line of it redirects any of them**, which is the whole reason this can
+ship without an answer.
+
+**Two places, two voices, on purpose.** The controls page keeps the plain words
+L4 gave it (`PAD_LABELS` in `ui/menupages.js`: 'A', 'LB', 'D-pad up'), and the
+glyphs are for the briefing card, the How to play page and the tutorial prompt.
+A table of bindings reads better in words; a prompt mid-round reads better as
+the shape on the pad. `menupages.js` already said so at line 35 before this job
+existed - *"the glyphs are the HUD's (L2)"* - so this is that comment honoured,
+not a new split.
+
+**The sticks are named, not glyphed, and that is a decision and not a
+fallback.** With the pad last, the move row reads `L stick` and the look row
+`R stick`. `DEFAULT_PAD_BINDINGS` has a button for every action **except**
+`forward` / `left` / `back` / `right`, because the left stick owns them, and an
+axis has no code to put a glyph on. The builder's first pass let the move row
+fall through to the keyboard's `W A S D` - honest under the fallback rule below,
+and wrong on the page, because it tells a pad player the game has no way to
+walk. `L stick` is the lead's call and the sibling of the `R stick` the look row
+already reads.
+
+**The fallback rule, which is the honest half.** An action the pad has no button
+for shows **the key that works**, never `unbound`: the player can still only
+press the key. After `L stick` landed, no shipped action exercises it, so
+clause (g) stages it by emptying one button and putting it back - and says
+`(staged)` in its own text rather than letting a reader think it found a real
+hole.
+
+**A font risk, named.** The circled letters are U+24B6, U+24B7, U+24CD and
+U+24CE, and the briefing's stack is `ui-monospace, SFMono-Regular, Menlo,
+Consolas, monospace`. They render on Windows and macOS in that stack, but a
+missing glyph would draw a box. If Josh ever sees a box, the redirection is the
+one `PAD_GLYPHS` line - to `(A)`, `(B)`, `(X)`, `(Y)`, say - and the check holds
+whatever it is told, because it reads `padGlyph` rather than a literal.
+
+**He cannot be sent a picture of this, and that is H163.** The briefing card and
+the tutorial prompt are DOM over the canvas; `npm run shot` photographs the
+canvas by `toDataURL`, and a scheduled run may not use the Browser pane. So this
+goes to him in words, exactly as D126's subtitle did. **H163 is the job that
+fixes it** and it has now bitten the third job in a row where D84 says Josh
+decides.
