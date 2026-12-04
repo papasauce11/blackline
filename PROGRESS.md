@@ -27853,3 +27853,97 @@ shows a **numeric** drift where before the difference lay past the cut and was
 invisible. That is a new and honest signal rather than a fault, and it may add a
 few entries to H79's "answered differently" reading. Named here so the next
 reader of that number knows why it moved.
+
+## The batch verify: green on the first pass, and H164's marker turned out to be a census (2026-12-04, the 02:00 run)
+
+Two runs of each map over the L2/H164 batch at `ff60035`, on a clean tree, with
+no `--runs`, no `--map`, no `--subset` and never `--allow-other-runners`. **Exit
+0, `suite: OK`, green on the first pass**: plant **300 / 1 / 10** twice
+(1,649,957 and 1,629,853ms), yard **282 / 1 / 28** twice (1,208,867 and
+1,200,598ms) - 94.8 minutes of run time, about 1h38m wall from 02:44. Every one
+of `red`, `flaky`, `skipped`, `skipsWithheld`, `benchDropsWithheld`,
+`expectedRed` and `unexpectedGreen` is **empty**, and `flaky` is **measured**:
+each map ran twice, which is the thing a per-job proof at `--runs 1` cannot do
+however empty its list prints (H162). 0 console errors.
+
+**311 registered checks on each map**, up one, which is exactly the arithmetic
+this batch predicted: L2 added `the-prompts-turn-to-pad-glyphs-after-a-button-
+and-back-after-a-key` and H164 added four clauses to a check that already
+existed. The plant runs read 300 + 1 + 10 and the yard runs 282 + 1 + 28, both
+311, and the per-run results arrays hold 301 and 283 entries - the checks that
+apply to that map. Counted off the details file and not off the prose (H138,
+H144).
+
+**L2's detail is identical on all four runs**, 148 characters:
+
+> jump row Ⓐ (key Space); device a:keys b:pad e:keys; prompt 'hold Ⓧ to plant';
+> (staged) melee falls back to 'F'; move 'L stick' / 'W A S D'; was keys
+
+Which is what was wanted of it twice over. The device flips to the pad and back
+to keys the same way on both maps and on both passes, so the rule is a rule and
+not a timing accident. And the `prompt` fragment reads the window around the
+glyph - the fix made to clause (d)'s *reading* during review, after the first
+draft quoted the panel's step counter (*"9 of 9 stand in a site room"*) and so
+said nothing at all about the glyph it had just asserted. A right assertion with
+a useless record is still a bad check, and this is the run that shows the
+difference: a reader can now see what the panel said.
+
+**H164's marker ran for the first time and it is a census.** 82
+`... [cut, N of 400]` lines across the four runs: **23 distinct checks on plant
+and 18 on the yard**. Every one of them has been losing the end of its detail on
+every verify ever recorded in HANDOFF, silently, and nothing in any report said
+so. The band over 600 characters:
+
+- `every-route-reads-lit-from-its-foot` **1,666** on plant, **1,411** on the yard
+- `every-vent-mouth-reads-by-contrast-from-its-approach` **923**
+- `a-body-at-rest-is-never-still-and-one-in-a-menu-always-is` **806 / 810**
+- `a-room-holds-its-sound-and-outdoors-only-slaps-it-back` **628 / 609**
+- `a-step-sounds-like-the-floor-under-it-and-metal-carries-further` **602 / 603 / 597**
+
+and 21 more between 402 and 591. The first of those is four times the cap: three
+quarters of what that check says has never been readable in a report. **Filed as
+H166**, with the cap's own number as the first question it answers - 400 exists
+so a summary line stays readable, and `--details` has always carried the whole
+string, so raising it is cheap; but a check whose detail is four times the cap is
+a check that says too much, which no cap fixes. That is a decision for the job,
+not for this entry.
+
+**The check that found the cap found it on itself.**
+`a-killed-run-keeps-the-verdicts-it-already-earned` stores 421 characters ending
+`... [cut, 493 of 400]` with `detailLength` 493, on all four runs - 400 of
+detail, then the marker, which is the shape H164 shipped. Its detail had been
+cut by 93 characters on every run before this one and nobody knew.
+
+**H165's signal showed up, and it is small.** Five of the census numbers differ
+between the two runs of a map: `a-step-sounds` 602/603, `a-lens-grab-advances-
+neither-the-clock-nor-the-picture` 408/409, `the-audio-device-keeps-its-clock-
+and-journals-the-states-it-enters` 414/416 on plant and 411/415 on the yard, and
+`the-wardens-hud-carries-a-live-feed-from-its-camera-and-gives-the-one-camera-
+back` 412/413. That is exactly the numeric drift H165 was filed for: a length
+difference that used to lie past the cut is now in the report. **H79's reading
+did not move** - 44 plant and 45 yard checks answered differently, the same
+44/45 as `78990d6` - so the new signal is real and is also not noisy.
+
+**`every-shipped-replay-replays-to-its-recorded-end` is green on both maps on
+all four runs**, plant *"shade at -10.10,0.93,24.13"* and yard
+*"-10.03,0.93,22.23"*, 960 steps and 127 events each: the same ends `78990d6`
+read. Nothing in this batch moves a body, and that is what a batch that moves no
+body is supposed to look like - and it is the baseline K16b's two re-records
+under P23 will be measured against next run.
+
+The expected red is the benched frame-budget check once per run, worst
+viewpoints `stair-corridor-head@0` 851.20 and `corridor-n@0` 223.70ms on plant,
+`store-west-lane@1` 96.50 and `site-a@1` 809.10ms on the yard - all four under
+`benched` with outcome `fail`, **not** in `expectedRed` and not a verdict. The
+96.50-to-851.20 spread inside one batch is the reason that check is benched.
+Pipeline tail 31.3 / 30.9 / 35.2 / 34.5%, flat against `78990d6`'s 31.1-35.8%.
+The `ceiling:` line is identical on all four runs - 15 modules within 50 of 600,
+nearest `src/tests/difficulty.js` at 600 (0 left), of **279** loaded - and
+HANDOFF's Source cell was 276, so the cell was three low again and has been
+corrected to read off that line (H161).
+
+**Housekeeping.** H164's worktree `agent-a43275dc2dcffb43c` is removed and its
+branch `worktree-agent-a43275dc2dcffb43c` deleted, the worktree clean and the
+cherry-pick proved identical first: `git show 6a6ce15` and `git show 320e91b`
+over both files `diff` to nothing. `agent-a4173203ae2063715` stays with
+`k16c-wip` and is not an H153 stray.
