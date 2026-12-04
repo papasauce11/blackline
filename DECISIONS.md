@@ -5334,3 +5334,69 @@ The global planner slack stays refused, for K16c too.
 unmended exactly one of the plant's fails". That one failing stand is probably
 the moving bend, and the sweep probably never sampled the jamb stand (17.25,
 4.75) at all. K16c's entry carries this as a question.
+
+### P23 — the shipped replay fixtures may be re-recorded by the routine, under a protocol, and never to make a red go away (2026-12-04)
+
+Called because `every-shipped-replay-replays-to-its-recorded-end` compares the
+end state **exactly** - `endDiff` is a `JSON.stringify` inequality per key and
+the end holds both bodies to six decimals - so **any** deliberate change to AI
+navigation reds it on every map with a fixture, and K16b, K16c and K12 were all
+blocked behind the question of who may re-record. Not Josh's (D84): a verify
+policy is neither personality, styling nor key feel.
+
+**The tension, which is the whole of it.** Re-recording is the obvious move and
+is exactly the move that would stop the check catching an *unintended* movement
+change. A fixture re-recorded whenever it goes red asserts nothing; a fixture
+that may never be re-recorded freezes the follower over a fault measured at
+1.05 rad off the line, 0.448m of stray, 12 stuck re-paths and no arrival.
+
+**The ruling.** The routine may re-record without a PM call when **all** of
+these hold:
+
+1. The job **measured its movement change per frame** and has a clause of its
+   own **green on the new behaviour before the fixture is touched** - never a
+   re-record in answer to a red.
+2. The job **declared which `end` keys it expects to move** (for a navigation
+   or follower job that is `warden` alone), and the new file differs from the
+   old **only** in `build`, in `bindings` if the keymap grew, and in those
+   declared keys. `seed`, `match`, `score`, `steps` and every line of `events`
+   identical, and so are `shade`, `shadeHealth`, `wardenState`, `round`,
+   `score` and `rngCalls`. **Any undeclared key moving stops the re-record** and
+   is a PM call. Read the full `endDiff` off the probe and `git diff` the
+   fixture: the suite's line slices the detail at 220 characters and can hide a
+   second key.
+3. The red is **attributed** in the `fe0fb97` form: with the job's files
+   reverted the old end comes back exactly, and each fixture that moves carries
+   one sentence on why *that map* moves (K16b must say why a plant jamb fix
+   moves the yard 0.09m - the standing-start gate is global).
+4. The fixture is recorded **on the job's own code commit from a clean tree**,
+   so `build` is that hash, and the re-record is **its own commit** touching
+   only `tests/replays/*.json`, its subject naming the job and the reason the
+   way `fe0fb97` does (*"K11: re-record the yard replay - the Warden's first leg
+   is planned now"*), its body and the PROGRESS.md entry quoting the **before and
+   after** of every moved key. Both commits land in the same verify.
+5. The whole check is **green on both maps afterwards**, all three of its claims
+   (the end, the journal as the file's own events, and the end being about the
+   input).
+
+**Refused, and each one still a PM call:** a re-record against an unattributed
+red, a hand edit of a fixture, dropping a fixture from `index.json`, a change to
+`record.js`'s input route, and a second re-record by a job that has already
+landed. **A position tolerance in `endDiff` is refused outright**: the check's
+claim is determinism, which is exact by nature, and 0.05m would hide the yard's
+real 0.09m.
+
+**The precedent carried the rule the draft had missed.** `fe0fb97` (K11, the
+yard) moved only `build`, `bindings` and the `warden` array - same seed, same
+events, same Shade end, same rng count - and that is exactly what separates a
+*navigation* change from a *behaviour* change. It is point 2 because of that
+diff, not in spite of it.
+
+**K16b does not land in this run.** It qualifies on the evidence so far (plant
+1.37m, yard 0.09m in the Warden's x) but still owes its break
+(`const gate = Math.PI / 3;`, unmeasured) and the census set, plus two
+re-records and a both-map verify, and folding a fixture-moving navigation change
+into another job's verify is the mixed attribution P22 existed to prevent. It
+goes **first in the next run as that run's one verified job**; K16c and K12
+follow under the same rule. The Sunday audit lists every re-record since the
+last audit with its job and the distance moved - visibility, not approval.
