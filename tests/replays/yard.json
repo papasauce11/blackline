@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "build": "26ab1f865065dcba3a5f7f2fd970ade8f708f28b",
+  "build": "adf11de0552dfd974e9ee0ecfd96d17dfadb2305",
   "map": "yard",
   "seed": 1395624846,
   "match": {"mode":"competitive","role":"shade","ai":true,"objective":true,"matchLength":5,"difficulty":"medium","round":1},
@@ -136,5 +136,5 @@
     [898,"-","KeyE"],
     [898,"p","KeyS"]
   ],
-  "end": {"shade":[-10.031054,0.926,22.230884,-1.313721],"shadeHealth":100,"warden":[-18.602279,0.976,1.350699,-4.104308],"wardenState":"ground","round":{"number":1,"state":"active","outcome":null,"timeRemaining":224,"charge":"carried"},"score":{"shade":0,"warden":0},"rngCalls":20}
+  "end": {"shade":[-10.031054,0.926,22.230884,-1.313721],"shadeHealth":100,"warden":[-18.691714,0.976,1.419769,-4.104937],"wardenState":"ground","round":{"number":1,"state":"active","outcome":null,"timeRemaining":224,"charge":"carried"},"score":{"shade":0,"warden":0},"rngCalls":20}
 }
