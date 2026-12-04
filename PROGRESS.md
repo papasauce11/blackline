@@ -27617,3 +27617,48 @@ replay-fixture blocker, and a seam in the fix itself - the gate is evaluated
 every frame, not only on the first step, and `followMovingSpeed` 0.3 sits
 inside the measured wall-shuffle band of 0.14-0.31 m/s, so the threshold is
 inside the band it is meant to classify. Both are written into K16c.
+
+## The batch verify: green on the first pass, and the replay check closed the attribution (2026-12-03, the 17:00 run)
+
+`78990d6`, four runs, **exit 0** and `suite: OK`: plant **299 / 1 / 10** twice
+(1,631,521 and 1,636,432ms), yard **281 / 1 / 28** twice (1,199,870 and
+1,207,334ms), **0 console errors**, and `red`, `flaky`, `skipped`,
+`skipsWithheld`, `benchDropsWithheld`, `expectedRed` and `unexpectedGreen`
+every one of them empty - with `flaky` **measured**, each map having run twice
+(H162), which a per-job proof at `--runs 1` cannot do however empty its list
+prints. 94.6 minutes of run time, about 1h37m wall. **310 registered checks on
+each map**, up one from `26df3aa`.
+
+**N4's check read identically on all four runs** - *"a 10s storm of 100 entries
+said 4 (contact@0.1 lost@2.2 contact@6.3 lost@8.4), 96 suppressed (drops kept
+the last 32), none queued"* - the same count and the same sequence as the
+per-job proof. That is the whole argument for holding the rate in simulated
+seconds rather than wall time, read back on a machine whose runs vary by 5-7
+seconds: a slow pass does not make her chattier, and the check can say so with
+a number instead of a hope. N2's and N3's checks are green on both maps with
+the seven `barks.seconds += SKIP` stagings in them, N3's panner unmoved at
+(-22.00, 0.98, -12.00) / 40.92m on plant and (0.00, 0.98, -15.00) / 54.45m on
+yard - so moving the clock by hand in their stagings changed none of their
+readings, which is what D130 claimed and what a two-run verify is for.
+
+**The attribution closed from the other end.** `every-shipped-replay-replays-to-its-recorded-end`
+is green on both maps on all four runs with K16b out of the tree - plant *"shade
+at -10.10,0.93,24.13"*, yard *"-10.03,0.93,22.23"*, 960 steps and 127 events
+each. The run had already attributed that red to K16b by reverting it and
+re-running a four-check subset; this is the same conclusion from a full verify
+with nothing else moving, and it means the replay-fixture blocker is K16b's
+alone and not something N4 introduced.
+
+**Readings, not verdicts.** Pipeline tail 31.1 / 31.0 / 35.8 / 34.8%, flat
+against `26df3aa`. F16 is the interesting one: plant's two runs spread 4,911ms
+(0% of the longest) with the **pipeline wait spread 497ms**, the evenest wait of
+any verify recorded here, while the yard spread 7,464ms with its wait spread
+9,511ms - the maps disagreeing about where the variance lives, as they did at
+`a252d89` with the sides swapped. H79: 44 plant and 45 yard checks answered
+differently between the two runs of their map. The one failure per run is the
+benched frame-budget check, worst viewpoints 846.00 and 872.20ms on plant,
+760.80 and 566.30ms on yard - under `benched` with outcome `fail`, which is a
+reading about this machine's software rasteriser and not a red.
+
+**Left:** the PM call on the shipped replay fixtures, which the next run must
+take before K16b, K16c or K12 can move.

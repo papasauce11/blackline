@@ -1759,3 +1759,37 @@ rather than a line in the queue:
 **The cure is to put the resource-timing check in any subset that adds or edits a
 module under `src/tests/`.** It is cheap (a source census, no frames), it is
 map-independent, and it is the only check that will say so.
+
+## A `node -e "..."` script with backticks in its text loses the backticked words, and writes the file anyway (N4/K16c, 2026-12-03)
+
+**Git Bash reads the double-quoted string before Node ever sees it**, so every
+backticked word inside it is command substitution. Writing K16c's queue entry
+that way, bash printed `site-c: command not found`, `k16c-wip: command not
+found` and `bodyFits: command not found` - and then **wrote the file**, with
+each of those words replaced by nothing. Seven lines of the entry went in
+missing their key terms, and `bodyFits(g, a, b, substeps, Math.min(margin,
+0.2))` - the one line an unreferenced commit was being traded for - came out as
+an empty gap between two commas.
+
+Three things make this worse than an ordinary quoting slip:
+
+- **The failure is on stdout and the success is on disk.** The error lines
+  scroll past as *"command not found"*, which reads like noise from a shell
+  that could not find a tool, not like a report that the file you just wrote is
+  wrong. Exit code 0. Nothing in the written file marks the hole.
+- **Markdown about this project is made of backticks.** Every file path, every
+  check id, every config key, every branch name is backticked by house style,
+  so a record file written through `node -e` is close to the worst case: the
+  words most likely to be eaten are exactly the ones carrying the meaning.
+- **Reading the file back does not catch it either**, unless you read it
+  against what you meant to write. A gap where `` `site-c` `` should be still
+  parses as a sentence.
+
+**The cure is never to put record prose inside a shell-quoted script.** Write
+it with a *quoted* heredoc (`<<'NAME'`, with the quotes - unquoted, bash
+expands the body too) to a scratchpad file, then have Node read that file and
+splice it. The same applies to `git commit -m "..."`: a backtick in a commit
+message typed at the shell is substituted, and `git commit -F <file>` or a
+quoted heredoc is the way. Grep a script for a backtick before running it: if
+the script's own text contains one and it is not escaped, it is not the script
+you wrote.
