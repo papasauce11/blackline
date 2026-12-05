@@ -28146,3 +28146,34 @@ H153's to clear.
 
 **Left.** K16c, with the threshold seam `followMovingSpeed` 0.3 sits in
 (0.14-0.31 m/s, the wall-shuffle band), and H167 behind it.
+
+## L5 - the plant prompt names the key the player bound; K16c built and proved, held for its own verify; O1 split; the radio's words put back on the record (2026-12-04, Josh's session)
+
+Josh: "run for 3 hours", 22:00, with the 17:00 run finished at 19:19 and the
+base green. Two Sonnet builders in worktrees: L5 to build, K16c to measure
+before anything is written (its entry says so, and P22 refused a fix without
+a census).
+
+**L5** (`7cfc1d5`). The HUD's state is the seam the queue guessed at:
+`gatherHudState` already took everything the HUD draws, and the one call in
+`main.js` gained `input` inside the braces it already had, so `main.js` is 597
+before and after. The label is L2's `keys()`, so the prompt and the card
+cannot disagree about a key or a glyph. The builder declined one clause of the
+done-when, and correctly: the Warden defuses by standing within reach of the
+charge with no key, so "hold X to defuse" would be a lie. Clause (d) holds
+what is true, and the same lie on the briefing card is **L6**. Proof: 42
+prefixes, plant 42/42 and yard 41/41; the break reds (b) and (c) on both maps
+and nothing else; `hud.js` restored md5-identical.
+**Verified.** The full suite from `blackline-wt-l5` at `7cfc1d5`, two runs on each map, 22:34 to 00:16: plant **301/302** twice and yard **283/284** twice, the one red in each run the bench-only frame budget (`the-frame-budget-holds-everywhere-not-just-at-site-a`, 834-1850ms on one SwiftShader sample, which `npm run bench` owns). The first attempt, at 22:27, stood still 243s at 48/302 on the plant in the footstep check while a K16c probe and another project's dev stack shared the CPU - H149's per-row render bound by every sign, written up under that entry.
+
+**K16c.** Measured before anything was written, as its entry and P22 asked (**D132**): no bend angle tells the failing plant bend from the rest; what sets it apart is that the straight line from the body to the next point runs into the wall. So the follower keeps aiming at a corner while that chord is blocked **and** the turn is over `bendHoldDegrees` 50 (`bendReachRadius` 0.3; both PROVISIONAL) - `_holdBend` in `src/systems/ainav.js` (347 lines), clause (d) back in `patrolleg.js` verbatim from `b6ef1e4`. Built by a Sonnet builder on `wt-k16c`, rebased onto L5 as `335a534`, and `plant.json` re-recorded under P23 with its own seed (H167) as `157db78`: the diff is `build` and `end.warden` alone, [6.643314, 6.976, -21.014247, -1.57261] to [5.623129, 6.976, -21.026814, -1.573817], and both shipped replays play back with no diff and the same journal. Proof: 33 prefixes (the census set, the patrol leg, both replay checks, the soak, the site-room patrol, the camera, the two plant-reach checks, the ground) **plant 33/33, yard 33/33**, 200 of 200 short legs on the plant and 337 of 337 on the yard. The break - `_holdBend` returns false - reds **two checks on the plant and nothing on the yard**: the patrol leg, *"short leg from (18.25, 4.25) to site-c timeout after 8.5s at (18.1, 9.5), stuck re-paths 2"*, and the replay, `plant.json` ending at the old warden; `ainav.js` restored md5-identical. **Not landed**: P23 gives a re-recorded fixture its own verify, and one started at 00:30 would still be running when the 02:00 run starts. It waits on `wt-k16c`, rebased past these records with `src/` and `tests/` unchanged.
+
+**O1 split** under D79 into O1a (the skeleton as data, nothing drawn), O1b
+(the Shade skinned: twelve draw calls to two) and O1c (the Warden). Block O is
+Josh's own D50 answer, "skeletal animation", and spec 20.34 lifts Section 4's
+"no rigged skeletal animation" for it - checked tonight, because the code's
+comments still quote the old line.
+
+**The radio's words.** On 2026-12-01 Josh said he could not understand them,
+and that never reached the record, so N2-N4 were built on the voice as it was.
+It is now under D122 with the three ways he was offered.
