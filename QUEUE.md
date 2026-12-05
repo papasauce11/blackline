@@ -1876,7 +1876,7 @@ the end of this list, never ahead of a game-facing job.
   `record.js`'s text names `--query` and `seed`, so deleting the sentence reds it. Changing
   `record.js`'s **input route** is a PM call under P23 and this job must not touch it; a seed is not
   the input route, but prefer the documented `--query` over editing the file at all.
-- [ ] **H162 (S)** An empty `flaky` list is read as evidence at `--runs 1`, where it cannot be.
+- [x] **H162 (S)** An empty `flaky` list is read as evidence at `--runs 1`, where it cannot be.
   Found 2026-12-02 while attributing a red: a per-job proof is `--runs 1 --map plant --map yard` by
   P2, flakiness is a disagreement **between two runs of one map**, and the report still prints
   `flaky: []` - which reads exactly like the empty list a two-run verify earns. The 17:00 run read
@@ -1885,6 +1885,35 @@ the end of this list, never ahead of a game-facing job.
   no map ran twice (a `flakyMeasured: false` in the JSON and a word for it in the runner's summary,
   so neither a reader nor a scheduled session can mistake the two), and a break that sets `--runs 2`
   makes it say measured again.
+  **Done 2026-12-05** (the 17:00 run) - `1e13274`, taken as the run's one
+  hygiene tail job under P1 (the next game-facing job was O1b, an M that would
+  not have finished). `flakyReading(runs, maps)` and `sayFlakyReading(r)` in
+  `scripts/detaildrift.mjs` (167 -> 198); `judge()` writes `flakyMeasured` and
+  `flakyByMap`, `summary()` prints the line (`suitereport.mjs` 446 -> 453).
+  **Derived from the run count and written nowhere else**, and true only when
+  **every** map ran twice - plant twice with yard once is not a measured run
+  and the line names the yard. Nothing about the verdict moved: `ok`, every
+  exit code and the contents of `flaky` are untouched.
+  **The rule went where the page can test it.** `suitereport.mjs` imports four
+  node builtins and cannot load in the page, so a check there could only grep
+  its source; `detaildrift.mjs` has none *so the page can import it* (H79) and
+  `src/tests/detaildrift.js` already does - the seam `scripts/args.mjs` exists
+  on. So `a-report-where-no-map-ran-twice-says-flaky-was-not-measured` (a
+  second check inside `src/tests/runnerguard.js`, 276 -> 326, so `index.js` is
+  untouched and no new module joined the four censuses) **drives the real
+  functions** on three report shapes and reads the answers back; the source
+  read, comments stripped, holds only the two wires - that `judge()` writes
+  `flakyMeasured` from `flakyReading()` and `summary()` calls
+  `sayFlakyReading()`, so the JSON cannot say it while the runner stays silent.
+  **The done-when's "a break that sets `--runs 2`" is a clause and not a run**,
+  so the pair is held every suite.
+  Proved green 7/7 on both maps, exit 0, 0 console errors - **and its own line
+  is in the summary of the run that proved it**: *"flaky: not measured (plant 1
+  run, yard 1 run) - it is a disagreement between two runs of one map, so an
+  empty list here is no evidence"*, with `flakyMeasured: false` and
+  `flakyByMap: [{plant,1},{yard,1}]` in the JSON. The break (`measured` made
+  unconditionally true, the defect as it stood) reds it on both maps:
+  *"one-run clause: a run of one plant and one yard reads flakyMeasured true; nothing could have disagreed; mixed clause: plant twice and yard once reads wholly measured"*.
 
 ## Block K — the Warden as an opponent
 

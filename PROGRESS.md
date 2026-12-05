@@ -28557,3 +28557,63 @@ One cost, for the record: the tree now loads **282** modules where the last
 verify loaded 280, and the ceiling reading is unchanged at **15 modules within
 50 of 600**, nearest `src/tests/difficulty.js` at 600 with **0 left**, then
 `src/main.js` 597 and `src/tests/breathcensus.js` 596.
+
+## H162: an empty `flaky` list at one run a map now says it measured nothing, and the rule went where the page could test it (2026-12-05, the 17:00 run)
+
+Taken as the run's one hygiene job under P1's tail rule - the next game-facing
+job was O1b, an M that would not have finished in the time left. Found
+2026-12-02 while attributing a red, and live in this very run: flakiness in
+this project is a **disagreement between two runs of one map**, a per-job proof
+is `--runs 1 --map plant --map yard` by P2, so no map runs twice and nothing
+can disagree - and the report still printed `flaky: []`, which reads exactly
+like the empty list a two-run verify earns. On 2026-12-02 a run read that empty
+list beside a red that had appeared on one map only and spent a second run
+learning the list had never been measured. The lead read `flaky: []` off two
+`--runs 1` subset proofs tonight before this landed.
+
+**What landed.** `flakyReading(runs, maps)` and `sayFlakyReading(r)` in
+`scripts/detaildrift.mjs` (167 to 198 lines); `judge()` now writes
+`flakyMeasured` and `flakyByMap` into the JSON and `summary()` prints the line
+(`scripts/suitereport.mjs` 446 to 453). `flakyMeasured` is **derived from the
+run count and written down nowhere else**, and it is true only when **every**
+map ran at least twice - one map twice and another once is not a wholly
+measured run, and `flakyByMap` carries the per-map truth. Nothing about the
+verdict moved: `ok`, every exit code and the contents of `flaky` itself are
+untouched, because a run that did not measure flakiness is not red for it.
+**This job changes what the report says, not what the suite decides.**
+
+What the summary prints now, driven through the real functions:
+
+- one run of each map: *"flaky: not measured (plant 1 run, yard 1 run) - it is
+  a disagreement between two runs of one map, so an empty list here is no
+  evidence"*
+- two runs of each: nothing extra, exactly as before
+- plant twice, yard once: *"flaky: not measured on yard (1 run) - measured on
+  plant only"*
+
+**Why the rule is in `detaildrift.mjs` and not in the file it is about.**
+`suitereport.mjs` imports `node:fs`, `node:path`, `node:child_process` and
+`node:url`, so the page cannot load it and a check there could only ever read
+its source. `detaildrift.mjs` was deliberately written with **no node builtin
+so the page can import it** (H79), and `src/tests/detaildrift.js` already does
+- the same seam `scripts/args.mjs` exists on, *"which is what lets the page
+import the parser and test it where `runnerguard.js` can only read source"*.
+So the clause **drives the real functions** with report shapes and reads the
+answers back, in all three cases above, rather than grepping for a sentence.
+The source read, comments stripped (H41's rule, H43's bite), holds only the
+**wiring**: that `judge()` writes `flakyMeasured` from `flakyReading()` and
+that `summary()` calls `sayFlakyReading()`, so the JSON cannot say it while the
+runner's summary stays silent. The behaviour is tested; only the two wires are
+a grep.
+
+`a-report-where-no-map-ran-twice-says-flaky-was-not-measured` is a second
+check inside `src/tests/runnerguard.js` (276 to 326), which is where this
+project puts a rule about the runner - the way that file already holds
+`suite.mjs`'s refusal and `benchlist.js` holds `bench.mjs`'s - so
+`src/tests/index.js` needed no change and no new module joined the four
+source-reading censuses.
+
+**Its own break is its own second clause**, which is the nice part: the
+done-when asked that *"a break that sets `--runs 2` makes it say measured
+again"*, and the two-run case is a clause rather than a run, so the pair is
+held every suite instead of once in a write-up.
