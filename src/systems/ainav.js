@@ -15,6 +15,9 @@ import { CONFIG } from '../config.js';
 import { findPath } from './astar.js';
 import { A, AI_STATE, DEFUSE_SNAP, MOVING_STATES, angleDelta } from './aistate.js';
 
+/** `_holdBend`'s feet, reused so the follower allocates nothing per frame. */
+const FEET = { x: 0, y: 0, z: 0 };
+
 export const NAVIGATION = {
   /**
    * Build a route to a world position: graph nodes from here to the node
@@ -180,7 +183,7 @@ export const NAVIGATION = {
     // defuse that waited for its y would never begin. Near but off the floor
     // the follower keeps steering at the point, which is what walks it up.
     const onFloor = !target.floored || Math.abs(this.warden.feetY - target.y) <= A.waypointArriveRise;
-    if (flat <= A.waypointArriveRadius && onFloor) {
+    if (flat <= A.waypointArriveRadius && onFloor && !this._holdBend(target, flat)) {
       this._routeIndex++;
       return this._routeIndex >= this._route.length ? this._followRoute(dt, sprint) : false;
     }
@@ -200,6 +203,42 @@ export const NAVIGATION = {
       this.intent.sprint = sprint;
     }
     return false;
+  },
+
+  /**
+   * K16c: should the follower keep aiming at the point it is inside the arrival
+   * radius of, rather than move on to the next? Only on a sharp bend whose cut
+   * is blocked: the straight line from the feet to the next point is not
+   * walkable, and the heading changes by more than `bendHoldDegrees` there.
+   * Then the body goes on to within `bendReachRadius` of the vertex - the
+   * planned segments fit the body, the chord across them does not - or until
+   * the chord clears.
+   *
+   * Why the blocked cut and not the angle: the census had 58 of the plant's
+   * bends and 104 of the yard's at 50 degrees or more, every one cut by 0.26 to
+   * 0.39m and all but one arriving; the one that did not (the plant's 55-degree
+   * bend off the vault door, pinned on the jamb face at 0.20m) is told from them
+   * by the chord alone. The angle only trims what the chord test holds (4 plant
+   * bends, 44 yard, at 50 degrees). P22 refused moving the gate every bend
+   * shares and P20 the planner's slack, which bent 178 of 380 plant routes.
+   *
+   * The break: make this return false always (the original unconditional
+   * advance) and clause (d) of `a-warden-starting-a-patrol-leg-anywhere-reaches-
+   * its-node` reds on the plant's (18.25, 4.25) to site-c stand and no other.
+   *
+   * @returns {boolean} true to hold at this point
+   */
+  _holdBend(target, flat) {
+    const next = this._route[this._routeIndex + 1];
+    if (!next || flat <= A.bendReachRadius) return false;
+    const pos = this.warden.position;
+    FEET.x = pos.x;
+    FEET.y = this.warden.feetY;
+    FEET.z = pos.z;
+    if (this.map.wardenGround.canWalk(FEET, next, 0)) return false;
+    const into = Math.atan2(target.z - pos.z, target.x - pos.x);
+    const out = Math.atan2(next.z - target.z, next.x - target.x);
+    return Math.abs(angleDelta(into, out)) > A.bendHoldDegrees * Math.PI / 180;
   },
 
   /**

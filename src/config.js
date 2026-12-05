@@ -1422,6 +1422,22 @@ export const CONFIG = {
      * shuffling against a wall at a tenth of a metre a second is not.
      */
     followMovingSpeed: 0.3,
+    /**
+     * PROVISIONAL (K16c). A bend whose heading change is over this many
+     * degrees, and whose cut from the feet to the next point is not walkable,
+     * is not cut: the follower keeps aiming at the vertex (`bendReachRadius`).
+     * Measured over the short-leg sweep (200 plant stands, 337 yard): the
+     * failing bend is 55 degrees, the plant's three 52-degree bends are held
+     * too, 4 plant and 44 yard bends are held at 50 and 6 and 76 with no angle
+     * at all. The angle trims; the blocked-chord test is what fixes it.
+     */
+    bendHoldDegrees: 50,
+    /**
+     * PROVISIONAL (K16c). Metres from a held bend's vertex at which the
+     * follower moves on regardless: close enough that the next segment, which
+     * the planner fitted the body to, is the line it is on.
+     */
+    bendReachRadius: 0.3,
 
     /**
      * Directions swept looking for a wall to hang the alarm camera on, and so
