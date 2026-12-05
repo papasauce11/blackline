@@ -97,6 +97,16 @@ up to three, suspended by D79 while the four tiers are tested.)
 3. PICK     the first unblocked job in QUEUE.md, game-facing blocks first
             (P1): a hygiene job only when the gate is red and it is the fix,
             when a game-facing job names it, or to fill a run's tail.
+            A job that lands nothing and needs the suite to itself carries
+            `pinned: <run>` in QUEUE.md and is named FIRST in HANDOFF's Next
+            job row (P24, 2026-12-05). The run it names takes it first; under
+            P1 it is not eligible for any other run, so no lead has to choose
+            between it and the jobs that land. A lead who passes a pinned job
+            says why in that run's PROGRESS entry, and a second pass returns
+            it to the PM. The Sunday audit lists every pin and its age.
+            Why: J5a sat first-unblocked for twelve days and about a dozen
+            runs passed it in silence, because P1 could express a blocked job
+            and a hygiene job but not a job that is the whole run or nothing.
 4. DO       the lead (Opus) designs the job and writes the brief; a builder
             (Sonnet) implements it; the lead reviews the diff. A call on
             the game's personality, styling or key feel is Josh's (D84): write it to
@@ -153,6 +163,7 @@ appended to `PROGRESS.md` and mirrored to the top of `HANDOFF.md`:
 - A fresh-seed run of the fuzz and soak checks, since the builder always runs
   the same seeds - a red filed by P1, against the game-facing job that owns it
   or at the end of the hygiene list.
+- Every `pinned:` job, with its age and the runs that passed it (P24).
 - Whether the org kept its rules (since 2026-11-03): each PM call stayed off
   Josh's ground (D84: personality, styling, key feel), and no question off it was
   put to him as Blocking; each hygiene job was taken by P1's rule; every job commit is

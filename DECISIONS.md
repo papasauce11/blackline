@@ -5455,3 +5455,99 @@ canvas by `toDataURL`, and a scheduled run may not use the Browser pane. So this
 goes to him in words, exactly as D126's subtitle did. **H163 is the job that
 fixes it** and it has now bitten the third job in a row where D84 says Josh
 decides.
+
+### P24 — J5a is re-scoped and pinned; a suite-only job is pinned, never silently passed (2026-12-05)
+
+Called by the lead of the 17:00 run because **P1 cannot express a job that is
+the whole run or nothing**. J5a (split from J5 by **P4**, 2026-11-23) is a
+diagnosis run of its own - one wide run of D103's 35-check subset to confirm
+the freeze, then two trees at three wide runs each - and its own text says
+*"nothing lands, so there is no verify"*. One suite runs on this machine at a
+time, so J5a cannot share a run with any job that needs a proof. Obeying P1
+literally makes every run a J5a run until J5 is unblocked; **twelve days and
+about a dozen runs passed it over with no call at all**, and HANDOFF's Next-job
+row did not mention it. That is the shape of `## UNVERIFIED BATCH` surviving
+twelve runs because nobody decided it (the 11-29 audit's own finding). Not
+Josh's (D84): queue order, method and gate policy.
+
+**The ruling, and it has two halves.**
+
+**1. The 17:00 run builds.** K17, L6 and O1a, one verify; J5a is not taken. The
+verify alone is about 97 minutes, J5b is not buildable tonight whatever J5a
+says, and three landings are worth more this evening than a table.
+
+**2. J5a's method is amended from P4's, because P4's design is stale.** P4 wrote
+it around a "stall class" and a possibly held GL thread; **P18** (11-28)
+superseded that - a rendered frame costs 0.8-1.4s here and about 180 frames
+outruns `--stall` and reads as a freeze from outside - and J5's own check loops
+`h.renderFrame` in at least five places and has never run. Worse, the
+reproduction tree `8ff03cf` sits on `87cf11b` (11-22), **219 commits back**,
+before H125's cache and J2d's cheap picture, so seven wide runs there explain an
+11-22 freeze and J5b has to rebase anyway. The rebase surface is small where it
+matters: `src/systems/deathcam.js` has **0 commits since the base**, so J5's
+122-line rewrite should apply untouched (`tests/index.js` 24, `config.js` 28,
+`main.js` 7, `boot.js` 5, `wiring.js` 3).
+
+So J5a becomes: cherry-pick J5's two commits onto the branch tip in a fresh
+worktree; **record the net lines added to `src/main.js`** (it is at 597 of 600,
+so over +3 makes **H161** a prerequisite of J5b); one wide run of D103's 35 on
+the plant with `--details`. Green -> twice more on the plant and once on the
+yard; three of three unblocks J5b and the 11-22 freeze is recorded as the old
+base's. A freeze -> read the frozen check's ms and `draws.total` and count the
+`renderFrame` calls on its path **against P18's 180-frame line** before any
+bisection. P4's two trees run only if it is **not** frame cost, and then on the
+rebased tree, in a second run. `--stall` stays unraised (D100, P3, P16, P17).
+Stop at an hour and record the table whatever it says.
+
+**3. The rule, which is what stops this recurring.** A job that lands nothing
+and needs the suite to itself carries `pinned: <run>` in QUEUE.md, is named
+**first** in HANDOFF's Next-job row, and **is outside P1's "first unblocked" for
+every other run**. A lead who passes a pinned job says why in that run's
+PROGRESS entry; a second pass returns it to the PM. The Sunday audit lists every
+pin and its age. J5a's pin: the head of the first routine run after 2026-12-05
+17:00 whose gate skips or comes up green.
+
+`worktree-agent-ab07ca53aaf635a3e` (`8ff03cf`) is **not** to be pruned until
+J5b lands - it is the fallback reproduction, and **H153** must not take it.
+P4's cap stands: J5a plus one follow-up run without a named cause comes back to
+the PM as redesign or abandon.
+
+**Unchecked by the call, and recorded as such:** J5's diff touches `src/main.js`
+by 6 changed lines and nobody has measured the net.
+
+### D133 — K17 takes the measurement and not a new predicate (Provisional, the lead's, 2026-12-05)
+
+K17's done-when offers two ways to stop `followMovingSpeed` 0.3 sitting inside
+the 0.04-0.41 m/s band a wall-grinding body occupies: **measure the two
+populations and move the threshold**, or **ask something that is not a speed**
+(a body whose advance along its segment has not grown for n steps).
+
+**Taken: the measurement.** Not Josh's - this is a rule's tuning, which D84 puts
+on the lead. The argument is that K17 **has no current symptom**: with K16c's
+`_holdBend` in, none of the 537 stands pins, so no stand reads the ambiguous
+band today. A predicate change rewrites what *every* AI walk reads and brings
+the whole ai/nav check set with it, which is the cost K12's own note warned
+about for the global steering lever and P22 refused for the bend gate. **A job
+with no symptom does not move every walk.** The threshold moves to a measured
+gap; the mechanism stays.
+
+**What would reverse it:** the measurement finding no gap - a wall-grind maximum
+at or above the walk floor on either map. Then a speed cannot classify the two
+populations at all, the threshold must not be forced into the overlap, and the
+non-speed predicate becomes the job (filed, not improvised). The brief tells the
+builder to stop and report rather than choose.
+
+### D134 — the Warden's defuse row keeps its place and loses its key (L6, Provisional, the lead's, 2026-12-05)
+
+L6 is a copy fix: the briefing told the Warden to hold `interact` to defuse and
+`objective.js` defuses on reach alone (the Shade's *plant* really does read
+`intent.interact`, so only the Warden's lines are wrong). The done-when says the
+controls row "loses its key", which leaves two readings - drop the row, or keep
+it with no key in it.
+
+**Taken: keep the row, keys cell reading `no key`, label `defuse - stand at the
+charge`.** A menu, which D84 puts on the lead and not on Josh. The argument: the
+controls table is where a player looks to learn what they *can do*, so a row
+saying no key is needed teaches the mechanic, where a row that vanishes leaves
+the objective sentence carrying it alone. The redirection is one table line if
+Josh reads it the other way.
