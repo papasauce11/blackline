@@ -109,7 +109,8 @@ export function objectiveLine(match, bindings, pad = null) {
     return 'Free roam: no opponent, no clock, no score. Learn the map, feel the gun, try the gadgets.';
   }
   if (match.role === 'warden') {
-    return `Find the Shade before it plants. Once it has, stand at the charge and hold ${interact} `
+    // A stand, not a hold: the defuse runs on reach alone (Section 10.1) and reads no key.
+    return `Find the Shade before it plants. Once it has, stand at the charge `
       + `for ${R.defuseHoldTime} seconds to defuse it before the ${R.detonationTime}-second clock runs out.`;
   }
   return `Plant the charge anywhere in a site room - hold ${interact} for ${R.plantHoldTime} seconds - `
@@ -147,7 +148,7 @@ export function controlRows(match, bindings, pad = null) {
       [k('ads'), 'aim down sights'],
       [k('reload'), 'reload'],
     );
-    if (match.objectiveEnabled) rows.push([k('interact'), 'defuse - hold at the charge']);
+    if (match.objectiveEnabled) rows.push(['no key', 'defuse - stand at the charge']);
     rows.push([k('torch'), 'torch - on and off, the night map only']);
     rows.push([[1, 2, 3].map((n) => k(`gadget${n}`, true)).join(' '), 'stun grenade, frag, alarm camera']);
   } else {

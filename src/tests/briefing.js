@@ -13,7 +13,7 @@
  */
 
 import { CONFIG, SETTINGS } from '../config.js';
-import { keyLabel } from '../ui/briefing.js';
+import { controlRows, keyLabel, objectiveLine, padGlyph } from '../ui/briefing.js';
 import { press } from './feel.js';
 
 const R = CONFIG.round;
@@ -23,6 +23,26 @@ function click(root, action) {
   const button = root.querySelector(`[data-action=${action}]`);
   if (!button) throw new Error(`no [data-action=${action}] button on the panel`);
   button.click();
+}
+
+/**
+ * Every label `interact` can be drawn as, from the live bindings: the keys
+ * and the pad's glyphs and codes. Read, never written down, so a rebind
+ * moves what the clause looks for and it cannot go vacuous (the check
+ * below is about the Warden's defuse naming none of them).
+ */
+function interactLabels(h) {
+  const { interact: keyCodes } = h.input.bindings;
+  const { interact: padCodes } = h.input.padBindings;
+  return [...new Set([...keyCodes.map(keyLabel), ...padCodes.map(padGlyph), ...padCodes])];
+}
+
+/** The labels in `text` as whole tokens: an `E` is not the e in `defuse`. */
+function namedIn(text, labels) {
+  return labels.filter((label) => {
+    const bare = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^|[^A-Za-z0-9])${bare}($|[^A-Za-z0-9])`).test(text);
+  });
 }
 
 /** Every string the card must carry for this match, and why. */
@@ -227,6 +247,40 @@ export function register(debugTools) {
           ? 'round 1 ended on the clock, Next round raised the card for round 2 with the score kept and the round number at 2; '
             + 'the settings row turns the briefing off, and off, Play and Next round step on the click'
           : problems.join('; '),
+      };
+    },
+  });
+
+  debugTools.registerAutoTest({
+    id: 'the-wardens-briefing-names-no-key-for-the-defuse',
+    spec: 'Section 10.1 (L6); Section 13, amended (20.13; C2)',
+    name: 'The Warden\'s briefing says the defuse is a stand: its sentence and its controls row name no key bound to interact, and still say how long and where',
+    run: (h) => {
+      const problems = [];
+      const WARDEN = { role: 'warden', objectiveEnabled: true };
+      const labels = interactLabels(h);
+      const pad = { bindings: h.input.padBindings };
+      const read = [];
+      for (const [device, withPad] of [['keys', null], ['pad', pad]]) {
+        const sentence = objectiveLine(WARDEN, h.input.bindings, withPad);
+        const row = controlRows(WARDEN, h.input.bindings, withPad).find(([, what]) => /^defuse/i.test(what));
+        // (ii) first: a clause that only asserts absence passes when the row is gone.
+        if (!row) problems.push(`${device}: the controls table has no defuse row`);
+        if (!sentence.includes(`${R.defuseHoldTime} seconds`)) problems.push(`${device}: the sentence does not name the ${R.defuseHoldTime}s defuse`);
+        if (!/charge/i.test(sentence)) problems.push(`${device}: the sentence does not name the charge`);
+        // (i) the live labels, whole tokens, in the sentence and in the keys cell.
+        const inSentence = namedIn(sentence, labels);
+        const inRow = row ? namedIn(row[0], labels) : [];
+        if (inSentence.length) problems.push(`${device}: the defuse sentence names ${inSentence.join('/')}`);
+        if (inRow.length) problems.push(`${device}: the defuse row names ${inRow.join('/')}`);
+        read.push(`${device} "${sentence.slice(0, 120)}" | ${row ? `${row[0]} = ${row[1]}` : 'no row'}`);
+      }
+      // (iii) the instrument sees a key when there is one: the Shade's plant row names it.
+      const plant = controlRows({ role: 'shade', objectiveEnabled: true }, h.input.bindings).find(([, what]) => /^plant/i.test(what));
+      if (!plant || !namedIn(plant[0], labels).length) problems.push('the Shade\'s plant row does not name the interact key, so this clause could not see one');
+      return {
+        pass: problems.length === 0,
+        detail: problems.length === 0 ? `bound ${labels.join('/')}, none named; ${read[0]}` : problems.join('; '),
       };
     },
   });
