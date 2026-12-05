@@ -106,6 +106,7 @@ import { register as registerPerformance } from './performance.js';
 import { register as registerRagdollSettle } from './ragdollsettle.js';
 import { register as registerCrouchCam } from './crouchcam.js';
 import { register as registerCrouchFeet } from './crouchfeet.js';
+import { register as registerSkeleton } from './skeleton.js';
 import { register as registerDoneDef } from './donedef.js';
 import { register as registerRequestBuffer } from './requestbuffer.js';
 import { register as registerSoak } from './soak.js';
@@ -443,4 +444,6 @@ export function registerAutoTests(debugTools) {
   registerPadRebind(debugTools);
   // L2: after the pad was last touched the controls rows and the tutorial prompt name its buttons, after a key they name keys again, a resting pad changes nothing, and an action the pad has no button for still shows its key; it drives the real pad poll and a real keydown, restores the pad, and ends on the keyboard.
   registerPadGlyphs(debugTools);
+  // O1a: both figures carry a skeleton as plain data, each bone within a millimetre of the joint read off the built figure, one root and no cycle, and nothing added to the scene the renderer walks; it builds two figures of its own and draws no frame.
+  registerSkeleton(debugTools);
 }
