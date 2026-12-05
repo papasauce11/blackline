@@ -153,6 +153,12 @@ export const DRAWN = [
     note: 'reads reach geometry, the charge\'s world position and the HUD\'s refusal line',
   },
   {
+    module: 'plantprompt.js',
+    reach: 'none',
+    proof: 'nobody',
+    note: 'L5. Reads the prompt text off a cheap picture and no pixel of a body',
+  },
+  {
     module: 'briefing.js',
     reach: 'none',
     proof: 'nobody',

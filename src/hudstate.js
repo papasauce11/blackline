@@ -8,9 +8,10 @@
  */
 
 import { CONFIG } from './config.js';
+import { actionLabel } from './ui/briefing.js';
 
 /** @returns {object} the state bag `hud.update()` takes */
-export function gatherHudState({ match, shade, warden, gadgets, detection, combat, objective, post }) {
+export function gatherHudState({ input, match, shade, warden, gadgets, detection, combat, objective, post }) {
   const objectiveHud = objective.hud;
   // The site the player is standing in (C7): named for either role; the
   // plant prompt is the Shade's alone.
@@ -39,6 +40,11 @@ export function gatherHudState({ match, shade, warden, gadgets, detection, comba
     plantRefused: objectiveHud.plantRefused,
     defuseProgress: objectiveHud.defuseProgress,
     promptInRange: match.role !== 'warden' && !!site,
+    // L5: what the hold prompt calls the interact key - the pad's button when
+    // the pad was the last hand on the game (L2's rule), never a fixed `E`.
+    interactLabel: input
+      ? actionLabel(input.bindings, 'interact', true, input.lastDevice === 'pad' ? { bindings: input.padBindings } : null)
+      : 'interact',
     siteHere: site ? { id: site.id, name: site.name } : null,
     awaitingReinsert: objectiveHud.awaitingReinsert,
     reinsertIn: objectiveHud.reinsertIn,

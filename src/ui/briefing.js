@@ -94,6 +94,9 @@ function keys(bindings, action, firstOnly = false, pad = null) {
   return (firstOnly ? codes.slice(0, 1) : codes).map(keyLabel).join(' / ');
 }
 
+/** One action's label as a prompt draws it (L5): the HUD's `hold X to plant` reads the same keys the card does. */
+export { keys as actionLabel };
+
 /**
  * The one line that says what this round is for. Exported because the main
  * menu's *How to play* page says the same thing and must not say it twice in

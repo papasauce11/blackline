@@ -32,7 +32,7 @@ import { keyLabel } from '../ui/briefing.js';
  * player's store: it puts their live map back *and* the stored record exactly
  * as it was, which is what TRAPS.md asks of a setting.
  */
-function keepBindings(input) {
+export function keepBindings(input) {
   const live = {};
   for (const action of Object.keys(input.bindings)) live[action] = input.bindings[action].slice();
   let stored = null;
@@ -58,7 +58,7 @@ function press(code) {
  * that action's row, press Enter to start the capture, press the key. Returns
  * what went wrong, so a caller can say which half failed.
  */
-function rebindFromTheKeyboard(menu, action, code) {
+export function rebindFromTheKeyboard(menu, action, code) {
   const problems = [];
   const index = menu.rows.findIndex((row) => row.el.id === `bl-bind-${action}`);
   if (index === -1) return [`the controls page has no ${action} row`];

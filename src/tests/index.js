@@ -49,6 +49,7 @@ import { register as registerAudio } from './audio.js';
 import { register as registerGadgets } from './gadgets.js';
 import { register as registerObjective } from './objective.js';
 import { register as registerPlantRule } from './plantrule.js';
+import { register as registerPlantPrompt } from './plantprompt.js';
 import { register as registerPlantCensus } from './plantcensus.js';
 import { register as registerDefuseLine } from './defuseline.js';
 import { register as registerDefuseStart } from './defusestart.js';
@@ -204,6 +205,7 @@ export function registerAutoTests(debugTools) {
   registerGadgets(debugTools);
   registerObjective(debugTools);
   registerPlantRule(debugTools);
+  registerPlantPrompt(debugTools);
   registerPlantCensus(debugTools);
   registerDefuseLine(debugTools);
   registerDefuseStart(debugTools);

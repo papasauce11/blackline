@@ -132,7 +132,7 @@ export class Hud {
       <div class="panel" id="bl-score">0 - 0</div>
       <div class="panel" id="bl-feed"></div>
       <div class="panel" id="bl-subtitle"></div>
-      <div class="panel" id="bl-prompt"><div id="bl-site">SITE A - Turbine Hall</div><div class="text">hold E to plant</div><div class="bar"><span></span></div></div>
+      <div class="panel" id="bl-prompt"><div id="bl-site">SITE A - Turbine Hall</div><div class="text">hold to plant</div><div class="bar"><span></span></div></div>
       <div class="panel" id="bl-centre"><div class="big">15</div><div class="sub">reinserting</div></div>
       <div class="panel" id="bl-crosshair"><i></i><i></i><i></i><i></i></div>
     `;
@@ -370,8 +370,10 @@ export class Hud {
     this.el.promptText.style.display = promptShown ? 'block' : 'none';
     this.el.promptBar.parentElement.style.display = promptShown ? 'block' : 'none';
     if (promptShown) {
+      // The key is the live binding (L5), composed in hudstate.js: the HUD has no Input.
+      const key = state.interactLabel || 'interact';
       this.el.promptText.textContent = state.planted ? 'defusing'
-        : refused ? PLANT_REFUSED : 'hold E to plant';
+        : refused ? PLANT_REFUSED : `hold ${key} to plant`;
       this.el.promptBar.style.width = `${Math.min(1, state.plantProgress || state.defuseProgress || 0) * 100}%`;
     }
     this.el.prompt.classList.toggle('refused', refused);
