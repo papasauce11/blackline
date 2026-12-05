@@ -1,6 +1,6 @@
 {
   "v": 1,
-  "build": "adf11de0552dfd974e9ee0ecfd96d17dfadb2305",
+  "build": "b308acdd4db5bff06514a91a7da1ccaf887f7103",
   "map": "plant",
   "seed": 1395586586,
   "match": {"mode":"competitive","role":"shade","ai":true,"objective":true,"matchLength":5,"difficulty":"medium","round":1},
@@ -136,5 +136,5 @@
     [898,"-","KeyE"],
     [898,"p","KeyS"]
   ],
-  "end": {"shade":[-10.102326,0.926,24.130884,-1.313721],"shadeHealth":100,"warden":[6.643314,6.976,-21.014247,-1.57261],"wardenState":"ground","round":{"number":1,"state":"active","outcome":null,"timeRemaining":224,"charge":"carried"},"score":{"shade":0,"warden":0},"rngCalls":19}
+  "end": {"shade":[-10.102326,0.926,24.130884,-1.313721],"shadeHealth":100,"warden":[5.623129,6.976,-21.026814,-1.573817],"wardenState":"ground","round":{"number":1,"state":"active","outcome":null,"timeRemaining":224,"charge":"carried"},"score":{"shade":0,"warden":0},"rngCalls":19}
 }
