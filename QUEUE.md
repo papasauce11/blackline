@@ -2080,7 +2080,7 @@ K4, K5, K7.
 - [x] **K9 (S)** The one approach the camera cannot watch — done 2026-11-19, under Done. `PLAYTEST.md` names it under Known issues; K10's clause 3 asserts it every run.
 - [x] **K10 (S)** A finer fan for the camera's wall — done 2026-11-04, under Done. `ai.alarmPlacementProbes` 8 to 16 (22.5 degrees), clause 3 of K4's check comparing the fan with the eight rays before it: +86 stands on the plant, +69 on the yard. **Parity with a fine sweep is unreachable at any count** - the fan is centred on the foot and a plain sweep is not, so they never share a ray - and the covers-per-route table is in PROGRESS.md. D86. `8bb3163`.
 - [x] **K11 (S)** A Warden that starts its circuit the wrong way and freezes — done 2026-11-19, under Done. `_leadTo` / `_pathTo` in `src/systems/ainav.js` plan a leg's first stretch over the ground; `GameMap.canWalk` in `src/mapground.js`; `CONFIG.ai.leadSnapRadius`; `a-warden-starting-a-patrol-leg-anywhere-reaches-its-node`; the yard replay re-recorded.
-- [~] **K12 (S)** **prerequisite: K16c - MET 2026-12-05 (`b308acd`, re-record `2f94ccd`)** (D96, narrowed by P20, re-pointed by **P22** 2026-12-03: P20 said the day clause (e) lands, and that was wrong - K12's done-when *is* the short-leg sweep, which is clause (d), and a short leg still pins on the same vault-door face) — A short leg pins on a door jamb. K11 found it and kept it
+- [x] **K12 (S)** **prerequisite: K16c - MET 2026-12-05 (`b308acd`, re-record `2f94ccd`)** (D96, narrowed by P20, re-pointed by **P22** 2026-12-03: P20 said the day clause (e) lands, and that was wrong - K12's done-when *is* the short-leg sweep, which is clause (d), and a short leg still pins on the same vault-door face) — A short leg pins on a door jamb. K11 found it and kept it
   out of its sweep: a leg of 10m or less (`directRouteRange`, D5) is planned
   from the feet with no node, and on the plant from (17.25, 4.75) to site-c the
   body slides along a door jamb at about 0.1m/s; the stuck detector fires and
@@ -2131,6 +2131,27 @@ K4, K5, K7.
   *resume from:* nothing - K16 is the same leg and its check is K12's clauses,
   written as (d) and (e) and held on `k12-check-wip` (`38d8da4`) because they
   are red on today's game. When K16 lands, mark this `[x]` under it.
+  **Done 2026-12-05** (the 17:00 run) - **by record, with no code and no
+  builder**, which is what this entry's own `resume from:` asked for. K16c
+  landed `b308acd` with its P23 re-record `2f94ccd` on 2026-12-05, and the
+  verify at `fe0e5fe` reads clause (e) - the measured leg this job was written
+  for - as *"site-c from (17.25, 4.75): arrived in 3.1s, ended at (18.19,
+  11.44), **stuck re-paths 0**"*, identical on both runs of the plant, with
+  clause (d) green at **200 of 200** short legs on the plant and **337 of 337**
+  on the yard, zero tolerance. So both halves of the done-when are answered:
+  the check half *is* clause (d), in and green on both maps, and the symptom -
+  the pin on the vault door's jamb, the thing K11 kept out of its sweep - is
+  gone at the stand it was measured at.
+  **What was NOT built, and it is filed and not dropped: the first half of the
+  done-when, "a stuck re-path plans a different route than the one it is stuck
+  on."** Both of K12's own levers were measured dead (the ground margin
+  2026-11-19, the steering gate 2026-11-20, D96) and K16c fixed the cause by a
+  third mechanism - holding a sharp bend whose cut is blocked - so the re-path
+  was never made to differ. K11's finding stands untouched: the detector fires,
+  a re-path begins at the same feet and chooses the same node, so what it lays
+  is the route it has just failed on. Nothing pins today, so it has no symptom;
+  it is **K18** below, in K17's class - a latent rule with no symptom today -
+  filed so it does not vanish with this entry.
 - [x] **K13 (S)** A leg to a stair node arrives under the stair — done 2026-11-20, under Done. `floored` on every ground-laid point of `_pathTo` and the floor condition in `_followRoute` (`src/systems/ainav.js`), `CONFIG.ai.waypointArriveRise` 0.5 (PROVISIONAL), clause (c) and `stairNodes()` on `a-warden-starting-a-patrol-leg-anywhere-reaches-its-node`. `bf0460b`.
 - [x] **K14 (S)** The deck ring walks off the deck — done 2026-11-20, under Done. **Measured, and it was none of the three guesses.** Every route point was on a `wardenGround` cell and no segment crossed a gap: `standableFloors` counts a cell as ground when *any sliver* of the footprint overlaps a top face, so the flood admits cells whose **centre is over the void** — the hall void's rim at x -27.25 and z -19.75, both inside `HALL_VOID`. The Warden walked 24m of them, the line wandered 0.1m, the sliver went, and it fell at (-26.89, 5.66, 5.18) on the **south** run, not near (-11, -19.8) where K11 put it. `route()` in `src/mapground.js` now runs the BFS over **firm** cells first when `margin > 0` (`_firm`, `groundUnder` at the cell's own centre, cached) and falls back to the old search over every flooded cell, so nothing is loosened and every route that existed still exists; the flood, the edges and `wardenGround` are untouched. Clause 4 of `the-warden-never-leaves-its-ground` walks the ring. `612ae81`.
 - [x] **K15 (S)** The Warden's ground has cells beyond the stair's declared width — done 2026-11-21, under Done. **Measured, and it was neither branch of the done-when.** The flood stands (a sliver-overlap cell is genuinely standable, and `groundprobe.js` says a stricter footprint test would shrink every walkable surface by a radius) and the declaration stands (the stair really is 2m wide). What landed is the invariant nothing held: **a climbing cell outside its stair's declared cross range is never firm**. climbing/outside/**firm** per stair — plant `stair-hall` 70/14/**0**, plant `stair-corridor` 74/18/**0**, yard `stair-walkway` 36/0/**0**. New module `src/tests/stairground.js`, `a-climbing-cell-outside-its-stairs-declared-width-is-never-firm`, three clauses. **It is both of the plant's stairs, not the hall alone.** D97. `94fe047`.
@@ -2185,6 +2206,7 @@ K4, K5, K7.
   `seed`, which P23 refuses outright - the way through is `--query "seed=<the fixture's own>"`, and
   nothing in the repo said so (**H167**). Also found: the plant fixture's `bindings` were three
   actions stale (`torch`, `nightVision`, `xray`) and are current now.
+- [ ] **H169 (S)** **Three of the briefing card's required-key clauses are satisfied by any English text.** Found 2026-12-05 by L6, which needed a whole-token matcher and so built one. `expectedLines` in `src/tests/briefing.js` requires the card to carry each bound key's **label**, and `readCard` tests it with `text.includes(want.toLowerCase())` on the whole card lowercased. `keyLabel` returns the bare letter for a `Key*` code, so the interact key is **`E`**, the reload key **`R`** and the knife key **`F`** - and `text.includes('e')` is true of every card this game can draw. **The card could omit the reload key entirely and the clause would pass.** The instrument already exists in the same file: L6's `namedIn(text, labels)` matches a label as a whole token, which is why `E` does not match the e in "defuse". *done-when:* every key expectation in `expectedLines` is matched as a whole token rather than as a substring; each single-letter expectation is shown to have been vacuous by a break that **removes one key from the card** and reds the clause for it (under the substring match that break is green, which is the proof the fix was needed); and the two shipped briefing checks stay green on both maps. **Read L6's note first:** the interact-key expectation was role-gated to the Shade in the same run, because the Warden's defuse now names no key - without that, this fix would red a Warden card the day it landed. *blocked:* nothing.
 - [ ] **H168 (S)** The runner spends about **90 tool calls waiting** for one suite, because its role file gives it no cheap way to wait on a background process it must not poll. Found 2026-12-05 by the K16c verify: the Haiku runner reported leaving *"about 90 Monitor instances armed"* over the 100-minute wait, each expiring with no event. Harmless, and exactly the cost delegating the suite exists to avoid - the runner is cheap per call, not free, and 90 round-trips on a wait is most of what a verify costs it. The fix is in `.claude/agents/blackline-runner.md` and nowhere else: one long wait that the harness wakes it from, or a single `Monitor` armed on the marker line the suite appends (`GATEOK` / `GATEFAIL=`) with a timeout past the full suite's 100 minutes, rather than a chain of short ones. *done-when:* the role file prescribes one wait whose timeout covers a full four-run suite and says in a line why a chain of short waits is wrong; the next full verify through the runner reports its own tool-call count and it is **under 15**. *blocked:* nothing.
 - [x] **K16c (S/M)** **LANDED 2026-12-05** (the 02:00 run), built and proved 2026-12-04 (Josh's session; D132): the code (proved as `335a534`) and P23's re-record of `plant.json` (`157db78`) are two commits on `wt-k16c` on top of this session's stamp; proof 33/33 on each map, and the break reds the patrol leg and the plant replay and nothing else (PROGRESS 2026-12-04, D132). **Land it alone**: `git merge --ff-only wt-k16c` on `phases-14-45`, then its own full verify (P23). **prerequisite: K16b - MET 2026-12-04 (`adf11de`, and its re-records `9e9a505` under P23)** (**P22**, 2026-12-03) - The moving-bend stray, which is clause (d)'s last red stand. K16b fixed the standing start and landed clause (e) with it; one plant stand of 200 is left, and it fails by a different mechanism. **(18.25, 4.25) to `site-c`**: the body walks the first leg straight at 3 m/s, reaches the bend at **(17.25, 5.25)** still **moving at 0.85 rad (49 degrees) off**, so the untouched 60-degree gate applies, it cuts the bend, strays **0.2-0.26m** and pins at **(17.6, 5.18)** - the same vault-door face the jamb leg pinned on. It **does arrive**, in **9.15s** against the check's computed **8.5s**, with **2 stuck re-paths**, so it is a timeout and not a permanent pin: one stand of 537 across both maps.
   **Done 2026-12-05** (the 02:00 run) - the code `b308acd`, the P23 re-record of `plant.json` `2f94ccd`, fast-forwarded from `wt-k16c` and pushed. The code is byte-identical to the proved `335a534` (`git diff 335a534 b308acd -- src tests` is empty), so the 33/33 proof is the proof of what is on the branch; P23's five points are audited one by one in the PROGRESS entry. **Clause (d) is in and green**, so K12's done-when is to be re-read against a sweep that already passes. The seam this job was asked to settle is moot rather than settled and is now **K17**.
@@ -2196,7 +2218,68 @@ K4, K5, K7.
   **The shipped replay fixtures: P23 settles it** (2026-12-04). The fixtures pin the Warden's **exact end position**, so *any* deliberate change to AI navigation reds `every-shipped-replay-replays-to-its-recorded-end` - which is what stopped K16b landing on 2026-12-03 (the plant replay ended **1.37m** away in x, the yard **0.09m**). The routine may now re-record under P23's protocol: measured per frame and green on its own clause before the fixture is touched, the moved `end` keys declared and nothing else in the file moved, the red attributed by reverting the job's files, the fixture recorded on the job's own code commit from a clean tree and re-recorded in its own commit quoting before and after, and the whole check green on both maps after. **A tolerance in `endDiff` is refused outright** (P23): the claim is determinism, and 0.05m would hide the yard's real 0.09m. This job is still behind K16b, which P23 puts at the head of the next run.
   **A seam in K16b's own fix, for K16c to settle** (the lead, reviewing the diff): the gate is evaluated **every frame**, not only on the first step, so `followMovingSpeed` decides "moving" for a body that has slowed as well as one that has stopped - and the builder measured the wall-shuffle speeds at **0.14 to 0.31 m/s**, which straddles the 0.3 it chose. A body pinned and sliding at 0.31 reads as moving and keeps the 60-degree gate; at 0.29 it turns to the line first. That is not worse than before (it was always 60), and it may be part of why 199 of 200 stands pass, but the threshold sits inside the band it is meant to classify. Measure the two populations and put the line between them, or find a test of "moving" that is not a speed.
   *done-when:* clause **(d)** verbatim from `38d8da4` is green at **200/200 on the plant and 337/337 on the yard**, zero tolerance, no stand excluded, and neither the limit nor `SLACK` nor `TURNS` moved; the ai/nav set green on the same three conditions as K16a and K16b (no expectation edited, **no replay re-recorded except under P23**, no budget moved).
-- [ ] **K17 (S)** `followMovingSpeed` is a speed standing in for "moving", and 0.3 sits inside the 0.14-0.31 m/s band it is meant to classify. Found by the lead reviewing K16b's diff, left in K16c's body, and **made moot rather than settled by K16c** (D132): the wall-shuffle only exists after a pin, and with `_holdBend` in, none of the 537 stands pins, so no stand reads the ambiguous band today. **It has no current symptom**, and it is a job because the gate is read **every frame** rather than on the first step: a body that has merely slowed is classified by the same number as one that has stopped, and the next follower change that makes a body slow mid-leg walks into it. *done-when:* either the two populations (a standing start, and a body shuffling against a wall) are measured on both maps and the threshold put between them with the measurement in the config comment, or the gate asks something that is not a speed (a body whose advance along its segment has not grown for n steps, say); either way the standing-start clause of K16b's check stays green on both maps with no limit moved, and a break on the new test reds that clause. *blocked:* nothing.
+- [~] **K17 (M, was S)** `followMovingSpeed` is a speed standing in for "moving", and 0.3 sits inside the 0.14-0.31 m/s band it is meant to classify. Found by the lead reviewing K16b's diff, left in K16c's body, and **made moot rather than settled by K16c** (D132): the wall-shuffle only exists after a pin, and with `_holdBend` in, none of the 537 stands pins, so no stand reads the ambiguous band today. **It has no current symptom**, and it is a job because the gate is read **every frame** rather than on the first step: a body that has merely slowed is classified by the same number as one that has stopped, and the next follower change that makes a body slow mid-leg walks into it. *done-when:* either the two populations (a standing start, and a body shuffling against a wall) are measured on both maps and the threshold put between them with the measurement in the config comment, or the gate asks something that is not a speed (a body whose advance along its segment has not grown for n steps, say); either way the standing-start clause of K16b's check stays green on both maps with no limit moved, and a break on the new test reds that clause. *blocked:* nothing.
+  **MEASURED 2026-12-05 (the 17:00 run), both maps, by probe. Nothing landed,
+  and the first option is dead: there is no gap.** The builder was briefed to
+  take the done-when's first option (measure the two populations, put the
+  threshold between them - D133) and to stop and report rather than force a
+  threshold into an overlap. It stopped. The readings, which are the run's
+  deliverable and are not to be taken again:
+  - **The threshold was set against a walk that does not exist.** The comment
+    above the key says *"any real walk (1.8)"*. `warden.walkSpeed` is **3.0**
+    (`config.js:738`) and `shade.walkSpeed` is **3.5** (`config.js:456`); 1.8
+    is neither. At a notional 1.8 walk, 0.3 is 17% of it; at the real 3.0 it
+    is 10%, and the measured yard walk floor is **below** it.
+  - **A head-on grind reads 0.0 m/s** on both maps - the body stops dead,
+    0.2m travelled in 300 steps. Measured 0.6m off a full-height solid face
+    found by raycast at chest height, 26 faces on the plant and 24 on the
+    yard, holding forward, `_holdBend` untouched, runs where the body escaped
+    the wall dropped.
+  - **An oblique approach does not grind, it slides, and the slide is fast.**
+    `3 * sin(angle)`, steady from step 30 to the end, both maps: **1.03 m/s at
+    20 degrees, 1.50 at 30, 1.93 at 40**. A shallow 5-10 degree approach reads
+    0.26-0.52 by the same law, which is the likelier shape of K12's creep
+    (0.41, 0.19, 0.10, 0.04) than a head-on stop is.
+  - **The walk floor past the ramp**: plant **0.698** (worst leg (-21.25,
+    -15.75) to `stair-hall-foot`), yard **0.249** (worst (-25.25, 7.25) to
+    `store-west-lane`), over the full 200 plant and 337 yard short-leg stands
+    with no thinning, every one of which arrived. Legs dipping under 0.5 /
+    0.7 / 0.9 / 1.2 m/s: plant **0 / 2 / 4 / 9**, yard **6 / 17 / 23 / 29**.
+  - **The ramp** reaches 0.9 of walk speed between steps 6 and 58, median 30
+    (the spread is the turn on the spot). Step 0 is at most 0.117 m/s. Every
+    candidate threshold is crossed within 2 steps of 0.3 at the median, so no
+    candidate moves where the standing gate hands over - which is why this is
+    not a tuning problem.
+  **Two conclusions, and the second is the live one.** (i) No speed separates
+  the populations: an oblique wall slide makes real ground at 1.0-1.9 m/s and
+  an arriving walk makes 0.25 in a bend, so any threshold that calls every
+  arriving walk "moving" calls a sliding body moving too. (ii) **The defect is
+  already live, in the other direction from the one K17 was written for.** One
+  yard leg that *arrives* dips **below 0.3**, so `followMovingSpeed` today
+  hands a walking body the 7-degree standing gate in the middle of a bend.
+  K17's premise was "no current symptom"; that premise is wrong, and the
+  symptom is K16b's gate seen from the other side.
+  **Re-pointed at the done-when's SECOND option**, which is D133's own stated
+  reversal, so no PM call: the gate asks something that is not a speed.
+  **Re-sized M**: it changes what every AI walk reads, so the whole ai/nav
+  check set is its proof, and a follower change reds the shipped-replay check
+  and needs a P23 re-record.
+  *new done-when:* the moving gate is decided by something that is not an
+  instantaneous speed - a body whose advance along its current segment has not
+  grown for n steps, or equivalent - measured on both maps; every leg of the
+  short-leg sweep still arrives (200 plant, 337 yard, zero tolerance); the
+  yard's 0.249 leg is shown to **keep** the moving gate through its bend;
+  K16b's clause (e) stays green with `followStartAlign` unmoved; the comment
+  above the key stops naming 1.8; and a break on the new test reds the clause
+  it is for.
+  *resume from:* the measurement above is done - do not re-take it. To
+  re-create the instruments: for the grind, raycast at chest height for a
+  full-height solid, stand the body 0.6m off it at 0, 20, 30 and 40 degrees,
+  hold forward 300 steps and drop any run where the body escapes; for the walk
+  floor, walk `shortStands(h)` (`src/tests/patrolleg.js`) as `walkLeg` does and
+  read `warden.speed` every step past each leg's own ramp end.
+  *blocked:* nothing.
+- [ ] **K18 (S)** **A stuck re-path lays the route it has just failed on.** The half of K12's done-when that was never built, filed by the 17:00 run of 2026-12-05 when K12 closed under K16c (P24 asked that it not vanish). K11 measured it and the finding stands untouched: `_checkStuck` fires - every two seconds, seven times in K11's first measurement - and the re-path begins at the same feet and chooses the same node, so what it lays is the route it was stuck on. **It has no symptom today**, which is why it is a job and not a bug: K16c's `_holdBend` closed the one stand that pinned, so none of the 537 short-leg stands reaches the detector, and the latent weakness is that the first follower or map change that pins a body again gets a detector that cannot get it out. Same class as K17. **Both of K12's own levers are measured dead and are not to be tried again** - the ground margin (2026-11-19: `margin` 0.6 and 1.1 lay the same 8.1m two-point route, because `_segmentOnGround` asks for ground under the line and a jamb is a wall at body height) and the steering gate (2026-11-20, D96: over 657 sliding frames `|off|` is median 0.0 degrees, so the body is facing its target and walking into a wall edge). *done-when:* a stuck re-path is shown to lay a **different** route than the one it is stuck on - the failed segment, or the node it failed at, carried into the next plan - measured on a **synthetic** stuck (nothing pins on its own now, so the job must make a body stick before it can measure a re-path; say in the entry how it did), and a check holds it on both maps; `_holdBend`, clause (d) and clause (e) stay green with no limit moved. *blocked:* nothing.
 - [x] **K8 (S)** The per-round aim draw — done 2026-11-19, under Done. `_drawAimError` from the `combat:shot` handler in `src/systems/ai.js`, not the burst refill; `MIN_IN_BURST_SCATTER` 0.77 on `the-widest-cone-kills-at-range-and-not-once-in-a-while`.
 ## Block M — vision
 
@@ -2415,7 +2498,7 @@ provisional; the rule for "thin" is mechanical, never a tag.
   to show. D103 names only two things J5 changes everywhere, so the cause is
   split in two instead, which is six runs. J5 therefore does not resume as
   itself: it resumes as J5a below, and the fix is J5b.
-- [ ] **J5a (S)** Why J5 freezes the suite: bisect the diff, not the subset.
+- [ ] **J5a (S)** **pinned: head of the first routine run after 2026-12-05 17:00 whose gate skips or comes up green (P24).** Why J5 freezes the suite: bisect the diff, not the subset.
   Split from J5 by **P4** (2026-11-23). **A diagnosis run of its own** - nothing
   lands, so there is no verify and P2's gate skip still holds for the run after
   it. Work from J5's own commit `8ff03cf` on `worktree-agent-ab07ca53aaf635a3e`,
@@ -2434,6 +2517,41 @@ provisional; the rule for "thin" is mechanical, never a tag.
   record the table whatever it says. *done-when:* PROGRESS.md carries the table
   - the confirm run and three runs on each of the two trees - and names which
   of the two halves freezes, or says both do, or says neither does.
+  **METHOD AMENDED BY P24 (2026-12-05), and the done-when with it. P4's design
+  is stale and the seven wide runs above are not to be run as written.** Two
+  reasons. **P18** (11-28) superseded the "stall class" P4 was designed around:
+  a rendered frame costs 0.8-1.4s on this machine and about **180 frames**
+  outruns `--stall` and reads as a freeze from outside, and J5's own check
+  loops `h.renderFrame` in at least five places and has never run. And the
+  reproduction tree `8ff03cf` sits on `87cf11b` (11-22), **219 commits back**,
+  before H125's cache and J2d's cheap picture - so seven wide runs there
+  explain an 11-22 freeze, and J5b has to rebase anyway. The rebase surface is
+  small where it matters: **`src/systems/deathcam.js` has 0 commits since the
+  base**, so J5's 122-line rewrite should apply untouched (`tests/index.js` 24
+  commits, `config.js` 28, `main.js` 7, `boot.js` 5, `wiring.js` 3).
+  **The amended method:**
+  1. In a fresh worktree off the branch tip, cherry-pick `1f1fbc8` and
+     `8ff03cf` and resolve the conflicts.
+  2. **Record the net lines added to `src/main.js`.** It is at 597 of the 600
+     cap, so a net over +3 makes **H161** a prerequisite of J5b.
+  3. One wide run of D103's 35-check subset on the **plant**, with `--details`.
+  4. **Green** -> twice more on the plant and once on the yard. Three of three
+     green means done: J5b is unblocked and the 11-22 freeze is recorded as the
+     old base's.
+  5. **A freeze** -> read the frozen check's `ms` and `draws.total` off the
+     details file and count the `renderFrame` calls on its path, **against
+     P18's 180-frame line**, before any bisection. Past it, it is P18's class
+     and J5b's fix is `h.cheapPicture` or a shorter staging.
+  6. **Only if it is not P18's class** do P4's two trees run (the recorder made
+     a no-op; `begin` back in base order), built on the **rebased** tree, three
+     runs each - and in a second run, not this one.
+  `--stall` stays unraised (D100, P3, P16, P17). Stop at about an hour (D79)
+  and record the table whatever it says. P4's cap stands: this run plus one
+  follow-up without a named cause returns to the PM as redesign or abandon.
+  *new done-when:* PROGRESS.md carries the table and names one of **"passes
+  rebased"**, **"frame cost in check X"**, or **"bisect needed"**.
+  **`worktree-agent-ab07ca53aaf635a3e` (`8ff03cf`) is not to be pruned until
+  J5b lands** - it is the fallback reproduction, and **H153** must not take it.
 - [ ] **J5b (S/M)** **prerequisite: J5a** - The killing shot, landed. The fix
   J5a names, then J5's own check and its break (neither has ever run), then the
   rebase onto whatever the branch has become, then the merge. Split from J5 by
@@ -2935,7 +3053,27 @@ Josh (D50): no music. The map's own sound carries it.
   — **done 2026-12-04**, `5d4155a`. `Input.lastDevice` ('keys' / 'pad') set by a real keydown or mousedown and by a pad poll that found a button or a stick off its rest; a resting pad does not flip it and a vanished pad does not take it back. `PAD_GLYPHS` / `padGlyph` in `ui/briefing.js` in `\u` escapes (**D131**, Provisional); `keys`, `objectiveLine`, `lensLine`, `controlRows` and `Briefing.show` take an optional `pad` last, so every existing call site and check is untouched. The briefing card, the tutorial prompt and *How to play* follow it; the controls page keeps L4's plain words, as its own line 35 said it would. **The move row reads `L stick`**, not a fallback to `W A S D` - the left stick owns move, and an axis has no code to glyph - and an action with genuinely no pad button still shows its key, never `unbound`. `tests/padglyphs.js` (a)-(g). **The three existing pad checks now restore `lastDevice` in their own teardown** rather than this check relying on being registered last; no clause in them was touched. Proved on a 38-prefix subset (the job's check, every touched module's checks, the census set): exit 0 both maps, plant 38/38, yard 37/37. The break - `this.lastDevice = 'pad';` out of `pollPad`, byte-preserving, restored md5-identical - read exit 1 on both maps with **(b), (c) and (d) red and (a), (e), (f), (g) green**.
 - [x] **L5 (S)** **The HUD's plant prompt says `E` whatever the player bound** (found 2026-12-04 designing L2). `src/ui/hud.js:374` sets `promptText.textContent` to the literal `'hold E to plant'`, and line 135's skeleton carries the same string - the one prompt the player reads mid-round, in the middle of the screen, is the only label in the game that does **not** read the live bindings. A rebind to `KeyQ` leaves it saying `E`; a pad in hand leaves it saying `E` after L2 has turned every other prompt into a glyph; and the Warden's defuse reads the same string where C2's card says "defuse - hold at the charge". It is also what `the-plant-is-refused-and-the-hud-says-so` reads back (`src/tests/plantrule.js:364`), so the check already has the seam. **L2 deliberately left it alone**: the HUD is handed a `state` and has no Input, and the obvious plumbing runs through `src/main.js`, which is at **597 of its 600-line cap with 3 lines left** (H161) - so this job's first question is where the label is composed, and the answer is probably the state the HUD is already handed, not a new import. Take `padGlyph` and the optional-pad shape from L2's `src/ui/briefing.js`. *done-when:* a check rebinds `interact` to a second key, reads the HUD prompt back and finds the new key and not `E`; with the pad last it reads the pad glyph; the Warden's prompt says defuse and not plant; `the-plant-is-refused-and-the-hud-says-so` is green unchanged; and no line is added to `src/main.js`.
   — **done 2026-12-04** (Josh's session), `7cfc1d5`, **Verified** (full suite, 22:34-00:16): plant 301/302 and yard 283/284 on both runs, the one red each run the bench-only frame budget; a first attempt stalled under load in the footstep check (H149) and the rerun was clean. The label is composed where the HUD's state is: `gatherHudState` (`src/hudstate.js`) is handed `input` on the line `main.js` already had - **597 lines before and after, none added** - and sets `interactLabel` through L2's own `keys()` (exported from `ui/briefing.js` as `actionLabel`) with the pad's bindings when `input.lastDevice` is the pad, the same rule `panels.js` uses. `hud.js` writes `hold <label> to plant`; the skeleton's text is the neutral `hold to plant`. Check `the-plant-prompt-names-the-key-the-player-bound` (`src/tests/plantprompt.js`, a DRAWN row in `breathdrawn.js`, the cheap picture): (a) the default reads `hold E to plant`; (b) `interact` rebound to `KeyQ` through the real controls page reads `hold Q to plant`; (c) the pad last reads `hold Ⓧ to plant`; (d) the Warden at a planted charge reads `defusing` and never a plant prompt. **The done-when's "the Warden's prompt says defuse" did not fit, and the builder was right not to force it**: she defuses by standing within reach of the charge (`objective.js`, `withinDefuseReach` and not seen) with no key at all, so a `hold X to defuse` prompt would be a lie - (d) holds what is true. Proof: a 42-prefix subset (the census set, every plant-rule, binding, briefing, glyph and pad check) **plant 42/42, yard 41/41** with the one not for the yard; the break - `'hold E to plant'` back in `hud.js` - reds **(b) and (c) on both maps and nothing else**, *"interact on KeyQ: the prompt reads "hold E to plant", want "hold Q to plant""*, and `hud.js` restored md5-identical.
-- [ ] **L6 (S)** **The Warden's briefing tells her to hold a key to defuse, and the defuse takes no key** (found 2026-12-04 by L5's builder). `src/ui/briefing.js:150` draws the row `[interact] defuse - hold at the charge` and `objectiveLine` (line ~113) says to hold it for `defuseHoldTime` seconds, but `objective.js` defuses on reach alone: within `withinDefuseReach` of the charge and not seen by the AI, progress runs, no input read. The copy is the bug, not the rule (Section 10.1's defuse is a stand, D5/D27 measure the reach), so the fix is words: *stand at the charge for N seconds to defuse it*, and the controls row loses its key. *done-when:* the card's Warden lines name no key for the defuse, a check reads them back, and the briefing checks are green unchanged otherwise.
+- [x] **L6 (S)** **The Warden's briefing tells her to hold a key to defuse, and the defuse takes no key** (found 2026-12-04 by L5's builder). `src/ui/briefing.js:150` draws the row `[interact] defuse - hold at the charge` and `objectiveLine` (line ~113) says to hold it for `defuseHoldTime` seconds, but `objective.js` defuses on reach alone: within `withinDefuseReach` of the charge and not seen by the AI, progress runs, no input read. The copy is the bug, not the rule (Section 10.1's defuse is a stand, D5/D27 measure the reach), so the fix is words: *stand at the charge for N seconds to defuse it*, and the controls row loses its key. *done-when:* the card's Warden lines name no key for the defuse, a check reads them back, and the briefing checks are green unchanged otherwise.
+  **Done 2026-12-05** (the 17:00 run) - `3c3f722`, with the lead's follow-up
+  `d651089`. The sentence is *"Find the Shade before it plants. Once it has,
+  stand at the charge for 8 seconds to defuse it before the 45-second clock
+  runs out."*, both numbers still interpolated from `R`; the controls row is
+  `['no key', 'defuse - stand at the charge']` (**D134**: the row keeps its
+  place and loses its key, a menu being the lead's ground under D84). The Shade
+  reads `intent.interact` for the plant and was not touched.
+  `the-wardens-briefing-names-no-key-for-the-defuse` builds the labels from the
+  **live** key and pad bindings, matches them as **whole tokens** so an `E`
+  does not match the e in "defuse", asks (ii) the row and the hold still exist
+  before (i) no key is named, and carries the Shade's plant row as a control
+  that the matcher can see a key when there is one. Green on both maps: *"bound
+  E/Ⓧ/PadX, none named; ... | no key = defuse - stand at the charge"*. The
+  break - the key put back in the sentence - reds **(i) alone on both maps**,
+  *"keys: the defuse sentence names E; pad: the defuse sentence names Ⓧ"*, with
+  both shipped briefing checks green beside it.
+  **Found H169**: three of `expectedLines`' key expectations (`E`, `R`, `F`)
+  are single letters tested with `includes`, so they are true of any card this
+  game can draw. `d651089` role-gated the interact one out of the Warden's
+  card, which is what lets H169 land without reding it.
 - [x] **L3 (S)** Menus on the pad - **LANDED 2026-12-01** (2026-11-30, Josh's session; on `wt-l3` over `line-1130`, in the stack `wt-l4` `179d11b`). `Menu.nav(name)` is the one verb table: the keyboard's `_key` maps a code to it, unchanged, and the pad's new `src/padmenu.js` (`PadMenu`, polled through an `Input.onPadPoll` hook that boot.js sets, so `main.js` at 595 is untouched) maps the d-pad, A and B. The left stick is a d-pad with hysteresis (`CONFIG.pad.menuStick` press 0.6, release 0.3), not repeat. Every code the menu used is taken out of `pad.pressed`, so A does not also jump. B presses the page's own Back (`[data-action=back]` or the confirm's `no`); main, pause and crash have none. Check `the-pad-walks-the-menu-and-changes-a-settings-row` (a)-(g). Breaks: release hysteresis dropped reds (b); the `pad.pressed.delete` loop removed reds (c). **Not run in the suite yet**: the 17:00 run's two verifies held the machine all session (the second went green at 20:14). The stack's first run is the next run's: P19's green pass at `wt-l4` `179d11b` - the census set, every audio check, the pad, menu and settings checks, and the three new ones, twice on both maps for I3's (d) - then its batched breaks.
   *done-when:* a check walks the menu.
   — **done 2026-12-01**, landed in `9c89920` (P19, the whole line at once): the break read red on clause (b) on both maps, *"a stick eased to 0.5 and pushed again moved the focus 1 more rows: no hysteresis"*.
@@ -3016,7 +3154,53 @@ ends with a gallery Josh looks at (`npm run shot -- --pose all`).
 
 - [ ] **O1 (L)** The rig - **SPLIT 2026-12-04 (Josh's session) under D79 into O1a, O1b and O1c below; take them in order.** Admitted by Josh in **D50** ("skeletal animation"), and spec **20.34** lifts Section 4's line 103 for it - so the code comments that still quote "no skeleton" (`parts.js`, `pose.js`, `agentmesh.js:139`) are history to update as the jobs land, not a rule. *done-when:* the three below.
 - [ ] **O1a (S)** The skeleton as data, drawn by nobody. A bone hierarchy per figure, about fourteen bones (pelvis, spine, chest, neck, head, and each side's upper arm, forearm, hand, thigh, shin and foot, sized to Section 4's proportions), built beside today's six limb groups with each bone's rest position at the joint the groups already pivot on - the shoulder and hip pivots are the groups' own origins, and the elbows, knees, wrists and ankles are read off the merged parts' primitives. **Nothing is skinned and nothing changes on screen.** *done-when:* a check reads every bone's world position at rest against its group's pivot (or primitive joint), on both figures, within a millimetre, and walks the hierarchy (one root, no cycle, fourteen-ish named bones).
+  **Done 2026-12-05** (the 17:00 run) - `a96271f`. `src/entities/skeleton.js`
+  (135 lines): `shadeSkeleton()` and `wardenSkeleton()` each return a plain
+  list of `{name, parent, position}`, parents first, **17 bones** from a shared
+  `BONE_NAMES`. **Plain data, not `THREE.Bone`** - a Bone is an `Object3D` and
+  the only way to be sure nothing walks it is not to make one. Every number is
+  derived from `FIGURE`, `WARDEN_FIGURE`, the two standing heights and the
+  Warden's leg splay, by the arithmetic the meshes use; **no number is written
+  down**, and `agentmesh.js` and `wardenmesh.js` were not touched (both tables
+  were already exported). `the-skeleton-sits-on-the-joints-the-figures-are-
+  built-on`: (a) builds **fresh** figures and reads each joint off the built
+  mesh - group origins and `limb-end` empties by `matrixWorld`, the elbows and
+  knees off the limbs' own vertices, the necks off the torso capsule's pole and
+  the Warden's orange box - so it does **not** read the table both sides, which
+  is the A1/A3 trap; (b) walks the hierarchy; (c) is structural and says so (12
+  meshes, 6 hulls, no `Bone` or `SkinnedMesh` in the scene), the pixel guards
+  being `tests/figure.js`'s and untouched. Green on both maps: *"shade 17 bones
+  worst 0.00mm neck; warden 17 bones worst 0.00mm neck; hierarchy and scene
+  clean"* - **0.00mm on every bone of both figures**. The break (one bone moved
+  5mm) reds **(a) alone**: *"(a) shade neck 5.0mm off; shade 17 bones worst
+  5.00mm neck; warden 17 bones worst 0.00mm neck"*, both figure checks green
+  beside it. The tree now loads **282** modules; the ceiling reading is
+  unchanged at 15 within 50 of 600.
 - [ ] **O1b (M)** The Shade on the rig. The six merged parts become **one** geometry with `skinIndex`/`skinWeight`: every vertex weighted rigidly (1.0) to the bone of the part it came from - the forearm and shin vertices to the forearm and shin bones past the elbow and knee - and the outline hull skinned the same way, so the toon pass and the hull pass are **two draw calls where there were twelve**. `pose.js`'s target is applied to the bones instead of the groups, the 0.2s blend unchanged. *done-when:* every E1 and E3 check passes unchanged, the draw-call count reads 2 for the Shade, and a gallery (`npm run shot -- --pose all`) goes to Josh - his ground (D84), and not a blocker.
+  **What O1a left you (2026-12-05, the 17:00 run, `src/entities/skeleton.js`).**
+  The bones are **plain data, not `THREE.Bone`** - `shadeSkeleton()` and
+  `wardenSkeleton()` each return a list of `{name, parent, position}`, parents
+  first, 17 bones apiece from `BONE_NAMES`; the builder chose data because a
+  Bone is an `Object3D` and the only way to be certain nothing walks it is not
+  to make one. **Build the real bones from the list**, and note that `position`
+  is the rest position in **figure space and not relative to the parent** - the
+  parent field is the hierarchy link only, so O1b does the conversion.
+  **Two design calls O1a made that O1b's weighting inherits.** (1) The **elbow
+  and knee sit at the middle of the limb**, not at the capsule's far end as
+  O1a's brief said: the far end is below the glove's top, so an elbow there
+  would sit below the wrist. The forearm and shin vertices to weight are the
+  ones past that midpoint. (2) The **hand and foot are the glove's, gauntlet's
+  or boot's centre**, the point the limb group's `limb-end` empty already
+  marks. If O1b wants either joint elsewhere, move it in `skeleton.js` and the
+  O1a check will tell you what it costs, to the millimetre.
+  **And O1a's clause (c) must be rewritten by this job, on purpose.** It is
+  structural, not pixels: it asserts 12 meshes and 6 hulls per figure, that
+  each limb group holds only its part and `limb-end`, and that **no `Bone` or
+  `SkinnedMesh` exists in the scene above either figure** - which is exactly
+  what O1b makes false. Rewriting it is part of this job and is not a
+  loosening; say in its header what the new shape proves. The real guards on
+  "nothing changed on screen" are `tests/figure.js` and the pixel checks, and
+  O1a touched neither.
 - [ ] **O1c (M)** The Warden on the rig, as O1b: one skinned geometry and its hull, the rifle on the hand bone. *done-when:* every E2 check passes unchanged, two draw calls for the Warden, the gallery to Josh.
 - [ ] **O2 (M)** Poses on bones. E3's pose library as bone rotations, the
   0.2s blend kept. *done-when:* every E3 pose check passes.
