@@ -28234,3 +28234,67 @@ the merge, the P23 audit above and the records. **K12** is unblocked by it and
 is the next run's head - P22 pointed it at clause (d), which is now in and
 green, so K12's done-when needs re-reading against a sweep that already
 passes.
+
+## The batch verify: green on the first pass, and the cut the record predicted turned out to be one line over (2026-12-05, the 02:00 run)
+
+`npm run suite` at `fe0e5fe`, 02:18 to about 03:57: **exit 0, `suite: OK`,
+plant 301 / 1 / 10 twice (1,738,596 and 1,643,568ms) and yard 283 / 1 / 28
+twice (1,208,607 and 1,218,519ms), 0 console errors, and `red`, `flaky`,
+`skipped`, `skipsWithheld`, `benchDropsWithheld`, `expectedRed` and
+`unexpectedGreen` every one of them empty**, with `flaky` measured over two
+runs of each map (H162). 96.8m of run time, **312 registered checks on each
+map - the same 312 as L5's verify**, which is what a job whose AUTO proof is a
+new clause looks like: the count holds and the detail grows. The one `pass=false`
+per run is the bench-only frame budget, under `benched` with outcome `fail`,
+worst viewpoints `deck-vault-door@0` 69.00 and `stair-corridor-head@3` 1001.50ms
+on plant and `store-west@1` 63.90 and `store-west-lane@1` 69.40ms on yard. That
+**69-to-1001ms spread inside one batch, on one machine, in one evening** is the
+whole argument for the bench: `lastBench` is still 2026-10-09 at `76c6e50`, ok,
+12 readings, and `npm run bench` is still the recommendation the 11-29 audit
+made.
+
+**P23's fifth point is met.** `every-shipped-replay-replays-to-its-recorded-end`
+is green on both maps on all four runs, on the re-recorded plant fixture, and
+reads identically between the two runs of its map: plant *"1 of 2 replays are of
+plant: plant.json 960 steps, 127 events, shade at -10.10,0.93,24.13; each
+reached its recorded end, journaled its own events, and ended elsewhere without
+its first press"*, yard the same string with *"-10.03,0.93,22.23"* - the same
+Shade ends `1d13010` read, because this check quotes the Shade and the key that
+moved is the Warden's. All three of its claims hold.
+
+**Clause (d) in the report, which is the thing K16c was for.** Plant: *"site-c
+from (17.25, 4.75): arrived in 3.1s, ended at (18.19, 11.44), stuck re-paths 0;
+200 short legs of 2-10m each arrived"*; yard: *"337 short legs of 2-10m each
+arrived"*. 537 stands across the two maps, zero tolerance, no stand excluded -
+and the leg that pinned on the vault door's jamb for three runs still walks it
+in 3.1s with 0 stuck re-paths.
+
+**The cut, corrected.** The K16c entry above guessed that `shortNote` might be
+pushed past the cut itself. It is not: the plant detail is now
+`... [cut, 471 of 400]`, up from 433, and the 38 characters the cut eats are the
+**stands tail** - *"327 stands within 2m of a waypoint each reached a nod..."* -
+while clause (d)'s and clause (e)'s own facts are both readable. So the check
+says what it must and loses the sentence that matters least, which is luck
+rather than design, and **471 of 400 makes it the sixth-worst cut line on the
+plant**. H166 is pointed at it. The census is **24 distinct checks on plant and
+18 on yard, 84 markers across the four runs** - the same 24/18 shape as
+`1d13010`, with this check's N the one number that moved.
+
+**Two readings, neither a verdict.** H79: **43 plant and 45 yard** checks
+answered differently between the two runs of their map, against 45/47 at
+`1d13010`. F16: the **plant pair spread 95,028ms, 5% of the longer run** - the
+widest on record in this row, where the last four verifies ran 1-2% - with the
+pipeline wait spreading 28,492ms; the yard held at 1% (9,912ms, wait 11,844ms).
+Both runs answered the same 302 checks the same way bar the H79 reading, so
+this is wall-clock variance and not an answer that moved, but it is the first
+5% in the row and the number to watch next verify. Pipeline tail 31.2 / 31.3 /
+34.9 / 35.6%, flat. `ceiling:` identical on all four runs - **15 modules within
+50 of 600, nearest `src/tests/difficulty.js` at 600 (0 left), of 280 loaded**,
+one more loaded than the last verify.
+
+**A finding about the runner, not the game.** The Haiku runner reported leaving
+about **90 armed Monitor instances** behind over the 100-minute wait, each
+expiring with no event, because its role file gives it no cheap way to wait on
+a background process it must not poll. Harmless and noisy, and it is 90
+round-trips of a budget the whole point of delegating the suite is to protect.
+Filed as **H168**.
