@@ -64,10 +64,16 @@ function expectedLines(h) {
   }
   if (h.match.objectiveEnabled) {
     lines.push(['the round number', `round ${h.objective.round.number}`]);
-    lines.push(['the interact key', key('interact')]);
     lines.push(['the detonation clock', `${R.detonationTime} seconds`]);
+    // The interact key is the Shade's expectation alone since L6: the Warden's
+    // defuse is a stand and her card names no key for it, so requiring one of
+    // a Warden's objective card asks for the line L6 took out. No clause reads
+    // a competitive Warden card today - the two above read the Shade's card
+    // and the Warden's free-roam one - so this is a wrong expectation rather
+    // than a red, and it would have become a red the day H169 stops a
+    // single-letter key from matching any text at all.
     if (h.match.role === 'warden') lines.push(['the defuse hold', `${R.defuseHoldTime} seconds`]);
-    else lines.push(['the plant hold', `${R.plantHoldTime} seconds`], ['the lives', `${CONFIG.shade.lives} lives`]);
+    else lines.push(['the interact key', key('interact')], ['the plant hold', `${R.plantHoldTime} seconds`], ['the lives', `${CONFIG.shade.lives} lives`]);
   } else {
     lines.push(['free roam', 'free roam'], ['no clock', 'no clock']);
   }
