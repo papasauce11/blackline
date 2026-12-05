@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { driftByMap, sayDrift } from './detaildrift.mjs';
+import { driftByMap, sayDrift, flakyReading, sayFlakyReading } from './detaildrift.mjs';
 
 /** The repo root: the directory above scripts/, as suite.mjs computes its own. */
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -277,6 +277,8 @@ export function judge(runs, renderer, consoleErrors) {
   // above and for the same reason: how much a reading may drift is a rule
   // nobody has argued yet, and this report is what would earn it.
   const drift = driftByMap(runs, maps);
+  // H162: whether `flaky` could have said anything - not judged, see its header.
+  const flakyRead = flakyReading(runs, maps);
   const loopRan = runs.some(r => r.loopFrames > 0);
   const ok = red.length === 0 && flaky.length === 0 && !loopRan;
   return {
@@ -307,6 +309,8 @@ export function judge(runs, renderer, consoleErrors) {
     drift,
     red,
     flaky,
+    flakyMeasured: flakyRead.measured,
+    flakyByMap: flakyRead.perMap,
     expectedRed,
     unexpectedGreen,
     skipped,
@@ -396,6 +400,9 @@ export function summary(r) {
   }
   if (r.red.length) lines.push(`  RED (unexpected): ${r.red.map(tag).join(', ')}`);
   if (r.flaky.length) lines.push(`  FLAKY: ${r.flaky.map(tag).join(', ')}`);
+  // H162: an empty list at one run a map is not the empty list two runs earn.
+  const unmeasured = sayFlakyReading(r);
+  if (unmeasured) lines.push(unmeasured);
   if (r.expectedRed.length) lines.push(`  expected red: ${r.expectedRed.map(tag).join(', ')}`);
   if (r.unexpectedGreen.length) lines.push(`  now GREEN, remove from QUEUE.md: ${r.unexpectedGreen.join(', ')}`);
   if (r.skipped.length) lines.push(`  skipped headless: ${r.skipped.map(x => `${tag(x)} (${x.outcome})`).join(', ')}`);

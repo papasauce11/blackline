@@ -141,6 +141,37 @@ export function driftByMap(runs, maps) {
   });
 }
 
+/**
+ * Whether `flaky` could have said anything (H162).
+ *
+ * Flakiness is a disagreement between two runs of ONE map, so a map that ran
+ * once cannot be flaky however it behaves. A per-job proof is `--runs 1`, no
+ * map runs twice, and the report used to print an empty `flaky` list there that
+ * read exactly like the empty list a two-run verify earns - on 2026-12-02 a run
+ * read it beside a red on one map and spent a second run learning the list had
+ * never been measured. **Derived from the run count and written down nowhere
+ * else**, and per map as well as for the suite: one map twice and another once
+ * is not a wholly measured run. A reading about the report, never a verdict.
+ */
+export function flakyReading(runs, maps) {
+  const perMap = maps.map(map => ({ map, runs: runs.filter(r => r.map === map).length }));
+  return { measured: perMap.length > 0 && perMap.every(p => p.runs >= 2), perMap };
+}
+
+/** The summary's line for it: null when every map ran twice, so a measured run prints what it always did. */
+export function sayFlakyReading(r) {
+  if (!r.flakyByMap) return null;
+  const lone = r.flakyByMap.filter(p => p.runs < 2);
+  if (!lone.length) return null;
+  const n = p => `${p.runs} run${p.runs === 1 ? '' : 's'}`;
+  if (lone.length === r.flakyByMap.length) {
+    return `  flaky: not measured (${lone.map(p => `${p.map} ${n(p)}`).join(', ')})`
+      + ' - it is a disagreement between two runs of one map, so an empty list here is no evidence';
+  }
+  return `  flaky: not measured on ${lone.map(p => `${p.map} (${n(p)})`).join(', ')}`
+    + ` - measured on ${r.flakyByMap.filter(p => p.runs >= 2).map(p => p.map).join(', ')} only`;
+}
+
 /** One number moved, said in one phrase. */
 export function sayChange(change) {
   const pct = (change.share * 100);

@@ -68,6 +68,7 @@
  */
 import { CONFIG } from '../config.js';
 import { uncommented } from './sourcetext.js';
+import { flakyReading, sayFlakyReading } from '../../scripts/detaildrift.mjs';
 
 const SELF = 'the-suite-refuses-to-run-beside-another-suite-and-the-flag-is-the-only-way-past-it';
 
@@ -269,6 +270,55 @@ export function register(debugTools) {
         pass: problems.length === 0,
         detail: problems.length === 0
           ? `${readings.join('; ')}; package.json carries no flag, ${BENCH} still refuses, ${FINDER}() still looks for suite.mjs, TRAPS.md names the flag, the cut is the census budget`
+          : problems.join('; '),
+      };
+    },
+  });
+
+  // H162. `flaky` is a disagreement between two runs of one map, so a report
+  // where no map ran twice has measured nothing, and its empty list must not
+  // read like the one a two-run verify earns. `suitereport.mjs` imports node
+  // builtins and cannot load in the page, so the rule lives in detaildrift.mjs
+  // (which has none, H79) and is driven here with report shapes; the source
+  // read, comments out, holds only that the report and the summary use it.
+  debugTools.registerAutoTest({
+    id: 'a-report-where-no-map-ran-twice-says-flaky-was-not-measured',
+    spec: 'Section 17.1 (the AUTO suite), H162',
+    name: 'a suite report whose maps did not each run twice carries flakyMeasured false and a summary line saying flaky was not measured; two runs a map reads measured and prints no such line',
+    run: async () => {
+      const problems = [];
+      const run = map => ({ map });
+      const reading = runs => {
+        const maps = [...new Set(runs.map(r => r.map))];
+        const read = flakyReading(runs, maps);
+        return { measured: read.measured, say: sayFlakyReading({ flakyMeasured: read.measured, flakyByMap: read.perMap }) };
+      };
+
+      const one = reading([run('plant'), run('yard')]);
+      if (one.measured !== false) problems.push('one-run clause: a run of one plant and one yard reads flakyMeasured true; nothing could have disagreed');
+      if (!/flaky: not measured/.test(one.say || '')) problems.push(`one-run clause: its summary says ${JSON.stringify(one.say)}, not "flaky: not measured"`);
+
+      const two = reading([run('plant'), run('yard'), run('plant'), run('yard')]);
+      if (two.measured !== true) problems.push('two-run clause: two runs of each map reads flakyMeasured false');
+      if (two.say !== null) problems.push(`two-run clause: a measured run prints ${JSON.stringify(two.say)}; it printed nothing extra before H162`);
+
+      const mixed = reading([run('plant'), run('plant'), run('yard')]);
+      if (mixed.measured !== false) problems.push('mixed clause: plant twice and yard once reads wholly measured');
+      if (!/not measured on yard/.test(mixed.say || '')) problems.push(`mixed clause: its summary says ${JSON.stringify(mixed.say)}, not that yard was unmeasured`);
+
+      // The report and the summary use it, and write nothing down twice.
+      const report = await text(location.origin, '/scripts/suitereport.mjs');
+      if (report.error) problems.push(`${report.error}; it writes the report this is about`);
+      else {
+        const code = uncommented(report.body);
+        if (!/flakyMeasured: flakyRead\.measured/.test(code)) problems.push('source clause: judge() no longer writes flakyMeasured from flakyReading(); it is derived from the run count and nowhere else');
+        if (!/sayFlakyReading\(r\)/.test(code)) problems.push('source clause: summary() no longer calls sayFlakyReading(); the JSON would say it and the runner would not');
+      }
+
+      return {
+        pass: problems.length === 0,
+        detail: problems.length === 0
+          ? `1 run a map -> flakyMeasured false, "${one.say.trim().slice(0, 60)}"; 2 runs a map -> true, no line; plant x2 + yard x1 -> false, names yard; judge() and summary() use it`
           : problems.join('; '),
       };
     },
