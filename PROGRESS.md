@@ -28177,3 +28177,60 @@ comments still quote the old line.
 **The radio's words.** On 2026-12-01 Josh said he could not understand them,
 and that never reached the record, so N2-N4 were built on the voice as it was.
 It is now under D122 with the three ways he was offered.
+
+## K16c: the held bend lands, and a run whose whole job was to merge two commits (2026-12-05, the 02:00 run)
+
+The gate was skipped for the first time in a while and correctly: the tree was
+clean and `git diff --stat 7cfc1d5..HEAD -- src scripts tests index.html
+package.json package-lock.json` was empty, 7cfc1d5 being L5, which Josh's
+session verified at 22:34-00:16 the night before. Seventy minutes not spent.
+
+**What landed.** `git merge --ff-only wt-k16c`, two commits, no conflict and
+nothing to review that had not been reviewed: `b308acd` is the code and
+`2f94ccd` the re-record. The code is byte-identical to the `335a534` the
+33-prefix proof ran against - `git diff 335a534 b308acd -- src tests` is empty,
+and the five files that do differ are DECISIONS.md, HANDOFF.md, PROGRESS.md,
+QUEUE.md and version.json, which is what a rebase past a session's records
+looks like. So the proof quoted in the K16c entry above (plant 33/33, yard
+33/33, 200 of 200 short legs on the plant and 337 of 337 on the yard, the break
+reding the patrol leg and the plant replay and nothing else) is the proof of
+what is now on the branch, not of something near it.
+
+**P23, point by point, before the merge.** (1) The clause was green on the new
+behaviour before `plant.json` was touched - the code commit precedes the
+re-record. (2) The fixture diff is `build` and `end.warden` alone:
+`[6.643314, 6.976, -21.014247, -1.57261]` to
+`[5.623129, 6.976, -21.026814, -1.573817]`, 1.02m along the deck, with `seed`
+1395586586, `match`, `steps`, every line of `events`, `shade`, `shadeHealth`,
+`wardenState`, `round`, `score` and `rngCalls` 19 identical and no `bindings`
+change - read off the `git diff` and not off the suite's 220-character slice.
+(3) The red is attributed: the break (`_holdBend` returns false) reds the
+patrol leg and the plant replay and no third check. (4) The fixture was
+recorded on the job's own code commit from a clean tree - `"build":
+"b308acdd4db5bff06514a91a7da1ccaf887f7103"` is `b308acd`, so the re-record was
+redone after the rebase rather than carried over, which is why `157db78` and
+`2f94ccd` differ in that one line - and it is its own commit touching only
+`tests/replays/plant.json`. (5) is the verify below.
+
+**One thing the merge made worse, and it is H166's.** Clause (d) adds a
+`shortNote` to the detail of
+`a-warden-starting-a-patrol-leg-anywhere-reaches-its-node`, which was already
+the worst cut line on the plant at **433 of 400** after K16b's clause (e). The
+new note sits after (e)'s fact, so what it pushes past the cut is the stands
+tail and quite possibly itself; the reds are unaffected, because a failing
+clause replaces the whole detail with `problems`. The check is green or red
+correctly either way - what is lost is a green clause's own sentence, which is
+the whole of H166, and that job's line now names this check as the first to
+shorten rather than the third.
+
+**The seam K16c was asked to settle is moot, not settled.** `followMovingSpeed`
+0.3 still sits inside the 0.14-0.31 m/s band it classifies, and D132 says why
+that no longer bites these stands: the wall-shuffle only exists after a pin,
+and with the hold in, no leg of the 537 pins. There is still no test of
+"moving" that is not a speed. Filed as **K17** rather than left in K16c's body.
+
+**The run.** One job, already built, already proved: the whole of the work was
+the merge, the P23 audit above and the records. **K12** is unblocked by it and
+is the next run's head - P22 pointed it at clause (d), which is now in and
+green, so K12's done-when needs re-reading against a sweep that already
+passes.
