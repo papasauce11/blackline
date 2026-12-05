@@ -28062,3 +28062,87 @@ found by it. K16c is unblocked (`adf11de`); K12 stays behind K16c, which is
 where P22 put it.
 
 **Left.** The batch verify, and K16c with the threshold seam.
+
+## The batch verify: green on the first pass, and the re-recorded fixtures replay under the suite (2026-12-04, the 17:00 run)
+
+Two runs of each map over the one-job K16b batch at `1d13010`, on a clean tree
+(the suite's own stamp line reads `1d13010 on phases-14-45`), with no `--runs`,
+no `--map`, no `--subset` and never `--allow-other-runners`. **Exit 0, `suite:
+OK`, green on the first pass**: plant **300 / 1 / 10** twice (1,671,041 and
+1,634,068ms), yard **282 / 1 / 28** twice (1,223,213 and 1,193,447ms) - 95.4
+minutes of run time (5,721,769ms), about 1h37m wall from 17:34. Every one of
+`red`, `flaky`, `skipped`, `skipsWithheld`, `benchDropsWithheld`, `expectedRed`
+and `unexpectedGreen` is **empty**, and `flaky` is **measured**: each map ran
+twice, which is the thing the three `--runs 1` subsets this job was proved
+with cannot do however empty their lists print (H162). 0 console errors.
+
+**311 registered checks on each map, the same 311 as `ff60035`.** K16b's AUTO
+proof is a new clause on a check that already existed, so the count holds and
+the detail grows - plant 300 + 1 + 10 and yard 282 + 1 + 28 both make 311, and
+the results arrays hold 301 and 283 entries, the checks that apply to that map.
+Counted off the details file and not off the prose (H138, H144).
+
+**Clause (e) reads identically on both runs of its map.** On plant:
+
+> site-c from (17.25, 4.75): arrived in 3.1s, ended at (18.19, 11.44), stuck
+> re-paths 0
+
+The leg three previous runs could not land - pinned on the vault door's jamb at
+(18.2, 5.2) with 12 stuck re-paths before K16a and 2 after it - walks in 3.1s
+with **0**, twice over, at the end of a 311-check run rather than in a
+four-check subset. On the yard the clause says so rather than inventing a
+stand: *"no site-c stand of the plant's on this map (the jamb leg is the
+plant's)"*. The 3.1s and the (18.19, 11.44) end are the same numbers the
+per-job subset read, so the proof and the verify agree to the digit.
+
+**The check is now a cut line.** Plant's detail is `... [cut, 433 of 400]` on
+both runs: clause (e)'s own fact is readable and the stands clause after it is
+not. That is **this job's own entry in H166's census**, which stands at 24
+distinct checks on plant and 19 on yard (84 cut lines across the four runs,
+against `ff60035`'s 82) - caused by this job rather than found by it, and
+shortening this header's detail belongs to H166.
+
+**The re-recorded fixtures replay under the suite, on both maps, on all four
+runs.** `every-shipped-replay-replays-to-its-recorded-end` is green with the
+plant string *"1 of 2 replays are of plant: plant.json 960 steps, 127 events,
+shade at -10.10,0.93,24.13; each reached its recorded end, journaled its own
+events, and ended elsewhere without its first press"* and the yard's the same
+with *"-10.03,0.93,22.23"*, each identical between its two runs and both
+holding the **same shade ends `ff60035` read**. Worth writing down because it
+is easy to misread: the ends that moved are the **Warden's** (1.3712m on plant,
+0.1130m on yard) and this check's detail never quotes them - it quotes the
+Shade. A fixture whose warden end is wrong reds here on the replay, on the
+first of the three claims the string makes, not on the string itself. So the
+re-record is proved by the verdict and read in `tests/replays/*.json`, never by
+the sentence.
+
+**The benched frame budget is the one failure in each run**, the-frame-budget-
+holds-everywhere-not-just-at-site-a, reported under `benched` with outcome
+`fail` and in no `red` list: worst viewpoints `hall-door@3` 835.00 and
+`stair-corridor-head@2` 1020.20ms on plant, `site-a@1` 761.30 and
+`store-west-pocket@3` 629.80ms on yard. `lastBench` is still 2026-10-09 at
+`76c6e50`, ok, 12 readings. Read `benched`, never `expectedRed`.
+
+**Readings.** Pipeline tail 31.2 / 31.8 / 34.9 / 34.9%, flat against
+`ff60035`'s 30.9-35.2%. The `ceiling:` line is identical on all four runs - 15
+modules within 50 of 600, nearest `src/tests/difficulty.js` at 600 with 0 left,
+of 279 loaded (H161). **H79 reads 45 plant and 47 yard** checks answered
+differently between the two runs of their map, against 44/45 at both `ff60035`
+and `78990d6`; the pair spread held at 2% on both maps (plant 36,973ms, yard
+29,766ms), pipeline wait spread 2,138 and 10,486ms (F16). A reading and not a
+verdict, and three checks away from the last two verifies is not a signal yet -
+if it keeps climbing, `scripts/detaildrift.mjs` is where to look, since H164's
+marker put length differences in the report that used to lie past the cut
+(H165).
+
+**Housekeeping.** No builder ran this run and no worktree was cut, so step 8
+removed nothing. The parked branch **`k16b-trimmed` (`20c016c`) is kept on
+purpose**: its patch landed in `adf11de` rather than merging, so deleting the
+branch would make the only commit the record cites unreachable. It is not an
+H153 stray and neither is `agent-a4173203ae2063715` with `k16c-wip`, which is
+K16c's starting point. Seventeen worktrees remain; the ten `agent-*` dated
+2026-11-22 to 11-30 and the unregistered `agent-afcfe908d49f8368f` are still
+H153's to clear.
+
+**Left.** K16c, with the threshold seam `followMovingSpeed` 0.3 sits in
+(0.14-0.31 m/s, the wall-shuffle band), and H167 behind it.
