@@ -1372,11 +1372,14 @@ export const CONFIG = {
     /** How near a waypoint must be to a failed place to be charged: two arrival radii and a little, one place and not a neighbourhood. */
     stuckAvoidRadius: 2,
     /**
-     * Extra metres charged for entering a charged waypoint. Measured against
-     * the graph's own spans (tens of metres a link, the whole map under a
-     * hundred across): large enough that any alternative round wins, and
-     * finite, which is what keeps the node reachable - a place with no way
-     * round is still walked to, it is only never preferred.
+     * Extra metres charged for entering a charged waypoint. Set against the
+     * plant waypoint list read by eye (tens of metres a link, the map under a
+     * hundred across; the yard was not read): large enough that any alternative
+     * round wins. The number is a judgement and the **finiteness** is the part
+     * that is held - clauses (d) and (e) of K18's check assert that a penalty
+     * of zero changes no path and that a penalty on every node still reaches
+     * the goal, so no value here can strand the Warden. A place with no way
+     * round is still walked to; it is only never preferred.
      */
     stuckAvoidCost: 100,
     /** Distance at which a waypoint counts as reached. */
