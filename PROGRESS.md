@@ -28829,11 +28829,21 @@ a Warden card on day one.
 errors: `a-round-opens-on-a-briefing-that-any-key-dismisses` 345ms plant /
 1,255ms yard, `the-briefing-follows-the-round-and-the-setting-skips-it` 64 /
 8,834, `the-wardens-briefing-names-no-key-for-the-defuse` 1 / 1, and the
-24-check census set intact at 46 of 46 a map. **Not proved by a suite run:** the
-break. The three edits that empty a key cell are recorded in QUEUE.md's Done
-line precisely enough to make and restore each one, and the green-before half is
-the arithmetic above rather than a run - which is a weaker proof than this
-project usually accepts for a break, and is said here rather than dressed up.
+24-check census set intact at 46 of 46 a map.
+
+**And the break ran.** All three key cells emptied at once, from a copy of
+`src/ui/briefing.js` and restored from it, in one run with H170's two breaks -
+each clause reds and each names its own key, on **both** maps:
+*"shade: the card does not name the knife key (\"F\"); shade: the card does not
+name the interact key (\"E\"); warden: the card does not name the reload key
+(\"R\")"* on `a-round-opens-on-a-briefing-that-any-key-dismisses`, and *"round 2:
+the card does not name the knife key (\"F\"); round 2: the card does not name the
+interact key (\"E\")"* on `the-briefing-follows-the-round-and-the-setting-skips-it`.
+L6's clause (iii) reds beside them with *"the Shade's plant row does not name the
+interact key, so this clause could not see one"*, which is the same row and is
+expected. The green-before half stays the arithmetic above rather than a run,
+since showing it would mean putting the substring matcher back; it is a letter in
+a word and not a measurement, so that is enough.
 
 ## K18: the penalty works, the check does not, and the yard's green was the bigger finding (2026-12-06, the 02:00 run)
 
