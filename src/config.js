@@ -440,6 +440,54 @@ export const CONFIG = {
         fallback: 'Idle_Loop',
       },
     },
+    /**
+     * The Warden's twin of `realShade` (R2a, D139, D140, P27): the rigged
+     * figure under the Warden's root, the procedural rifle carried on its
+     * hand bone, and the muzzle flash drawn at that rifle's muzzle. `model`
+     * is null until R2b names the file, so today the real look still draws
+     * the procedural Warden - with the rifle where it always was.
+     */
+    realWarden: {
+      model: null,
+      /** The capsule's standing height (`warden.standHeight`); a check holds the two together. */
+      height: 1.95,
+      fadeSeconds: 0.2,
+      /** Metres the hull stands off the skinned body: `WARDEN_FIGURE.outline`, 6mm, as the procedural Warden's. */
+      outlineWidth: 0.006,
+      /**
+       * The bone the rifle is carried on, and where the rifle sits on it: the
+       * rifle's own frame (origin at the right hand, z along the barrel,
+       * wardenmesh.js) in the bone's frame, `rotation` as Euler x, y, z in
+       * radians. **R2b tunes both against the real file** - a bone's axes are
+       * the rig's to say, and these are a guess that puts the barrel along the
+       * UE-style hand bone's x axis. The rifle keeps its metres: the bone's
+       * world scale is divided out when it is lifted on.
+       */
+      handBone: 'hand_r',
+      rifleOffset: { x: 0, y: 0, z: 0 },
+      rifleRotation: { x: 0, y: Math.PI / 2, z: 0 },
+      /** Metres a check allows between the flash's lamp and the rifle's muzzle in the real look. */
+      flashTolerance: 0.15,
+      /**
+       * The state to the clip it plays, **every name a guess at the Quaternius
+       * Universal Animation Library's (pistol/rifle set) that R2b confirms
+       * against the real file**: `createRigFigure` throws on a name the file
+       * does not hold, so a wrong guess is a red boot and never a T-pose.
+       * `aim` is the sights up (`ads`), `stunned` the taser's reeling, and
+       * `death` is also what a ragdolled body names (the ragdoll moves the
+       * procedural limbs, which the look hides).
+       */
+      clipMap: {
+        idle: 'Pistol_Idle_Loop',
+        walk: 'Walk_Loop',
+        sprint: 'Sprint_Loop',
+        aim: 'Pistol_Aim_Neutral',
+        fall: 'Jump_Loop',
+        stunned: { clip: 'Hit_Chest', loop: false, clamp: true },
+        death: { clip: 'Death01', loop: false, clamp: true },
+        fallback: 'Idle_Loop',
+      },
+    },
   },
 
   // -------------------------------------------------------------------------

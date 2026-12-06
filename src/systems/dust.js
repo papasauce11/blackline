@@ -79,6 +79,14 @@ export class Dust {
     this.muzzleLight.castShadow = false;
     root.add(this.muzzleLight);
     this._flashSteps = 0;
+    /**
+     * Where a shooter's muzzle is when its body has one to say (R2a): called
+     * as `muzzleOf(actor, target)`, writes a world point into `target` and
+     * returns true, or returns false to leave the lamp where the eye puts it.
+     * Boot hands it the rigged Warden's; null draws every flash from the eye.
+     */
+    this.muzzleOf = null;
+    this._muzzle = new THREE.Vector3();
 
     this._sync();
   }
@@ -138,14 +146,18 @@ export class Dust {
   /**
    * Light the flash at the muzzle of a shot. `origin` is the eye and
    * `direction` the aim, so the lamp sits where the barrel is and not in the
-   * shooter's face.
+   * shooter's face. A shooter whose drawn body has a muzzle (`muzzleOf`) has
+   * the lamp there instead; the hit and the ray are the eye's either way.
    */
-  muzzleFlash(origin, direction) {
-    this.muzzleLight.position.set(
-      origin.x + direction.x * F.forward,
-      origin.y + direction.y * F.forward - F.drop,
-      origin.z + direction.z * F.forward
-    );
+  muzzleFlash(origin, direction, actor) {
+    if (this.muzzleOf && this.muzzleOf(actor, this._muzzle)) this.muzzleLight.position.copy(this._muzzle);
+    else {
+      this.muzzleLight.position.set(
+        origin.x + direction.x * F.forward,
+        origin.y + direction.y * F.forward - F.drop,
+        origin.z + direction.z * F.forward
+      );
+    }
     this.muzzleLight.intensity = F.intensity;
     this._flashSteps = 0;
   }

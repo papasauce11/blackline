@@ -75,6 +75,7 @@ import { register as registerSiteTint } from './sitetint.js';
 import { register as registerPost } from './post.js';
 import { register as registerFigure } from './figure.js';
 import { register as registerRigFigure } from './rigfigure.js';
+import { register as registerWardenRig } from './wardenrig.js';
 import { register as registerBreath } from './breath.js';
 import { register as registerBreathCensus } from './breathcensus.js';
 import { register as registerBreathDrawn } from './breathdrawn.js';
@@ -238,6 +239,8 @@ export function registerAutoTests(debugTools) {
   registerFigure(debugTools);
   // R1a: the rigged figure on a synthetic skeleton; it sets the real look, drives the Shade and updates the visual, draws no frame, and hands classic back.
   registerRigFigure(debugTools);
+  // R2a: the same figure on the Warden: her clips, the rifle on the hand bone, the flash at its muzzle; sets real, updates the visual, draws no frame, hands classic back.
+  registerWardenRig(debugTools);
   // Beside it: the same hood over the same neck, at every phase of the
   // breath rather than the one phase the run arrived in (H31).
   registerBreath(debugTools);

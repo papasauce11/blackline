@@ -25,6 +25,7 @@ import { bakeMap, listMaps, isNightMap, BAKE_SLICES } from './maps/index.js';
 import { assetsReady } from './assets.js';
 import { lookIsReal } from './look.js';
 import { watchShadeRig } from './entities/shaderig.js';
+import { watchWardenRig } from './entities/wardenrig.js';
 import { createWardenGroundView } from './groundview.js';
 import {
   createRenderer, createScene, createCamera, createToonGradient, resizeView, watchContextLoss,
@@ -165,6 +166,8 @@ export async function bootWorld({
   scene.add(warden.groundBlob);
   scene.add(warden.cameraRig);
   warden.reset(map.wardenSpawns[0]);
+  // R2a: the rigged Warden, only when config names a model (null today).
+  await watchWardenRig(warden, gradientMap);
 
   // K3: the rifle-mounted torch, on a night map only - on any other `null`,
   // and nothing was added to the scene. It rides the Warden's camera rig, so
@@ -208,6 +211,9 @@ export async function bootWorld({
   // N2: what the Warden says on her radio, and on which event.
   const barks = createBarks({ emitter, audio, warden });
   const effects = createEffects({ scene, emitter });
+  // R2a: in the real look the Warden's flash is drawn at her rifle's muzzle,
+  // on the hand bone; the shot's ray and hit are still the eye's.
+  effects.dust.muzzleOf = (actor, target) => actor === 'warden' && Boolean(warden._rig) && warden._rig.muzzleWorld(target);
   // C3: the hit marker, the damage direction and the health vignette, drawn
   // in the frame over the scene for whichever actor the human is driving.
   const feedback = createFeedback({

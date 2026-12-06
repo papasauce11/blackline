@@ -339,6 +339,9 @@ export class Warden {
   }
 
   updateVisual(wallDt) {
+    // R2a: the rigged figure's clip, on the wall clock and before the ragdoll's
+    // early return - a dead Warden's clip is still playing (wardenrig.js).
+    if (this._rig) this._rig.tick(wallDt, this);
     // While a ragdoll owns the mesh, do not write position or rotation: the
     // controller and the ragdoll would fight over the same transform every
     // frame and the controller, running later, would always win.

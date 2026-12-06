@@ -97,7 +97,7 @@ export class Effects {
       if (E.metalFinishes.includes(event.surface)) this.sparks(event, E.metalSparks);
     });
     // The flash is lit by the shot and put out by the next frame (dust.js).
-    on('combat:shot', (event) => this.dust.muzzleFlash(event.origin, event.direction));
+    on('combat:shot', (event) => this.dust.muzzleFlash(event.origin, event.direction, event.actor));
     on('frame:begin', () => this.dust.endFrame());
 
     // Section 9.2's alarm camera. Gadgets owns what it does; this owns what it
