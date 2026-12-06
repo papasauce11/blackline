@@ -109,6 +109,7 @@ import { register as registerCrouchFeet } from './crouchfeet.js';
 import { register as registerSkeleton } from './skeleton.js';
 import { register as registerDoneDef } from './donedef.js';
 import { register as registerRequestBuffer } from './requestbuffer.js';
+import { register as registerAssetManifest } from './assetmanifest.js';
 import { register as registerSoak } from './soak.js';
 import { register as registerFuzz } from './fuzz.js';
 import { register as registerPipelineWait } from './pipelinewait.js';
@@ -310,6 +311,9 @@ export function registerAutoTests(debugTools) {
   // clauses read (H67). It fetches every module that ran, which is what
   // makes its own 'the buffer is past its default' clause a measurement.
   registerRequestBuffer(debugTools);
+  // R0: the other half of that census - what the page may fetch from its own
+  // origin's assets/, and what is on the disk there (D139).
+  registerAssetManifest(debugTools);
   registerSoak(debugTools);
   registerFuzz(debugTools);
   // After fuzz.js on purpose: by then the run's pipeline tail has been paid

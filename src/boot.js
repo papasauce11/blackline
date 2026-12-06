@@ -22,6 +22,8 @@ import { Input } from './input.js';
 import { Pad } from './gamepad.js';
 import { PadMenu } from './padmenu.js';
 import { bakeMap, listMaps, isNightMap, BAKE_SLICES } from './maps/index.js';
+import { assetsReady } from './assets.js';
+import { lookIsReal } from './look.js';
 import { createWardenGroundView } from './groundview.js';
 import {
   createRenderer, createScene, createCamera, createToonGradient, resizeView, watchContextLoss,
@@ -107,6 +109,13 @@ export async function bootWorld({
   // here in the composition root and passed down, because both the maps and
   // entities/ need it and neither may import the other (Section 3.1).
   const gradientMap = createToonGradient(CONFIG.render.toonSteps);
+
+  // R0 (D139): the manifest, and in the real look the files it lists, before
+  // the bake. Its own step with its own label so #bl-boot names it, and not a
+  // bake slice: BAKE_SLICES, `bootBake.slices` and the bake's yields count the
+  // bake's work and the checks that read them stay true with no asset on disk.
+  await assetsReady(lookIsReal());
+  if (onSlice) await onSlice('assets');
 
   // D1: one map per page load, from the registry. Every system below takes
   // it at construction; another map is another page load (maps/index.js).

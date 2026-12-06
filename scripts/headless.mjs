@@ -25,8 +25,31 @@ export const MIME = {
   '.json': 'application/json',
   '.css': 'text/css',
   '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.bin': 'application/octet-stream',
+  '.jpeg': 'image/jpeg',
+  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
   '.wav': 'audio/wav',
 };
+
+/** Every file under assets/, recursively, as `{path, bytes}`; R0's `?list`. */
+function assetListing() {
+  const out = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) { walk(full); continue; }
+      const rel = path.relative(ROOT, full).split(path.sep).join('/');
+      if (rel === 'assets/manifest.json' || rel === 'assets/CREDITS.md') continue;
+      out.push({ path: rel, bytes: fs.statSync(full).size });
+    }
+  };
+  if (fs.existsSync(path.join(ROOT, 'assets'))) walk(path.join(ROOT, 'assets'));
+  return out.sort((a, b) => (a.path < b.path ? -1 : 1));
+}
 
 // The command line is `scripts/args.mjs` since H58, and re-exported here so
 // that shot.mjs, probe.mjs and bench.mjs keep importing it from one place.
@@ -56,6 +79,14 @@ export function registeredMapIds() {
 export function serve() {
   const server = http.createServer((req, res) => {
     const url = new URL(req.url, 'http://x');
+    // R0: what is on disk under assets/, for the asset check to hold against
+    // the manifest (a file the manifest forgot is invisible to a page that
+    // only reads the manifest). The manifest and CREDITS.md are not assets.
+    if (url.pathname === '/assets/' && url.searchParams.has('list')) {
+      res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+      res.end(JSON.stringify(assetListing()));
+      return;
+    }
     let rel = decodeURIComponent(url.pathname);
     if (rel.endsWith('/')) rel += 'index.html';
     // No favicon in the repo; a 404 here would count as a console error.

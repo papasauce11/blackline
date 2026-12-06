@@ -149,15 +149,22 @@ export function register(debugTools) {
       if (external.length) {
         problems.push(`external requests beyond the CDN: ${external.slice(0, 4).join(', ')}`);
       }
-      // Section 2: "Zero external assets. No images, no models, no audio files,
-      // no fonts", and "pin ONE specific Three.js release". So the CDN may
-      // serve exactly two files — the module and the core it re-exports — and
-      // the version in the path must be an explicit semver rather than a tag
-      // that could float underneath us.
+      // Section 2 says "pin ONE specific Three.js release", and D139 / spec
+      // 20.37 admit our own CC0 files from our own origin (which is not the
+      // CDN, so not counted here) and the release's glTF add-ons from the same
+      // CDN path. So the CDN may serve exactly the module and the core it
+      // re-exports, plus the three add-on files the asset pipeline and the
+      // rigged figures need - the glTF loader and the two utils it and the
+      // skeleton clones import - and nothing else. The version in the path
+      // must be an explicit semver rather than a tag that could float
+      // underneath us.
       const PINNED_BUILD = /\/three@\d+\.\d+\.\d+\/build\/three(\.module|\.core)\.js$/;
+      const PINNED_ADDON = /\/three@\d+\.\d+\.\d+\/examples\/jsm\/(loaders\/GLTFLoader|utils\/BufferGeometryUtils|utils\/SkeletonUtils)\.js$/;
+      let addons = 0;
       for (const url of three) {
+        if (PINNED_ADDON.test(url)) { addons++; continue; }
         if (!PINNED_BUILD.test(url)) {
-          problems.push(`the CDN served something other than a pinned Three build file: ${url}`);
+          problems.push(`the CDN served something other than a pinned Three build file or an allowed add-on: ${url}`);
         }
       }
       // And every one of them must be the SAME release.
@@ -169,7 +176,8 @@ export function register(debugTools) {
         pass: problems.length === 0,
         detail: problems.length === 0
           ? `${entries.length} requests: ${local} same-origin, ${three.length} from ${ALLOWED_HOST} `
-            + `(three@${[...versions][0]} module and core, both pinned), 0 anything else`
+            + `(three@${[...versions][0]}: module and core${addons ? `, ${addons} allowed add-on${addons === 1 ? '' : 's'}` : ', no add-on'}; `
+            + `the GLTFLoader, BufferGeometryUtils and SkeletonUtils paths are the only add-ons allowed, D139), 0 anything else`
           : problems.join('; '),
       };
     },

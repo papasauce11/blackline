@@ -11,12 +11,16 @@
   Three.js is pinned to exactly one release. Do not float this version.
   build/three.module.js re-exports build/three.core.js with a relative
   specifier, so that second file resolves against the same CDN path
-  automatically. No other network request is made by this game.
+  automatically. The addons entry is the same release's examples/jsm, which
+  the page reaches only when a model is loaded (src/assets.js, D139). The
+  game's own files under assets/ come from its own origin. No other network
+  request is made by this game.
 -->
 <script type="importmap">
 {
   "imports": {
-    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+    "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"
   }
 }
 </script>

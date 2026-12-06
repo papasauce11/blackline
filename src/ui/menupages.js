@@ -19,6 +19,7 @@
 import { BINDING_GROUPS, CONFIG, DEFAULT_BINDINGS, DEFAULT_PAD_BINDINGS, SETTINGS, SETTINGS_GROUPS } from '../config.js';
 import { activeQuality, postEnabled, QUALITY_CHOICES } from '../quality.js';
 import { controlRows, keyLabel, lensLine, objectiveLine } from './briefing.js';
+import { renderAssetCredits } from './creditslist.js';
 
 /** What the how-to-play page describes: the two roles, as the game has them. */
 const HOW_TO_ROLES = [
@@ -518,9 +519,10 @@ export const MENU_PAGES = {
   },
 
   /**
-   * Credits (H5). Short and true: everything in this game is generated in
-   * code - the geometry, the figures, the textures, every sound - so the list
-   * of things to credit is the one library it draws with.
+   * Credits (H5, D139). Short and true: the levels, the figures and every
+   * sound are still largely made in code, and from Block R some models,
+   * textures and one font are CC0 (OFL for the font) files committed under
+   * `assets/`; the list below is the manifest, drawn by `creditslist.js`.
    */
   _renderCredits() {
     this.root.innerHTML = `
@@ -528,17 +530,18 @@ export const MENU_PAGES = {
         <h1 style="font-size:20px">Credits</h1>
         <div class="tag">blackline</div>
         <div class="prose">
-          <p>An original game. The levels, the figures, the materials, the animation and
-          every sound are generated in code at load time &mdash; there are no art or audio
-          files in this project, which is also why the cards on the main menu are rendered
-          from the maps themselves rather than loaded from a picture.</p>
+          <p>An original game. The levels, the figures and every sound are still largely
+          made in code at load time. From the new look, some models, textures and one font
+          are CC0 or OFL files, committed with the game and listed below; the cards on the
+          main menu are still rendered from the maps themselves.</p>
           <p>Drawn with three.js, pinned to exactly one release in <code>index.html</code>.
-          Nothing else is fetched: <code>no-network-beyond-the-three-cdn</code> holds that,
-          and these cards are data URLs, so they are not an exception to it.</p>
+          Nothing else is fetched: <code>no-network-beyond-the-three-cdn</code> holds that.</p>
+          <div id="bl-credits-assets"></div>
         </div>
         <div class="row"><span>build</span><span class="value" id="bl-credits-version">${this._version()}</span></div>
         <button class="back" data-action="back">Back</button>
       </div>`;
+    renderAssetCredits(this.root.querySelector('#bl-credits-assets'));
     const back = this.root.querySelector('[data-action=back]');
     back.onclick = () => this.show('main');
     this._rows([back]);
