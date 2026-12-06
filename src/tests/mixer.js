@@ -118,13 +118,17 @@ export function register(debugTools) {
         const mixed = await audio.renderOffline('gunfire', 0.5);
         for (const name of NAMES) drive(SLIDER[name], 1);
         const plain = await audio.renderOffline('gunfire', 0.5);
+        // An abandoned render (renderBoundMs) is no measurement: say which one
+        // never came back, and report no peak at all.
+        const missing = [!mixed && 'the sliders-at-0.4 render', !plain && 'the sliders-at-1 render'].filter(Boolean);
+        if (missing.length) problems.push(`an offline render gave no buffer: ${missing.join(' and ')}`);
         const peakMixed = mixed ? peakOf(mixed) : -1;
         const peakPlain = plain ? peakOf(plain) : -1;
         // Relative, and not 1e-9: two offline renders of the HRTF-panned gunfire
         // agreed to four places and not to 1e-9 on the first run (2026-11-29,
         // 0.1940 both, both maps). A slider at 0.4 would move the effects bus by
         // 60%, so a thousandth is three orders inside what this must catch.
-        if (!(peakPlain > 0) || Math.abs(peakMixed - peakPlain) > 1e-3 * peakPlain) {
+        if (!missing.length && (!(peakPlain > 0) || Math.abs(peakMixed - peakPlain) > 1e-3 * peakPlain)) {
           problems.push(`an offline gunfire peaked ${peakMixed.toFixed(4)} with the sliders at 0.4 and ${peakPlain.toFixed(4)} at 1 (apart by ${Math.abs(peakMixed - peakPlain).toExponential(2)}, over a thousandth)`);
         }
         if (audio.context !== context) problems.push('the offline render did not give the live context back');

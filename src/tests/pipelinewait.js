@@ -196,6 +196,11 @@ export function register(debugTools) {
       if (!kick) problems.push('the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back is not registered');
       else if (!kick.drainAfter) problems.push('the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back no longer declares drainAfter: the 601s of full-size rendering its frames queue goes back inside whichever check synchronises next - measured, by taking the cheap picture off and watching the run die in the drain itself - with the heartbeat still, and --stall kills the run there (I9b, H102)');
 
+      // 8. And the check whose full-size frames the three 320x180 checks after it were paying for.
+      const dust = h.debugTools._autoTests.find((test) => test.id === 'a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see');
+      if (!dust) problems.push('a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see is not registered');
+      else if (!dust.drainAfter) problems.push('a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see no longer declares drainAfter: the full-size frames it queues go back inside whichever check synchronises next - on the yard three 320x180 checks read 24,370 / 26,324 / 24,416ms for work that was not theirs (H170, H102)');
+
       return {
         pass: problems.length === 0,
         detail: problems.length === 0
