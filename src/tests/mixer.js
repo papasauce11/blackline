@@ -167,7 +167,7 @@ export function register(debugTools) {
         if (Math.abs(left - level) > 1e-6) problems.push(`with the mute off a blur took the master ${level.toFixed(4)} to ${left.toFixed(4)}`);
         window.dispatchEvent(new Event('focus'));
         bits.push(`off, a blur left it ${left.toFixed(3)}`);
-        bits.push(`offline peak ${peakPlain.toFixed(3)} at every slider`);
+        bits.push(missing.length ? `offline peak not measured: ${missing.join(' and ')} gave no buffer` : `offline peak ${peakPlain.toFixed(3)} at every slider`);
 
         // (g) H142: a new session's master comes up at the saved level. The page's
         // own graph was built long ago and moved by sliders since, so each
