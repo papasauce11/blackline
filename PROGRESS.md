@@ -28834,3 +28834,69 @@ break. The three edits that empty a key cell are recorded in QUEUE.md's Done
 line precisely enough to make and restore each one, and the green-before half is
 the arithmetic above rather than a run - which is a weaker proof than this
 project usually accepts for a break, and is said here rather than dressed up.
+
+## K18: the penalty works, the check does not, and the yard's green was the bigger finding (2026-12-06, the 02:00 run)
+
+K18 is the half of K12's done-when that was never built: `_checkStuck` fires,
+and its whole answer is `_pathTo(goal)` from the same feet to the same goal over
+the same graph, so what it lays is the route it was stuck on (K11 watched it do
+that seven times). It has **no symptom today** - K16c's `_holdBend` closed the
+one stand that pinned, so none of the 537 short-leg stands reaches the detector.
+
+**The design** (D136) was a finite A* node penalty rather than a blocked edge:
+`findPath(nodes, start, goal, penalty)`, a fourth optional parameter added to
+the cost of entering a node, and the AI keeping a four-slot expiring ring of
+places a stuck fired. Finite and never `Infinity` on purpose - a penalised node
+stays reachable, so no penalty can strand the Warden and there is no "no path
+without it" fallback to write, which is the branch that would run exactly when
+the Warden is in trouble and would therefore be the least exercised code in the
+file. Edge-blocking would also have needed waypoint ids on the route points,
+which they do not carry.
+
+**The proof said no.** 52 checks on the plant, 47 plus 5 not-for-this-map on the
+yard, the whole ai/nav set, the census 24 of 24 on both maps, 0 console errors -
+**exit 1 on one red, and the red is K18's own new check:**
+
+```
+(c) the new route still passes waypoint 1 within 2m of the failure at (-18.0, -4.0)
+```
+
+**And the yard's pass is worth less than it looks.** Its note reads *"held
+0.000m over 2s at (0.0, -9.0); 1 waypoint(s) charged; old route 2 points, new 3;
+no way round the failed place in this graph, so only that a route was laid is
+asked"*. The check asserts (b) and (c) - which **are** the job - only where its
+own breadth-first search finds a way round the charged nodes, and on the yard it
+found none in 25 legs. So the two clauses that carry the whole claim ran on one
+map, and failed there. **A check whose central clauses cannot fail on one of the
+two maps is the H169 class of defect**, written in the same run that fixed three
+of them, which is worth saying out loud.
+
+**Reverted, not patched** (`6a88431` reverts `09841b3` and `932d0f6`). Two
+reasons, and the second is the one that decided it. K18 has no symptom today, so
+nothing is lost by a run's wait. And this run exists under P25 to put a verify
+behind the 17:00 run's five waiting commits and H170 - last verified commit
+`fe0e5fe`, twelve days back - and a diagnosis whose measurement has not been
+taken is not what that should be spent on. The two candidates are on the queue
+entry with the red verbatim.
+
+**What the proof did establish, and it is the thing a follower change most
+threatens:** `every-shipped-replay-replays-to-its-recorded-end` is **green on
+both maps** with the penalty in - plant and yard, 960 steps and 127 events each,
+each reaching its recorded end. `_stuckPenalty()` returns `undefined` when no
+place is live, so a round where nothing sticks calls `findPath` exactly as
+before, and **no P23 re-record was needed**. That is the expensive question
+about this design answered for nothing, and it carries forward whole: the next
+attempt does not have to re-ask it.
+
+**The candidates for the red, neither measured.** Either the charged node is the
+route's own **start** - A* charges a node on entering it and never relaxes into
+the start, so a penalty cannot move a route off the node it begins at, and the
+check deletes only its own `scene.start` from the ids it compares - or the
+alternative round costs more than the 100m charged and A* is correctly
+preferring the charged way. The first is a real hole in the mechanism and the
+second is a number; they are told apart by printing the route's node ids and the
+`gScore` of both ways at the moment of the re-path, which is a probe and not a
+guess. The yard's vacuity is a third and separate repair: the scene search needs
+a failed place that *has* a way round, and if the yard's graph offers none at
+any leg then the synthetic stuck has to be built somewhere the graph branches
+rather than wherever the first pin happens to land.
