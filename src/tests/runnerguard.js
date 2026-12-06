@@ -67,7 +67,7 @@
  * collapsed four, and it carried the name `code` - the strong reader's.
  */
 import { CONFIG } from '../config.js';
-import { uncommented } from './sourcetext.js';
+import { codeOf, uncommented } from './sourcetext.js';
 import { flakyReading, sayFlakyReading } from '../../scripts/detaildrift.mjs';
 
 const SELF = 'the-suite-refuses-to-run-beside-another-suite-and-the-flag-is-the-only-way-past-it';
@@ -307,10 +307,14 @@ export function register(debugTools) {
       if (!/not measured on yard/.test(mixed.say || '')) problems.push(`mixed clause: its summary says ${JSON.stringify(mixed.say)}, not that yard was unmeasured`);
 
       // The report and the summary use it, and write nothing down twice.
+      // Read with the strong reader and not the weak one every other clause
+      // in this file uses: both needles are a call and a property, which is
+      // a question about what the module *does*, and the weak reader would
+      // find either inside a string (H62, and H68 on the name).
       const report = await text(location.origin, '/scripts/suitereport.mjs');
       if (report.error) problems.push(`${report.error}; it writes the report this is about`);
       else {
-        const code = uncommented(report.body);
+        const code = codeOf(report.body);
         if (!/flakyMeasured: flakyRead\.measured/.test(code)) problems.push('source clause: judge() no longer writes flakyMeasured from flakyReading(); it is derived from the run count and nowhere else');
         if (!/sayFlakyReading\(r\)/.test(code)) problems.push('source clause: summary() no longer calls sayFlakyReading(); the JSON would say it and the runner would not');
       }
