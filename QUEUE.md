@@ -1915,6 +1915,18 @@ the end of this list, never ahead of a game-facing job.
   unconditionally true, the defect as it stood) reds it on both maps:
   *"one-run clause: a run of one plant and one yard reads flakyMeasured true; nothing could have disagreed; mixed clause: plant twice and yard once reads wholly measured"*.
 
+  **Follow-up `e13717f` (the lead, same run).** The batch verify reddened on
+  `only-sourcetext-owns-the-two-source-readers-and-no-name-claims-the-wrong-one`
+  on both maps and all four runs: line 313 bound `uncommented` to a name that
+  says code (H68). Fixed by moving the call to **`codeOf`** rather than
+  renaming the binding - both needles are a call and a property, which is the
+  question the strong reader exists for (H62), and neither line carries a
+  string or a comment, so the clause is stronger after the fix than before.
+  **The step that would have caught it in two minutes was dropped from this
+  job's proof**: P2's census set holds `only-sourcetext-owns` and is part of
+  every job's proof, and this job's seven-check subset was not it. TRAPS.md now
+  says a job that adds no module still owes the set.
+
 ## Block K — the Warden as an opponent
 
 A third-sized pass (D50). The rule to protect: the Warden stays grounded.

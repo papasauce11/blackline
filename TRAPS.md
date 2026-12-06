@@ -141,6 +141,18 @@ every-runner-reads-one-command-line|one-module-owns-the-audio-device|the-bench-o
 A new census joins this list the job it is written in. This is H46's lesson (*"run the check the moved
 code came out of, not only the new one"*) in the currency a new file pays in.
 
+**A job that adds no module still owes the set.** The paragraph above is read
+as a rule about new files, and it is not: `only-sourcetext-owns` - the
+eleventh name in the list - enrols an existing module on a single **binding**,
+and its third clause on a single hand-typed **phrase**. H162 (2026-12-05) added
+no module under `src/tests/` or `scripts/`; it added one line,
+`const code = uncommented(report.body)`, inside a module that was already in
+every census, and that line reddened all four runs of a **95-minute** verify
+with *"binds the reader that reads the wording to `code`, a name that says
+code"*. Its own seven-check subset was green and could not see it. The set is
+part of **every** job's proof, including a job whose whole diff is inside files
+the suite already reads.
+
 **And a new module under `scripts/` is a row in a fifth census, which the list
 above did not say and H79 paid a verify for.** `tests/args.js`'s
 `every-runner-reads-one-command-line-and-a-flag-given-twice-is-kept` walks the

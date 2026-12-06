@@ -28617,3 +28617,49 @@ source-reading censuses.
 done-when asked that *"a break that sets `--runs 2` makes it say measured
 again"*, and the two-run case is a clause rather than a run, so the pair is
 held every suite instead of once in a write-up.
+
+## The batch verify reddened on H162's reader name, and the step that would have caught it in two minutes was the one the job's proof dropped (2026-12-05, the 17:00 run)
+
+The four-run verify at `746b172` came back **exit 1** with one red, the same
+check on both maps and on all four runs:
+`only-sourcetext-owns-the-two-source-readers-and-no-name-claims-the-wrong-one`,
+saying *"runnerguard.js:313 binds the reader that reads the wording to `code`,
+a name that says code; at the use site a reader is whatever its name says it
+is, which is the one thing tests/sourcetext.js says a reader cannot tell you
+about itself (H68)"*. Everything else in the batch was green: 303/305 on each
+plant run and 285/287 on each yard run, the two fails being this check and the
+bench-only frame-budget drop, **0 console errors**, `flaky` empty with
+`flakyMeasured: true` and `flakyByMap` reading two runs of each map - which is
+H162's own other half, proved by the run its own defect reddened.
+
+**Attribution was free**: the red names the file and the line, and `git blame`
+puts line 313 in `1e132742`, H162's commit. No subset at each commit was
+needed.
+
+**The fix is the strong reader, not a rename.** H162's builder wrote
+`const code = uncommented(report.body)` and then grepped it for
+`flakyMeasured: flakyRead.measured` and `sayFlakyReading(r)`. Renaming the
+binding would have made the check agree with itself and left the wrong reader
+in place: `sourcetext.js` says in so many words that the weak reader *"is the
+right reader for four questions and the wrong one for the rest"* (H62), and the
+four are two prose entries, a check's own `id: '...'` and an event name. This
+clause asks what `suitereport.mjs` **does** - writes a field from a call, and
+makes a call - which is the question `codeOf` exists for, because an identifier
+inside a string is not a call. Both needles survive `codeOf` untouched (neither
+line carries a string or a comment), so the clause is **stronger** after the
+fix than before it: it can no longer be satisfied by either needle appearing
+inside a string literal. The name `code` was right about the intent and wrong
+about the call, so the call moved.
+
+**And the honest part.** P2 has said since 2026-11-03 that the census set -
+every check that decides membership by reading the tree, the twenty-four
+prefixes TRAPS.md lists - is *part of every job's proof*. `only-sourcetext-owns`
+is the eleventh name on that list. L6 and O1a's proof ran it, because they
+added a module and a new module is loudly a new row in four censuses. **H162's
+proof did not**, because the job added no module under `src/tests/` or
+`scripts/` and its seven-check subset looked sufficient. The two-minute step
+would have printed this red at 17:45. Instead it cost a **95-minute** verify
+and a second one. The rule needed no amendment - it already says every job -
+but TRAPS.md now says out loud that a job which adds no module still owes the
+set, because a reader **binding** or a hand-typed **phrase** enrols an existing
+module in `only-sourcetext-owns` on its own.
