@@ -91,10 +91,14 @@ function fire(h) {
 export function register(debugTools) {
   debugTools.registerAutoTest({
     id: 'a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see',
-    // Full-size frames, no cheapPicture (it reads pixels through a lens), so what
-    // they queue was paid by whichever check synchronised next: three 320x180
-    // checks downstream read 24,370 / 26,324 / 24,416ms until sprintfov drained
-    // (measured on the yard, 2026-12-06, H170). H102's rule: drain what you queue.
+    // Full-size frames, and no cheapPicture because clause (b) reads pixels
+    // through a lens. The lens is read in (b)/(c); (c) and (f) then draw and step
+    // **after** that last read, so the tail those frames queue is waited for by
+    // nobody here and lands inside whichever check synchronises next. H102's
+    // rule: a check that queues more rendering than it waits for pays it on the
+    // run's clock. **Not an attribution of any other check's cost** - the three
+    // 320x180 checks behind it still read 22,722-52,557ms with this drain in, on
+    // both maps (H170, 2026-12-06), and what that is remains open (H171).
     drainAfter: true,
     spec: 'Section 15 (particles), Section 4.1 (one shadowed light); J6',
     name: 'A fall puffs dust by its height and a step down none, a scuff puffs at the hands, a shot lights one unshadowed frame, a hand on metal sparks and on concrete does not, and every pool holds its cap',
