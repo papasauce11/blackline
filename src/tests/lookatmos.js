@@ -184,12 +184,6 @@ export function* standsFor(h, key) {
   }
 }
 
-/** The first of them, for a probe. */
-export function findStand(h, key) {
-  for (const stand of standsFor(h, key)) return stand;
-  return null;
-}
-
 export function register(debugTools) {
   debugTools.registerAutoTest({
     id: 'the-real-look-is-foggy-hard-shadowed-and-graded-and-classic-comes-back',
