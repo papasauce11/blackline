@@ -29226,3 +29226,39 @@ Two checks failed on every run:
 **The fix's proof.** Runner, two runs a map, on the change before it was committed as `650159f`. The registry census, R3's own check and the mixer check were **12 of 12 green**, with 0 console errors and `flaky` empty. The census reads 320 declared and 319 registered; the one not registered is `a-staged-hang-never-returns`, which registers only under `?hang=1` (F10). R3's check reads as before: on the plant the edge is 15px real against 19px classic, and on the yard 3px against 3px. The mixer check passed all four runs, in 1,516-3,901ms.
 
 **So the batch is `## UNVERIFIED BATCH`** (P19, P25). The red was the batch's own, deterministic and fixed. The one non-green left is a flake with no cause named, and a second 99-minute verify does not fit before the 17:00 run needs a clean tree. Nothing is reverted, and the classic look is untouched. **The 17:00 run's one verify stands for the six job commits, the fix, and whatever that run lands.** The last verified commit remains `5826949`.
+
+## Record batch: R8, R0, R3, R1a verified - the gate that stands as their verify came back green (2026-12-06, the 17:00 run)
+
+**The verify.** The 17:00 run's gate ran at `f7bb1cf`, 17:12 to 18:50: **99 minutes**, under
+P28's 120, and **exit 0** with `suite: OK`. It is the Block R batch's verify, as the previous
+session's entry said it would be - `843b7ad`, `b21e7bd`, `03a601c`, `71ffce5`, `e570c35`,
+`7c9d3d1` and the fix `650159f`.
+
+| Run | Map | Passed | Failed | Not for the map | ms (tail) |
+|---|---|---|---|---|---|
+| 1 | plant | 308 | 1 | 10 | 1,668,262 (521,418) |
+| 2 | plant | 308 | 1 | 10 | 1,644,671 (519,258) |
+| 3 | yard | 290 | 1 | 28 | 1,210,194 (428,460) |
+| 4 | yard | 290 | 1 | 28 | 1,226,021 (426,945) |
+
+`consoleErrors` 0. `flaky` **empty** with `flakyMeasured` true over two runs a map, and
+`expectedRed`, `unexpectedGreen`, `skipped`, `skipsWithheld` and the top-level `red` all empty.
+The one failure a run is the benched `the-frame-budget-holds-everywhere-not-just-at-site-a`,
+which is by design: SwiftShader draws at roughly 400ms a frame, so the gate cannot ask the
+8.33ms question and `npm run bench` asks it on the real GPU.
+
+**Both of the `4bc148d` verify's non-green results are answered, and from opposite directions.**
+The census red was the batch's own and deterministic - R3's `src/tests/lookatmos.js` exported
+`findStand`, a probe helper nothing called - and `650159f` deleted it; it is green on all four
+runs here. **H172's mixer flake did not recur on any of the four runs** (`the sfx bus reads
+0.8500 with its slider at 0.4`, yard run 3 of the previous verify alone). It stays one filed
+line in the queue, not opened (P28), and nothing is reverted: a single occurrence that four
+later runs could not reproduce is a flake with no cause named, which is what it was filed as.
+
+**What the gate also said.** The ceiling line reads 15 modules within 50 of 600 and
+`src/tests/difficulty.js` **at 600 with 0 left** - the 600-line cap has no headroom in that
+file, so the next job that touches it has to take a line out first. The renderer's pipeline
+tail is 426,945-521,418ms a run, 26-35% of each, which is H171's candidate and unchanged.
+
+**What was left.** Nothing of the batch. The run's own jobs (R2a, R3b) are recorded separately
+and carry the run's second verify.
