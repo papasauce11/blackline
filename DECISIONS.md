@@ -5806,3 +5806,19 @@ fog stay off under `cheapPicture` and for every check that reads no pixel, and
 a verify over 120 minutes makes H171 eligible at once; and **CC0 only** (the
 OFL for the one font, per D139), checked at the source page per asset and
 held by the manifest check - Mixamo is not CC0 and is out.
+
+### D140 — R0 lands with an empty manifest, and R1 splits into the driver and the file (Provisional, the lead's, 2026-12-06)
+
+Josh lifted the zero-asset rule (D139) but has not yet said yes to the six
+downloads by name, source and size, which is his to give. The code those
+files come through does not need them. So **R0 landed the pipeline with
+`files: []`**. The first file lands with the job that draws it, and that
+job's proof is where the check's request clause first has an asset to bite
+on. **R1 splits the same way.** **R1a** is the generic rigged-figure driver,
+the Shade attach and the clip map, proven on a skinned figure the check builds
+in code. **R1b** is the real file: every clip name confirmed against it, its
+manifest row, and the gallery that goes to Josh (D84: the pick of figure is
+his). R2 waits on R1a's driver and on the same download. The split is
+mechanical and costs nothing if Josh says no: the driver is the thing any
+rigged figure would need. It is not a re-order, so it is the lead's and not
+the PM's. Override any time.
