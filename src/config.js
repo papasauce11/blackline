@@ -1360,6 +1360,25 @@ export const CONFIG = {
     /** Stuck handling: <0.3m over 2s in a moving state forces a re-path. */
     stuckDistance: 0.3,
     stuckTime: 2,
+    /**
+     * Where a stuck re-path remembers it failed (K18): without it the re-path
+     * begins at the same feet over the same graph and lays the route it was
+     * stuck on. PROVISIONAL. Seconds a failed place stays charged: four
+     * `stuckTime`s, so the plan after the fire and the one after the next both
+     * steer clear of it, and it is forgotten before a patrol circuit comes
+     * round to it again.
+     */
+    stuckAvoidSeconds: 8,
+    /** How near a waypoint must be to a failed place to be charged: two arrival radii and a little, one place and not a neighbourhood. */
+    stuckAvoidRadius: 2,
+    /**
+     * Extra metres charged for entering a charged waypoint. Measured against
+     * the graph's own spans (tens of metres a link, the whole map under a
+     * hundred across): large enough that any alternative round wins, and
+     * finite, which is what keeps the node reachable - a place with no way
+     * round is still walked to, it is only never preferred.
+     */
+    stuckAvoidCost: 100,
     /** Distance at which a waypoint counts as reached. */
     waypointArriveRadius: 0.9,
     /**

@@ -18,9 +18,12 @@
  * @param {{position: {distanceTo: (other: object) => number}, links: number[]}[]} nodes
  * @param {number} startId
  * @param {number} goalId
+ * @param {(id: number) => number} [penalty] extra metres charged for entering
+ *   a node (the stuck detector's memory of where a route failed). Omitted, the
+ *   path is exactly what it was before the parameter existed.
  * @returns {number[]} node ids from start to goal; `[startId]` if unreachable
  */
-export function findPath(nodes, startId, goalId) {
+export function findPath(nodes, startId, goalId, penalty) {
   if (startId === goalId) return [startId];
   const goal = nodes[goalId].position;
 
@@ -54,8 +57,13 @@ export function findPath(nodes, startId, goalId) {
     }
 
     for (const next of nodes[current].links) {
+      // Finite, never `Infinity`: a penalised node stays reachable, so no
+      // penalty can strand the Warden or send this to the `[startId]` fall-back
+      // below, and there is no "no path without it" branch to write. It only
+      // makes the other way round cheaper, when there is one.
       const tentative =
-        score(gScore, current) + nodes[current].position.distanceTo(nodes[next].position);
+        score(gScore, current) + nodes[current].position.distanceTo(nodes[next].position) +
+        (typeof penalty === 'function' ? penalty(next) : 0);
       if (tentative >= score(gScore, next)) continue;
       cameFrom.set(next, current);
       gScore.set(next, tentative);

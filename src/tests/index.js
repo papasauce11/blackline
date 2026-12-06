@@ -142,6 +142,7 @@ import { register as registerHearing } from './hearing.js';
 import { register as registerPatrol } from './patrol.js';
 import { register as registerAiAlarm } from './aialarm.js';
 import { register as registerAiGiveUp } from './aigiveup.js';
+import { register as registerAiStuckRoute } from './aistuckroute.js';
 import { register as registerPatrolLeg } from './patrolleg.js';
 import { register as registerCameraFeed } from './camerafeed.js';
 import { register as registerCameraClip } from './cameraclip.js';
@@ -396,6 +397,8 @@ export function registerAutoTests(debugTools) {
   registerAlarmSeen(debugTools);
   // K5: the Warden gives up sooner on easy and re-alerts faster the second time; it steps the AI only and ends in a fresh match.
   registerAiGiveUp(debugTools);
+  // K18: a body held still fires the stuck detector and the re-path lays a different route, clear of the failed place; it steps the AI alone and ends in a fresh match.
+  registerAiStuckRoute(debugTools);
   // K11: a patrol leg begun from anywhere reaches its node; it steps the AI alone and ends in a fresh match.
   registerPatrolLeg(debugTools);
   // M5: the alarm camera's feed on the Warden's HUD and the one camera given back; it drives frames of its own and ends in a fresh match.
