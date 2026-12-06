@@ -28910,3 +28910,53 @@ guess. The yard's vacuity is a third and separate repair: the scene search needs
 a failed place that *has* a way round, and if the yard's graph offers none at
 any leg then the synthetic stuck has to be built somewhere the graph branches
 rather than wherever the first pin happens to land.
+
+## Record batch: twelve days of UNVERIFIED close green, and the flake did not come back (2026-12-06, the 02:00 run)
+
+One full two-run verify at `5826949`, 02:55 to 04:42, **107 minutes**, standing
+for the 17:00 run of 2026-12-05's five commits (`3c3f722`, `d651089`, `a96271f`,
+`1e13274`, `e13717f`) **and** this run's (`fe99ac8`, `fd14dcd`, `11e9274`,
+`8121711`, and `6a88431` reverting K18) together, as P25 asked.
+
+**`suite: OK`.** `red` empty, `flaky` empty with `flakyMeasured` **true** and
+`flakyByMap` two runs of each map, `expectedRed`, `unexpectedGreen`, `skipped`,
+`skipsWithheld` and `benchDropsWithheld` all empty, **0 console errors**,
+`otherRunners` empty. plant **304 passed / 1 / 10** twice, yard **286 / 1 / 28**
+twice. The one failure a run is `the-frame-budget-holds-everywhere-not-just-at-
+site-a` under `benched` with outcome fail, which is by design: it times 92
+viewpoints against an 8.33ms ceiling and SwiftShader draws at roughly 400ms a
+frame, so the gate cannot ask the question. Last bench is **2026-10-09**
+`76c6e50` - 58 days and some 370 commits old, and `npm run bench` is still the
+standing recommendation.
+
+**The pair is settled, and settled on the run that broke it.**
+`a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands`
+read **411 / 378 / 370 / 373ms** and `the-mixer-sets-each-bus-through-the-graph-
+and-a-blur-mutes-the-master` **1,230 / 1,366 / 967 / 1,128ms** over runs 1 to 4.
+Run 4 is the **yard** run, the same position in the schedule where on 2026-12-05
+the two cost **40,007 and 41,305ms** and put the batch into
+`## UNVERIFIED BATCH`. P25's stop rule (if the pair flakes again, no further
+verify, keep the heading, take the details to the PM) was not reached.
+
+**What that does and does not prove.** It does not prove H170 fixed the pair -
+H170 does not claim to (D138), and the drain it landed is upstream of a check
+that already drained. A flake that fires once in eight runs and not at all in
+four is a flake whose rate nobody has measured; what is now true is that the
+branch has a green verify behind it and the next run's gate skips. If it returns,
+the record is all here and P25's stop rule is still the right answer.
+
+**And the verify priced H171 properly, which the subsets could not.** Over four
+runs: `a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see` **43,766 / 43,864 /
+31,505**ms, `a-hit-stops-the-picture-...` **46,754 / 46,303 / 27,500**,
+`a-blast-shakes-the-camera-...` **51,580 / 43,755 / 23,582**,
+`the-sprint-kick-widens-...` **53,244 / 51,632 / 24,294** - three of those four
+drawing at **320x180**, and all of it **with H170's drain in**. The run totals
+say where it lives: plant **1,704,482ms with 531,871 of it the pipeline tail**
+and 1,625,256 with 503,622; yard 1,189,335 with 430,858 and 1,185,731 with
+421,713. **The tail is 26-36% of every run**, which is P18's unopened census
+question wearing a number, and it is H171's standing candidate now that the
+missing-drain answer is measured dead.
+
+**Last verified commit moves from `fe0e5fe` to this batch** - the first time
+since 2026-11-24, and after about a dozen runs that each added to a heading
+nobody could clear.
