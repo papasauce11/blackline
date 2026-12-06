@@ -28,7 +28,7 @@ import { createWardenIntent, WARDEN_STATE } from '../entities/enforcer.js';
 import { A, AI_STATE, angleDelta, defuseSnapFor } from './aistate.js';
 import { withinDefuseReach } from './plantrule.js';
 import { PERCEPTION } from './aiperception.js';
-import { NAVIGATION, STUCK_PLACES } from './ainav.js';
+import { NAVIGATION } from './ainav.js';
 import { PATROL } from './aipatrol.js';
 import { SEARCH, searchIndexFor } from './aisearch.js';
 import { HEARING } from './aihearing.js';
@@ -93,11 +93,6 @@ export class WardenAI {
     this._alarmProbeTimer = 0;
     this._repathTimer = 0;
     this._stuckAnchor = { x: 0, z: 0 };
-    /** Simulation seconds, advanced by `_checkStuck`; the clock the failed places expire on (K18). */
-    this._stuckClock = 0;
-    /** Where a stuck fired, `until` on that clock (ainav.js); allocated once, 0 is an empty slot. */
-    this._stuckPlaces = Array.from({ length: STUCK_PLACES }, () => ({ x: 0, z: 0, until: 0 }));
-    this._stuckNext = 0;
     this._defendTarget = null;
     /** Where DEFEND stands to work on the charge: a cell the reach accepts. */
     this._defendStand = null;
@@ -205,9 +200,6 @@ export class WardenAI {
     this._resetHearing();
     this._stuckAnchor.x = this.warden.position.x;
     this._stuckAnchor.z = this.warden.position.z;
-    this._stuckClock = 0;
-    this._stuckNext = 0;
-    for (const place of this._stuckPlaces) place.until = 0;
 
     this._circuit = this.map.waypoints.map((node) => node.id);
     rng.shuffle(this._circuit);

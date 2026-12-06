@@ -18,9 +18,6 @@ import { A, AI_STATE, DEFUSE_SNAP, MOVING_STATES, angleDelta } from './aistate.j
 /** `_holdBend`'s feet, reused so the follower allocates nothing per frame. */
 const FEET = { x: 0, y: 0, z: 0 };
 
-/** How many failed places the AI remembers at once; the oldest goes when it is full, so a long round cannot grow the ring. */
-export const STUCK_PLACES = 4;
-
 export const NAVIGATION = {
   /**
    * Build a route to a world position: graph nodes from here to the node
@@ -163,31 +160,7 @@ export const NAVIGATION = {
    * pure, and the one piece of navigation with no knowledge of a Warden.
    */
   _findPath(startId, goalId) {
-    return findPath(this.map.waypoints, startId, goalId, this._stuckPenalty());
-  },
-
-  /**
-   * What a waypoint costs for being near a place a stuck fired (K18), or
-   * undefined when no place is live, so a round where nothing stuck plans
-   * exactly as it did before. An expired place is dropped as it is passed.
-   */
-  _stuckPenalty() {
-    let live = false;
-    for (const place of this._stuckPlaces) {
-      if (place.until > this._stuckClock) live = true;
-      else place.until = 0;
-    }
-    if (!live) return undefined;
-    const waypoints = this.map.waypoints;
-    return (id) => {
-      const at = waypoints[id].position;
-      for (const place of this._stuckPlaces) {
-        if (place.until > this._stuckClock && Math.hypot(at.x - place.x, at.z - place.z) <= A.stuckAvoidRadius) {
-          return A.stuckAvoidCost;
-        }
-      }
-      return 0;
-    };
+    return findPath(this.map.waypoints, startId, goalId);
   },
 
   /**
@@ -346,7 +319,6 @@ export const NAVIGATION = {
    * on a corner still believes it is walking, which is the whole failure.
    */
   _checkStuck(dt) {
-    this._stuckClock += dt;
     if (!this._meansToMove()) {
       this.stuckTimer = 0;
       this._stuckAnchor.x = this.warden.position.x;
@@ -368,17 +340,6 @@ export const NAVIGATION = {
 
     this.stuckCount++;
     if (this.emitter) this.emitter.emit('ai:stuck', { at: { ...this._stuckAnchor }, count: this.stuckCount });
-
-    // The re-path begins at the same feet over the same graph, so left alone it
-    // lays the route it is stuck on (K11 watched it do so seven times). The
-    // point the body was walking to is remembered, and the next plan charges
-    // the waypoints near it (`_stuckPenalty`).
-    const failed = this._route[this._routeIndex] || this._stuckAnchor;
-    const place = this._stuckPlaces[this._stuckNext];
-    place.x = failed.x;
-    place.z = failed.z;
-    place.until = this._stuckClock + A.stuckAvoidSeconds;
-    this._stuckNext = (this._stuckNext + 1) % STUCK_PLACES;
 
     const goal = this._route.length ? this._route[this._route.length - 1] : null;
     if (goal) this._pathTo(goal);

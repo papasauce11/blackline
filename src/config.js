@@ -1360,28 +1360,6 @@ export const CONFIG = {
     /** Stuck handling: <0.3m over 2s in a moving state forces a re-path. */
     stuckDistance: 0.3,
     stuckTime: 2,
-    /**
-     * Where a stuck re-path remembers it failed (K18): without it the re-path
-     * begins at the same feet over the same graph and lays the route it was
-     * stuck on. PROVISIONAL. Seconds a failed place stays charged: four
-     * `stuckTime`s, so the plan after the fire and the one after the next both
-     * steer clear of it, and it is forgotten before a patrol circuit comes
-     * round to it again.
-     */
-    stuckAvoidSeconds: 8,
-    /** How near a waypoint must be to a failed place to be charged: two arrival radii and a little, one place and not a neighbourhood. */
-    stuckAvoidRadius: 2,
-    /**
-     * Extra metres charged for entering a charged waypoint. Set against the
-     * plant waypoint list read by eye (tens of metres a link, the map under a
-     * hundred across; the yard was not read): large enough that any alternative
-     * round wins. The number is a judgement and the **finiteness** is the part
-     * that is held - clauses (d) and (e) of K18's check assert that a penalty
-     * of zero changes no path and that a penalty on every node still reaches
-     * the goal, so no value here can strand the Warden. A place with no way
-     * round is still walked to; it is only never preferred.
-     */
-    stuckAvoidCost: 100,
     /** Distance at which a waypoint counts as reached. */
     waypointArriveRadius: 0.9,
     /**
