@@ -28726,3 +28726,111 @@ five commits and the fix together, because the bare-verify-then-fix-then-verify
 path is 190 minutes for the same ground. And a stop rule: if the pair flakes
 again, with or without the fix, **no further verify** - record it and take the
 details file back to the PM.
+
+## H170: the drain is right, the attribution was wrong, and the proof is what said so (2026-12-06, the 02:00 run)
+
+H170 was pinned as this run's first job by P25, to fix the offline-audio
+starvation that left the 17:00 run's five commits unverified. Its done-when
+asked first for a name: *"the neighbour that leaves the backlog is **named by
+measurement** ... and not guessed"*, and HANDOFF's pin added the fallback - if
+the measurement names nobody, run the plain gate verify instead.
+
+**The measurement.** `--runs 1 --map yard`, the tail block from `idlelife` to
+`mixer`, per-check `ms` out of `--details`. `a-landing-a-scuff-...`
+(`dustlight.js`, full-size frames, neither `cheapPicture` nor `drainAfter`) cost
+**33,115ms**; the three checks behind it that draw at **320x180** cost **24,370,
+26,324 and 24,416ms**; `a-sound-from-the-next-room` read **676ms** and
+`the-mixer-sets-each-bus` **1,391ms**. The reading that went into the first
+commit was that three cheap-picture checks cannot cost 24 seconds of their own
+work, that `dustlight` was the only thing upstream big enough, and that the pair
+was healthy because `sprintfov`'s `drainAfter` already stood between it and
+them. The first two thirds of that are a guess wearing a measurement's clothes.
+
+**The proof killed it.** The H170/H169 subset, **46 checks a map on both
+maps, exit 0, 0 console errors, nothing red** - and the three 320x180
+checks read **46,728 / 52,557 / 52,054ms on the plant** and **27,255 / 22,722 /
+24,746 on the yard**, *with the drain in*. They did not move. A per-check `ms`
+compared across two runs whose subsets differ is not evidence about either: the
+load in front of them is not the same load. `sprintfov` is the demonstration
+sitting in the same list - it has declared `drainAfter` since I9b and still
+costs 52 seconds of its own, because a drain runs **after** a check and can do
+nothing for the check's own clock.
+
+**What landed, and on what grounds.** `dustlight` reads its lens in clauses
+(b)/(c) and then draws and steps in (c) and (f), so the tail after its last
+synchronisation is waited for by nobody inside the check. That is H102's rule
+on its own evidence, in its own file, and it needs nobody else's number:
+`drainAfter: true`, with `pipelinewait.js` clause 8 holding it. Both the comment
+and the clause's message now say that and say plainly that they attribute
+nothing. `8121711` is the commit that took the attribution out, and it is the
+one worth reading.
+
+**And the mixer's own half.** `renderOffline` returns `null` for a render that
+had not finished inside `renderBoundMs` (I9), and `mixer.js` turned that into
+the sentinel `-1`, so an abandoned render reported *"an offline gunfire peaked
+-1.0000 with the sliders at 0.4 and -1.0000 at 1 (apart by 0.00e+0, over a
+thousandth)"* - a sentence about a measurement it never made. A missing buffer
+now says which render gave none, in `occlusion.js`'s house words, and the peak
+clause is not evaluated at all; it is still a red. The **notes** line said it
+too (`offline peak -1.000 at every slider` - the done-when's own phrase, and it
+is the note and not the problem), and that is `11e9274`.
+
+**What is not fixed, and is now a job.** The pair's 40,007/41,305ms on one yard
+run of eight has no neighbour that grew, nothing heavy at all between `ear` and
+`mixer`, and reads 382-676ms and 844-1,391ms here. And the 22,722-52,557ms on
+three checks drawing at a forty-ninth of the pixels is unexplained by anything
+this job measured. Both are the constant ~420s tail, which is P18's unopened
+census question. Filed as **H171**. The run's verify prices the pair; P25's stop
+rule covers what happens if it flakes again.
+
+**The lesson.** The job was filed to take a guess out of the record and the
+first commit put a different one in, in a comment, which is the place a guess
+survives longest. What caught it was running the proof and *reading the numbers
+it printed about something other than pass or fail*. A subset proof that is only
+read for its verdict is half a proof.
+
+## H169: three key clauses that any English card satisfied (2026-12-06, the 02:00 run)
+
+Found by L6 on 2026-12-05, which needed a whole-token matcher for the Warden's
+defuse row and so built one. `expectedLines` in `src/tests/briefing.js` requires
+the card to carry each bound key's label and `readCard` tested it with
+`text.includes(want.toLowerCase())` over the whole card lowercased. `keyLabel`
+gives the bare letter for a `Key*` code, so the interact key is `E`, the reload
+key `R` and the knife key `F`.
+
+**The vacuity, demonstrated on the text the game draws.** With the key cell
+emptied and the row left in place, the old clause is **green** for all three:
+`E` is in *defuse* and in *the*, `R` is in *reload* - the action word labelling
+its own row - and `F` is in *knife*, likewise. So the card could omit the reload
+key entirely and the clause that exists to catch that would pass. That is
+arithmetic on the strings and wanted no suite run to settle; the three readings
+are in the run's log.
+
+**The fix uses L6's own instrument** (`namedIn`, which matches a label as a whole
+token) **and not a second one**, and the builder found the reason the obvious
+version does not work: `h.briefing.text` is `root.textContent`, where `td.key`
+and `td.does` touch with no separator - the cells read *"Rreload"*, *"Fknife"* -
+so a whole-token match over the whole text finds no `R` or `F` and would red
+every card the day it landed. Worse, the Shade's objective sentence says *"hold
+E for 8 seconds"*, so a whole-text token match would stay **green** for the
+interact key with the plant row gone. Key expectations are therefore matched
+against the `td.key` cells alone, read from `querySelectorAll('td.key')` and
+joined with ` | `; a key's entry in `expectedLines` carries a third member, the
+labels to look for, and the move keys carry four of which every one must be a
+token. Non-key expectations keep `includes`, untouched. The problem message is
+word for word what it was.
+
+**L6's role gate is untouched**, which is the whole reason this is safe: the
+interact expectation was gated to the Shade last run because the Warden's
+defuse row now names no key, and without that gate this fix would have reddened
+a Warden card on day one.
+
+**Proved** in the 46-check subset above with H170, both maps, exit 0, 0 console
+errors: `a-round-opens-on-a-briefing-that-any-key-dismisses` 345ms plant /
+1,255ms yard, `the-briefing-follows-the-round-and-the-setting-skips-it` 64 /
+8,834, `the-wardens-briefing-names-no-key-for-the-defuse` 1 / 1, and the
+24-check census set intact at 46 of 46 a map. **Not proved by a suite run:** the
+break. The three edits that empty a key cell are recorded in QUEUE.md's Done
+line precisely enough to make and restore each one, and the green-before half is
+the arithmetic above rather than a run - which is a weaker proof than this
+project usually accepts for a break, and is said here rather than dressed up.

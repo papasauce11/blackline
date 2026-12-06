@@ -5600,3 +5600,137 @@ file back to the PM - a second occurrence means the predecessor is misnamed or
 the backlog is suite-wide, which is P18's unopened census question.
 
 **Nothing here is Josh's** (D84): it is verify policy and queue order.
+
+### D135 — H170 lands the drain its measurement names, and not a cure for the pair (Provisional, the lead's, 2026-12-06)
+
+H170's done-when asks that *"the neighbour that leaves the backlog is **named by
+measurement** ... and not guessed"*, and HANDOFF's pin added the fallback: *if
+the measurement names nobody, open with the plain gate verify on `44cfddc`
+instead.* The measurement is now taken - `--runs 1 --map yard` over the tail
+block from `idlelife` to `mixer`, all green, per-check `ms` from `--details`:
+
+```
+  33115  a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see   (full size, no cheapPicture, no drainAfter)
+   2382  the-cheap-picture-scope-cuts-the-buffer-for-one-check-and-puts-it-back-exactly
+  24370  a-hit-stops-the-picture-without-costing-the-simulation-a-step        (320x180)
+  26324  a-blast-shakes-the-camera-by-its-distance-and-ends-on-exactly-zero   (320x180)
+  24416  the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back    (320x180, drainAfter: true)
+    676  a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands
+   1391  the-mixer-sets-each-bus-through-the-graph-and-a-blur-mutes-the-master
+```
+
+**It names somebody, and it clears the pair.** Three checks that draw a handful
+of **320x180** frames cannot cost 24-26 seconds of their own work; the only
+thing upstream big enough is `dustlight.js`'s full-size frames, which declares
+neither flag, so what it queues is paid one check late and on down the chain
+until `sprintfov`'s `drainAfter` clears it. That is H102's rule exactly. **And
+it is also why the pair is healthy here at 676ms and 1,391ms**: the drain that
+is missing upstream already stands between the backlog and both audio checks.
+
+**Taken: build the half that is established and claim nothing about the half
+that is not.** The `drainAfter` on `dustlight`, the `pipelinewait.js` clause
+that holds it, and the mixer's `-1.0000` sentinel becoming a sentence - all
+three are in the done-when and all three are right on their own terms. What is
+**not** taken is any edit sold as the pair's cure: no predecessor grew on yard
+run 4, nothing between `ear` and `mixer` is heavy at all, and the pair's spike
+is the constant ~420s tail, which is P18's unopened census question and not a
+neighbour. The options not taken were (1) build the guessed fix anyway and
+write a note saying the pair is cured - rejected, it would put an unmeasured
+claim in the record where H170 was filed to remove one; (2) take HANDOFF's
+fallback literally, land nothing and run the plain gate verify - rejected, it
+throws away a measured H102 violation that is three lines to fix and that the
+same verify can price.
+
+**Not Josh's** (D84): a check's cost and a detail line's wording.
+
+**What would reverse it:** the pair flaking again on this run's verify. P25's
+stop rule then applies as written - no further verify, keep the heading, the
+details file to the PM - and the ~420s tail becomes the job rather than its
+neighbour.
+
+### D136 — K18 avoids the failed place with a finite A* node penalty, not a blocked edge (Provisional, the lead's, 2026-12-06)
+
+K18 wants a stuck re-path to lay *a different route* than the one it failed on,
+with *"the failed segment, or the node it failed at, carried into the next
+plan"*. Two shapes do that: **block the edge** the body failed on, or **charge
+the node** it failed at.
+
+**Taken: a finite penalty, `findPath(nodes, start, goal, penalty)`.** The
+argument is the failure mode. A blocked edge can disconnect the graph, so it
+needs a "no path without it" fallback - a branch that runs exactly when the
+Warden is in trouble and is therefore the branch least likely to be exercised
+by a check. A finite penalty cannot strand anybody: every node stays reachable,
+`findPath` can never fall back to `[startId]` because of it, and the
+alternative wins only when one exists. It is also the smaller diff in the one
+module in `src/` with *no knowledge of a Warden* - a fourth optional parameter
+that changes nothing when omitted - and the route points carry no waypoint ids
+today, so an edge-blocking design would have had to add them first.
+
+**Not Josh's** (D84): a rule's mechanism, and nothing a player can feel until
+something pins.
+
+**What would reverse it:** a penalty large enough to route around a real
+blockage turning out to be large enough to distort ordinary patrol routes while
+an entry is live. The ring expires in seconds and only records on a stuck fire,
+which nothing reaches today, so the exposure is bounded; if it shows up, the
+answer is the radius and not the shape.
+
+### D137 — this run's batch is three small jobs, and O1b does not go in front of the verify (Provisional, the lead's, 2026-12-06)
+
+P25 scoped this run as *H170 first, then at most a normal P2 batch, then one
+full two-run verify standing for the 17:00 run's five commits and the fix*. P1's
+order makes the next two `[ ]` game-facing jobs **K18** (S) and **O1b** (M);
+K17 is `[~]` and so is a resumption P1 does not rank, and it overlaps K18 in
+`ainav.js` either way.
+
+**Taken: H170, K18 and H169, and O1b waits a run.** "At most" is permission and
+not an instruction, and the thing this run exists to produce is a verified
+branch - the last verified commit is `fe0e5fe`, twelve days and about a dozen
+runs back. O1b turns twelve draw calls into two by skinning six merged parts to
+a new bone tree and re-pointing `pose.js` at it; every E1 and E3 check is its
+proof. Putting that in the batch that five waiting commits are riding on is how
+a thirteenth run ends in `## UNVERIFIED BATCH`. H169 takes the third slot as
+the run's one tail hygiene S (P1): it is one file, it is the opposite of a
+loosening - a vacuous clause becomes one that can fail - and L6 found it last
+run.
+
+**Not Josh's** (D84): queue order. **And not escalated**, because P25 already
+fixed the shape and left the size to the lead; if a later run reads it the other
+way the cost is O1b landing one run later than it could have.
+
+### D138 — D135's attribution is withdrawn by the proof that was meant to confirm it (Provisional, the lead's, 2026-12-06)
+
+D135, written an hour earlier in this run, took `dustlight.js` as the check
+whose undrained full-size frames the three 320x180 checks behind it were paying
+24,370 / 26,324 / 24,416ms for, and landed `drainAfter` on it on that reading.
+**The proof disproved it.** With the drain in, the same three read **46,728 /
+52,557 / 52,054ms on the plant** and **27,255 / 22,722 / 24,746ms on the yard**,
+46 checks a map, exit 0, nothing red. They did not move.
+
+**Why the first reading was never evidence.** The two runs do not share the load
+in front of them - the first was the tail block alone, the proof had the 24-check
+census set ahead of it - and a per-check `ms` compared across differently
+composed runs says nothing about either. The counter-example was in the same
+list the whole time: `sprintfov` has declared `drainAfter` since I9b and still
+costs 52 seconds of its own, because a drain runs **after** a check and cannot
+touch the check's own clock. D135 reasoned about where a backlog goes and then
+read a number that measures something else.
+
+**What is withdrawn, and what is not.** Withdrawn: that `dustlight` was what
+those three were paying for. **Not** withdrawn, and not reverted: the
+`drainAfter` itself. It stands on H102's rule and on the file - `dustlight`
+reads its lens in clauses (b)/(c) and then draws and steps in (c) and (f), so
+the tail after its last synchronisation is waited for by nobody inside the
+check - and it needs no other check's number to be right. The comment and
+`pipelinewait.js` clause 8 were rewritten (`8121711`) to say exactly that and to
+say in as many words that they attribute nothing. The 22,722-52,557ms is filed
+as **H171**, with both candidates named and the dead one marked dead.
+
+**Not Josh's** (D84). **Not escalated**: the fix did not change, only the reason
+written beside it, and no queue order moved.
+
+**The rule this leaves behind, which belongs in TRAPS.md next time a hygiene job
+touches it:** a per-check `ms` is only comparable against another run of **the
+same subset**. H41 already says a wall clock on this renderer is not a verdict;
+this is the weaker and more tempting version - a wall clock on this renderer is
+not even a comparison, unless what ran in front of it was the same.
