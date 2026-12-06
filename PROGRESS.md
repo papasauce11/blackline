@@ -29160,3 +29160,69 @@ There were 0 console errors. It took 17 minutes, about half of it the renderer's
 - `breathcensus.js` is at 598. The row was declared `proof: 'root'`, which the lead accepts: the check reads bones and the capsule, never a procedural limb.
 
 **Merge.** Rebased by the lead onto R3. The only conflict was `config.js`, where both jobs inserted a top-level block at the same seam. Both were kept, in that order.
+
+## R2a: the Warden on the rigged-figure driver - BUILT, NOT PROVED, waiting on branch for the 17:00 run (2026-12-06, Josh's 5-hour session)
+
+**Where it is.** The branch is `worktree-agent-a00c82fa02e9082de`, in worktree `.claude/worktrees/agent-a00c82fa02e9082de`:
+- `5c6da2f`: the job;
+- `64fff9d`: the lead's rework, which puts the classic Warden back as it was. The first build had split the rifle out of the classic arm, which meant two more draw calls in classic, contrary to P27.
+
+It sits on `7c9d3d1`, so rebase it onto the tip. **Nothing was run in a browser.** It was written code-only while the batch verify held the machine, and only `node --check` was run.
+
+**What it is**
+- `src/entities/wardenrig.js` (158 lines) is `shaderig.js`'s twin: the same `onLook` swap, and `tick` first in the Warden's `updateVisual`.
+- The rig carries **its own rifle**, built by the new `buildRifle()`. That rifle shares one `rifleShape()` with the classic arm's merged pieces. `buildWardenMesh` is **byte-identical** to `7c9d3d1`; the lead checked this by diffing the function body.
+- The flash learns its shooter from the `actor` field `combat:shot` already carries. `Dust` gets an optional `muzzleOf` callback that boot wires to `warden._rig.muzzleWorld`. In classic, or with no rig, the placement is today's. The ray, the hit and the noise still start at the eye.
+- `CONFIG.look.realWarden` has `model: null` and the hand bone `hand_r`. Its clip names are **guesses**, mostly low confidence (`Pistol_Idle_Loop`, `Pistol_Aim_Neutral`, `Hit_Chest`), and R2b confirms them.
+
+**The check.** `the-warden-rig-plays-its-clips-holds-the-rifle-in-its-hand-and-flashes-at-the-muzzle` has four clauses:
+- (a) the clip per state;
+- (b) the rig's rifle is on the hand bone, and its muzzle follows two poses;
+- (c) a real-look shot lights the lamp within 0.15m of the muzzle, against a control that says the eye placement is further than that, and classic places it as before;
+- (d) the capsule is identical with and without the rig.
+
+Its `finally` also asserts that the procedural right arm's children are the same objects in the same order.
+
+**To land it, the 17:00 run:**
+1. Rebases it onto the tip and adds the census row the builder wrote out. The row is one line in `src/tests/breathcensus.js`, which is at 598, so it fits at 599: `{ module: 'wardenrig.js', reach: 'none', proof: 'root', note: 'R2a. ...' }`, worded as R1a's row.
+2. Probes the check on both maps.
+3. Runs the two breaks:
+   - (b) `bone.add(rifle)` becomes `bone.parent.add(rifle)` in `wardenrig.js`;
+   - (c) `if (this.muzzleOf && ...)` becomes `if (false && ...)` in `dust.js`.
+4. Runs the proof subset: the figure and silhouette checks, `visibility-feedback-matches-the-meter`, the Warden's animation and combat checks, the muzzle/dust checks, the censuses, the replays, the 600-line, network and asset checks, and R1a's, R3's and R8's own checks.
+
+**Risk.** In clause (c), the synthetic muzzle must be more than 0.15m from the eye's placement. The builder expects about 0.8m, but that is unmeasured.
+
+## Record batch: R8, R0, R3, R1a - the verify is red on R3's own census and one flake, the census is fixed, and the batch is UNVERIFIED (2026-12-06, Josh's 5-hour session)
+
+**The verify.** One full verify ran at `4bc148d`, 12:19 to 13:58: **99 minutes**, under P28's 120. It was exit 1.
+
+| Run | Map | Passed | Failed | Not for the map | ms (tail) |
+|---|---|---|---|---|---|
+| 1 | plant | 307 | 2 | 10 | 1,653,268 (521,000) |
+| 2 | plant | 307 | 2 | 10 | 1,641,626 (519,108) |
+| 3 | yard | 288 | 3 | 28 | 1,240,794 (435,707) |
+| 4 | yard | 289 | 2 | 28 | 1,240,685 (434,087) |
+
+- 0 console errors.
+- `expectedRed`, `unexpectedGreen`, `skipped` and `skipsWithheld` were empty, and `flakyMeasured` was true.
+- `ceiling:` 294 modules loaded, the nearest `src/tests/difficulty.js` at 600 (0 left).
+
+Two checks failed on every run:
+- **`the-frame-budget-holds-everywhere-not-just-at-site-a`** is `benched` by design. SwiftShader takes 783-990ms per viewpoint on a single sample.
+- **`the-registry-holds-every-check-its-modules-declare`** is the batch's own red: *"lookatmos.js exports findStand and none of its own checks use it, so it is machinery another module reaches for and this census does not declare it (H70's seam)"*.
+  - R3's builder left a probe helper exported.
+  - R3's proof did not run this census, because P28 lets a visual-only job leave it to the batch verify; this is that design working.
+  - **`650159f` deletes the five lines**: nothing in `src/` or `scripts/` calls the helper. `standsFor`, which the check itself uses, stays.
+  - A declared row would have recorded a reader that does not exist.
+
+**The flake.** `the-mixer-sets-each-bus-through-the-graph-and-a-blur-mutes-the-master` failed on yard run 3 only (`[false, true]`): *"the sfx bus reads 0.8500 with its slider at 0.4, want 0.85 x 0.4 = 0.3400"*.
+- It ran in **863ms** against 823 on run 4, so it is **not** H170's starvation.
+- This symptom has not been seen before: the bus kept the 1.0 the check had set one line earlier.
+- **No batch commit touches audio, the mixer or the settings sliders.** The batch's only change under `src/ui` is the Credits page, whose async list writes only into its own `#bl-credits-assets`.
+- The cause is not named. One unmeasured candidate: Chromium's `AudioParam.value` getter returns the render thread's last value while the param has automation.
+- Filed as **H172**, one QUEUE line (P28).
+
+**The fix's proof.** Runner, two runs a map, on the change before it was committed as `650159f`. The registry census, R3's own check and the mixer check were **12 of 12 green**, with 0 console errors and `flaky` empty. The census reads 320 declared and 319 registered; the one not registered is `a-staged-hang-never-returns`, which registers only under `?hang=1` (F10). R3's check reads as before: on the plant the edge is 15px real against 19px classic, and on the yard 3px against 3px. The mixer check passed all four runs, in 1,516-3,901ms.
+
+**So the batch is `## UNVERIFIED BATCH`** (P19, P25). The red was the batch's own, deterministic and fixed. The one non-green left is a flake with no cause named, and a second 99-minute verify does not fit before the 17:00 run needs a clean tree. Nothing is reverted, and the classic look is untouched. **The 17:00 run's one verify stands for the six job commits, the fix, and whatever that run lands.** The last verified commit remains `5826949`.
