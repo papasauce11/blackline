@@ -62,7 +62,7 @@ export function createRimUniforms() {
 }
 
 /** Add the fresnel rim to a material, fed from `uniforms`. */
-function addRimLight(material, uniforms) {
+export function addRimLight(material, uniforms) {
   material.onBeforeCompile = (shader) => {
     // Assign the shared objects, not copies: writing one .value drives them all.
     shader.uniforms.uBlRimColor = uniforms.uBlRimColor;

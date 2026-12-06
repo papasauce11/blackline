@@ -24,6 +24,7 @@ import { PadMenu } from './padmenu.js';
 import { bakeMap, listMaps, isNightMap, BAKE_SLICES } from './maps/index.js';
 import { assetsReady } from './assets.js';
 import { lookIsReal } from './look.js';
+import { watchShadeRig } from './entities/shaderig.js';
 import { createWardenGroundView } from './groundview.js';
 import {
   createRenderer, createScene, createCamera, createToonGradient, resizeView, watchContextLoss,
@@ -156,6 +157,8 @@ export async function bootWorld({
   scene.add(shade.groundBlob);
   scene.add(shade.cameraRig);
   shade.reset(map.shadeSpawns[0]);
+  // R1a: the rigged figure, only when config names a model (null today).
+  await watchShadeRig(shade, gradientMap);
 
   const warden = new Warden({ collision: map.collision, gradientMap, emitter });
   scene.add(warden.mesh);

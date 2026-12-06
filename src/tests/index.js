@@ -74,6 +74,7 @@ import { register as registerKeyLight } from './keylight.js';
 import { register as registerSiteTint } from './sitetint.js';
 import { register as registerPost } from './post.js';
 import { register as registerFigure } from './figure.js';
+import { register as registerRigFigure } from './rigfigure.js';
 import { register as registerBreath } from './breath.js';
 import { register as registerBreathCensus } from './breathcensus.js';
 import { register as registerBreathDrawn } from './breathdrawn.js';
@@ -235,6 +236,8 @@ export function registerAutoTests(debugTools) {
   registerSiteTint(debugTools);
   registerPost(debugTools);
   registerFigure(debugTools);
+  // R1a: the rigged figure on a synthetic skeleton; it sets the real look, drives the Shade and updates the visual, draws no frame, and hands classic back.
+  registerRigFigure(debugTools);
   // Beside it: the same hood over the same neck, at every phase of the
   // breath rather than the one phase the run arrived in (H31).
   registerBreath(debugTools);

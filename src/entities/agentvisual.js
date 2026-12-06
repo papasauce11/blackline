@@ -86,6 +86,10 @@ export const VISUAL = {
    * @param {number} wallDt unscaled frame delta, for smoothing only
    */
   updateVisual(wallDt) {
+    // R1a: the real look's rigged figure, stepped by the frame (shaderig.js).
+    // First, so a ragdolled Shade still plays its death clip.
+    if (this._rig) this._rig.tick(wallDt, this);
+
     // While a ragdoll owns the mesh, do not write position or rotation: the
     // controller and the ragdoll would fight over the same transform every
     // frame and the controller, running later, would always win. Same rule the

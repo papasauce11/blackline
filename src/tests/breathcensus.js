@@ -223,6 +223,7 @@ const POSED = [
     note: 'J16, J18. Steps the Shade through a crouch and a stand and reads the camera rig\'s world height after `updateVisual`, standing still with pitch 0: the pivot is the smoothed position less the smoothed half-height plus `cam.up`, less `crouchDrop` by the crouch fraction, plus the dip and the bob, and `pose.lift` is not in it - the `camera` proof, as cameraclip.js has it',
   },
   { module: 'cameraease.js', reach: 'none', proof: 'camera', note: 'R8. Runs a sprinted vault and mantle and reads the camera rig\'s world position, the drawn feet and the capsule after every `updateVisual`, and the boom\'s recovery time standing still: the pivot is the smoothed position less the smoothed half-height plus `cam.up`, plus the dip and the bob, and `pose.lift` is not in it - the `camera` proof, as crouchcam.js has it' },
+  { module: 'rigfigure.js', reach: 'none', proof: 'root', note: 'R1a. Drives the Shade through its states in the real look and reads the RIGGED figure\'s clip, `hand_r` rotation and mixer weights, the capsule\'s position, and the figure\'s own materials: the breath and the gait are written on the procedural limb groups, which the look hides, and not on a bone of the rig, so neither phase has a pose to move in anything it reads' },
   {
     module: 'crouchfeet.js',
     reach: 'none',

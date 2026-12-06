@@ -40,6 +40,7 @@ const cache = new Map();
 let manifestPromise = null;
 let textureLoader = null;
 let gltfLoaderPromise = null;
+let skeletonUtilsPromise = null;
 
 /**
  * The manifest, fetched once from the page's own origin.
@@ -101,6 +102,22 @@ export function loadModel(path) {
     const loader = await gltfLoaderPromise;
     return loader.loadAsync(path);
   });
+}
+
+/**
+ * A model of its own: `loadModel`'s scene cloned with its skeleton rebuilt
+ * (a plain `Object3D.clone` would leave every skinned mesh bound to the
+ * original's bones, R1a), and the clips shared. SkeletonUtils is an add-on,
+ * imported on the first clone asked for as the glTF loader is, so the Shade
+ * and the Warden may each take a figure from the one file.
+ * @param {string} path a manifest path
+ * @returns {Promise<{scene: THREE.Object3D, animations: THREE.AnimationClip[]}>}
+ */
+export async function cloneModel(path) {
+  const gltf = await loadModel(path);
+  skeletonUtilsPromise ??= import('three/addons/utils/SkeletonUtils.js');
+  const utils = await skeletonUtilsPromise;
+  return { scene: utils.clone(gltf.scene), animations: gltf.animations };
 }
 
 /**

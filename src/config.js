@@ -391,6 +391,58 @@ export const CONFIG = {
   },
 
   // -------------------------------------------------------------------------
+  // The real look's figures (R1a, D139, P27)
+  //
+  // Nothing here moves a simulation number: the figure is a picture on the
+  // Shade's root, its clips stepped by the frame and never by the fixed step
+  // (entities/rigfigure.js, entities/shaderig.js).
+  // -------------------------------------------------------------------------
+  look: {
+    realShade: {
+      /**
+       * The manifest path of the rigged model, or null: with null nothing
+       * attaches and the real look still draws the procedural Shade. R1b
+       * names the Quaternius file here (a row of assets/manifest.json).
+       */
+      model: null,
+      /** The capsule's standing height (`shade.standHeight`), which the skinned bounds are scaled to; a check holds the two together. */
+      height: 1.85,
+      /** Seconds one clip crossfades into the next. */
+      fadeSeconds: 0.2,
+      /** Seconds the landing clip is held after the fall ends, before the ground's own state takes over. */
+      landSeconds: 0.45,
+      /** Metres the inverted-hull outline stands off the skinned body, along the normal after skinning: `FIGURE.outline`'s width, 4mm. */
+      outlineWidth: 0.004,
+      /**
+       * The state to the clip it plays, by the Quaternius Universal Animation
+       * Library's names as best they were known when this was written. **R1b
+       * confirms every name against the real file**: `createRigFigure` throws
+       * on a name the file does not hold, so a wrong guess is a red boot and
+       * never a T-pose. A string is a looping clip; `{ clip, loop: false,
+       * clamp: true }` plays once and holds its last pose. `fallback` stands
+       * in for any state with no row.
+       */
+      clipMap: {
+        idle: 'Idle_Loop',
+        walk: 'Walk_Loop',
+        sprint: 'Sprint_Loop',
+        crouch: 'Crouch_Idle_Loop',
+        crouchWalk: 'Crouch_Fwd_Loop',
+        fall: 'Jump_Loop',
+        land: { clip: 'Jump_Land', loop: false, clamp: true },
+        slide: 'Slide_Loop',
+        vault: { clip: 'Vault', loop: false, clamp: true },
+        mantle: { clip: 'ClimbUp_1m_RM', loop: false, clamp: true },
+        grab: { clip: 'Hang_Start', loop: false, clamp: true },
+        hang: 'Hang_Idle_Loop',
+        pullup: { clip: 'ClimbUp_2m_RM', loop: false, clamp: true },
+        death: { clip: 'Death01', loop: false, clamp: true },
+        fallback: 'Idle_Loop',
+      },
+    },
+  },
+
+  // -------------------------------------------------------------------------
   // Quality presets (H10). The five things that cost a frame, three settings
   // of them, and the numbers the probe picks a setting from.
   //
