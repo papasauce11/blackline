@@ -45,22 +45,30 @@ function namedIn(text, labels) {
   });
 }
 
-/** Every string the card must carry for this match, and why. */
+/**
+ * Every string the card must carry for this match, and why. A key's entry has
+ * a third member, the labels it is looked for as (H169): a bare `E` or `R` is
+ * in any English sentence, so a key is read as a whole token, and in the
+ * controls table's key cells alone - the Shade's sentence also says `hold E`,
+ * which would keep the interact clause green with the plant row gone.
+ */
 function expectedLines(h) {
   const b = h.input.bindings;
   const key = (action) => keyLabel(b[action][0]);
+  const row = (what, action) => [what, key(action), [key(action)]];
+  const move = ['forward', 'left', 'back', 'right'].map(key);
   const lines = [
     ['the role', h.match.role === 'warden' ? 'you are the warden' : 'you are the shade'],
-    ['the move keys', ['forward', 'left', 'back', 'right'].map(key).join(' ')],
-    ['the sprint key', key('sprint')],
-    ['the pause key', key('pause')],
+    ['the move keys', move.join(' '), move],
+    row('the sprint key', 'sprint'),
+    row('the pause key', 'pause'),
   ];
   for (const site of h.map.sites) lines.push([`site ${site.id}`, `${site.id} ${site.name}`]);
   lines.push(['the map', h.map.name]);
   if (h.match.role === 'warden') {
-    lines.push(['the fire key', key('fire')], ['the aim key', key('ads')], ['the reload key', key('reload')]);
+    lines.push(row('the fire key', 'fire'), row('the aim key', 'ads'), row('the reload key', 'reload'));
   } else {
-    lines.push(['the jump key', key('jump')], ['the knife key', key('melee')], ['the crouch key', key('crouch')]);
+    lines.push(row('the jump key', 'jump'), row('the knife key', 'melee'), row('the crouch key', 'crouch'));
   }
   if (h.match.objectiveEnabled) {
     lines.push(['the round number', `round ${h.objective.round.number}`]);
@@ -73,7 +81,7 @@ function expectedLines(h) {
     // than a red, and it would have become a red the day H169 stops a
     // single-letter key from matching any text at all.
     if (h.match.role === 'warden') lines.push(['the defuse hold', `${R.defuseHoldTime} seconds`]);
-    else lines.push(['the interact key', key('interact')], ['the plant hold', `${R.plantHoldTime} seconds`], ['the lives', `${CONFIG.shade.lives} lives`]);
+    else lines.push(row('the interact key', 'interact'), ['the plant hold', `${R.plantHoldTime} seconds`], ['the lives', `${CONFIG.shade.lives} lives`]);
   } else {
     lines.push(['free roam', 'free roam'], ['no clock', 'no clock']);
   }
@@ -87,8 +95,12 @@ function readCard(h, label, problems) {
     return;
   }
   const text = h.briefing.text.replace(/\s+/g, ' ').toLowerCase();
-  for (const [what, want] of expectedLines(h)) {
-    if (!text.includes(want.toLowerCase())) problems.push(`${label}: the card does not name ${what} ("${want}")`);
+  // The key cells, one token run apart: `td.key` and `td.does` touch in the
+  // card's textContent ("Rreload"), so the whole text cannot be tokenised.
+  const cells = [...h.briefing.root.querySelectorAll('td.key')].map((td) => td.textContent).join(' | ');
+  for (const [what, want, labels] of expectedLines(h)) {
+    const named = labels ? namedIn(cells, labels).length === labels.length : text.includes(want.toLowerCase());
+    if (!named) problems.push(`${label}: the card does not name ${what} ("${want}")`);
   }
   if (h.match.role === 'warden' && text.includes('plant -')) problems.push(`${label}: a Warden card lists the plant`);
   if (h.match.role !== 'warden' && text.includes('reload')) problems.push(`${label}: a Shade card lists the reload`);
