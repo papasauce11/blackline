@@ -222,6 +222,7 @@ const POSED = [
     proof: 'camera',
     note: 'J16, J18. Steps the Shade through a crouch and a stand and reads the camera rig\'s world height after `updateVisual`, standing still with pitch 0: the pivot is the smoothed position less the smoothed half-height plus `cam.up`, less `crouchDrop` by the crouch fraction, plus the dip and the bob, and `pose.lift` is not in it - the `camera` proof, as cameraclip.js has it',
   },
+  { module: 'cameraease.js', reach: 'none', proof: 'camera', note: 'R8. Runs a sprinted vault and mantle and reads the camera rig\'s world position, the drawn feet and the capsule after every `updateVisual`, and the boom\'s recovery time standing still: the pivot is the smoothed position less the smoothed half-height plus `cam.up`, plus the dip and the bob, and `pose.lift` is not in it - the `camera` proof, as crouchcam.js has it' },
   {
     module: 'crouchfeet.js',
     reach: 'none',

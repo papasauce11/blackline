@@ -14,6 +14,8 @@ import { SHADE_STATE } from './agentstate.js';
 import { blendFactor, headBobLift, positionSmoothing, restPose } from './pose.js';
 import { hoodYaw, idleLife } from './idlemotion.js';
 import { reactEase } from './reactions.js';
+import { lookIsReal } from '../look.js';
+import { takeOver, boomOutShare } from './cameraease.js';
 import { boomUp, boomSweep, boomDistance, boomClear, boomOrigin, BOOM_CASTS_PER_FRAME } from './boomgeometry.js';
 
 const S = CONFIG.shade;
@@ -103,8 +105,14 @@ export const VISUAL = {
     // Except while a timed move owns the body (H48): a grab, vault, mantle or
     // pull-up already carries the capsule smoothly over its own duration, so
     // the ease had no step to hide and only trailed the climb by up to 0.46m.
-    const smoothing = positionSmoothing(wallDt, this._move !== null);
-    this._smoothPosition.lerp(this.position, smoothing);
+    //
+    // In the `real` look the seed is not a snap (R8): `takeOver` carries the
+    // lag the ease left into the move and hands it back over a stated time,
+    // so the body is no longer teleported onto the capsule.
+    const owned = this._move !== null;
+    const smoothing = positionSmoothing(wallDt, owned);
+    const taken = lookIsReal() && takeOver(this, wallDt, owned);
+    if (!taken) this._smoothPosition.lerp(this.position, smoothing);
     // The eye's half-height rides the same ease (J16). `_resize` drops `half.y`
     // and `position.y` on one frame but `_smoothPosition` lags, so the pivot's
     // `position - half` read the new, smaller half against a position that had
@@ -112,7 +120,7 @@ export const VISUAL = {
     // by the one factor makes the lag cancel; a reset (`wallDt` 0) or a timed
     // move snaps both together, so a respawn starts at rest.
     if (!(this._smoothHalfY > 0)) this._smoothHalfY = this.half.y;
-    this._smoothHalfY += (this.half.y - this._smoothHalfY) * smoothing;
+    if (!taken) this._smoothHalfY += (this.half.y - this._smoothHalfY) * smoothing;
 
     // The same half-height as the pivot's, for the same reason (J17, J16): the
     // raw one floated the drawn feet 0.4m up on a crouch's commit frame and
@@ -131,7 +139,7 @@ export const VISUAL = {
 
     this._animate(wallDt);
     this._updateGroundBlob(feet);
-    this._updateCamera();
+    this._updateCamera(wallDt);
   },
 
   _animate(wallDt) {
@@ -369,7 +377,7 @@ export const VISUAL = {
    * The rig is what the one camera object is parented to; no camera is created
    * here (Section 15).
    */
-  _updateCamera() {
+  _updateCamera(wallDt) {
     const cam = S.camera;
     // `_dip` is the weight of the last landing or climb, easing out (B8); the
     // bob is the stride, and only if the player asked for it (H9). It reads
@@ -435,7 +443,9 @@ export const VISUAL = {
       // The same law the body chases on, at one frame of 60Hz: a third copy
       // of the expression lived here until H43.
       const rate = positionSmoothing(1 / 60);
-      this._cameraDistance += (desired - this._cameraDistance) * Math.min(1, rate * (1 / cam.pullOutSmoothing) * (1 / 60));
+      const share = Math.min(1, rate * (1 / cam.pullOutSmoothing) * (1 / 60));
+      // `real` runs it on the frame's own clock, not a fixed 1/60 (R8).
+      this._cameraDistance += (desired - this._cameraDistance) * (lookIsReal() ? boomOutShare(share, wallDt) : share);
     }
 
     // The cast's shoulder was cut for the distance the sweep settled on; the

@@ -54,7 +54,7 @@ function cameraDip(shade) {
  * face (the arbiter, as in `findGroundLedge`), and `runway` metres of clear
  * floor straight back from it at the same level.
  */
-function findVaultRun(h, runway) {
+export function findVaultRun(h, runway, kind = 'vault') {
   const ground = CONFIG.map.groundY;
   const shade = h.shade;
   const half = { x: S.radius, y: S.standHeight / 2, z: S.radius };
@@ -62,7 +62,7 @@ function findVaultRun(h, runway) {
     if (!box.climbable || !box.solid) continue;
     if (Math.abs(box.min.y - ground) > 0.05) continue;
     const rise = box.max.y - ground;
-    if (classifyReach(rise, S.reach.standing) !== 'vault') continue;
+    if (classifyReach(rise, S.reach.standing) !== kind) continue;
     const cx = (box.min.x + box.max.x) / 2;
     const cz = (box.min.z + box.max.z) / 2;
     for (const [nx, nz] of [[0, -1], [0, 1], [-1, 0], [1, 0]]) {
@@ -82,7 +82,7 @@ function findVaultRun(h, runway) {
       h.stepFrames(3);
       if (!shade.grounded || Math.abs(shade.feetY - ground) > 0.05) continue;
       const ledge = shade._probeLedge(S.vaultReach);
-      if (!ledge || ledge.box !== box || ledge.move !== 'vault') continue;
+      if (!ledge || ledge.box !== box || ledge.move !== kind) continue;
       return { box, x, z, nx, nz, yaw, start: { x: x + nx * runway, z: z + nz * runway } };
     }
   }

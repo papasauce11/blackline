@@ -655,6 +655,14 @@ export const CONFIG = {
       pullInSmoothing: 0.0,
       followSmoothing: 0.08,
       /**
+       * What the `real` look changes about the camera (R8, D139); `classic`
+       * reads none of it.
+       */
+      realEase: {
+        /** Seconds a timed move takes to hand the drawn body from its lag to the capsule; under the grab's 0.18 so the gloves are on the lip when they are drawn there. */
+        takeoverSeconds: 0.15
+      },
+      /**
        * The dip (B8): a critically damped spring on the pivot's height,
        * kicked down `climbDip` metres when a vault, mantle or pull-up
        * commits and `landDip` (scaled by `landing`'s ramp) when the body

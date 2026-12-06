@@ -145,6 +145,7 @@ import { register as registerAiGiveUp } from './aigiveup.js';
 import { register as registerPatrolLeg } from './patrolleg.js';
 import { register as registerCameraFeed } from './camerafeed.js';
 import { register as registerCameraClip } from './cameraclip.js';
+import { register as registerCameraEase } from './cameraease.js';
 import { register as registerStairGround } from './stairground.js';
 import { register as registerBodyClearance } from './bodyclearance.js';
 import { register as registerIdleLife } from './idlelife.js';
@@ -402,6 +403,7 @@ export function registerAutoTests(debugTools) {
   registerCameraFeed(debugTools);
   // J1: the third-person boom sphere-cast; it steps the Shade into a wall and updates the visual, draws no frame, ends in a fresh match.
   registerCameraClip(debugTools);
+  registerCameraEase(debugTools);
   // K15: a climbing cell outside its stair's declared width is never firm; it reads the map against the Warden's ground and drives nothing.
   registerStairGround(debugTools);
   // K16a: a segment the floor passes and the body does not is refused, found by the planner's own cell path, and the call is read from source in its order; it reads the ground and drives nothing.

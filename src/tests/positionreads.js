@@ -269,6 +269,14 @@ export const CENSUS = [
     note: 'J16, J18. Reads the camera rig\'s world height after every `updateVisual` through a crouch and a stand, and takes each rest from the last of 90 frames, twice the chase\'s 45, so the rests are read with the gap closed. The frames between are the subject - a pop is a frame off its rest - and are read against rests the check itself waited for. Declared here by J17, which found the module reading a world position and no row for it',
   },
   {
+    module: 'cameraease.js',
+    reach: 'held',
+    how: 'reads both',
+    frames: 'every frame of a sprinted vault and mantle, and 40 after',
+    reads: /shade\.cameraRig\.getWorldPosition\(WORLD\)/,
+    note: 'R8. Reads the camera rig, the drawn body and the capsule after every `updateVisual` of a run at a face, and the clause is the camera\'s step beyond the capsule\'s in the frame - the lag is the quantity, as poseeye.js has it, and a move that snapped it would read the whole of the lag in one frame. Held by the classic number in the same detail, which must be over the bound, so a tree that snapped nothing in classic would fail it. The frames are run at 1/60 and 1/30 wall delta, two fixed steps to a 1/30 frame',
+  },
+  {
     module: 'crouchfeet.js',
     reach: 'held',
     how: 'waits',
