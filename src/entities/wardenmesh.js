@@ -105,13 +105,28 @@ function handAt(G, side, rest) {
 }
 
 /**
- * The rifle's pieces, in the RIFLE's own frame: the origin at the right hand,
- * z along the barrel, so the group they sit in can be carried by any hand
- * (R2a: the rigged Warden's hand bone). `at` and `quaternion` are where that
- * frame is in the right arm's local frame, so that at the rest pose the grip
- * is in the right hand and the barrel points ahead and down by the figure's
- * `pitch` and `yaw` (forward is -z, as the actors face). Every piece is one
- * colour; the offsets are along the rifle's own axes.
+ * The rifle's pieces about its own middle (R2a): z along the barrel, the
+ * origin halfway from butt to muzzle. The ONE place the rifle's shape is
+ * written, so the classic arm's merged rifle and the rigged Warden's own
+ * (`buildRifle`) cannot drift apart.
+ */
+function rifleShape(G) {
+  const R = G.rifle;
+  const stockZ = -R.length / 2 + R.stock.length / 2;
+  return [
+    [new THREE.BoxGeometry(R.stock.width, R.stock.height, R.stock.length), new THREE.Vector3(0, 0, stockZ)],
+    [new THREE.BoxGeometry(R.barrel.width, R.barrel.width, R.barrel.length), new THREE.Vector3(0, 0.01, R.length / 2 - R.barrel.length / 2)],
+    [new THREE.BoxGeometry(R.magazine.width, R.magazine.height, R.magazine.depth), new THREE.Vector3(0, -R.stock.height / 2 - R.magazine.height / 2 + 0.02, R.magazine.at)],
+    [new THREE.BoxGeometry(R.grip.width, R.grip.height, R.grip.depth), new THREE.Vector3(0, -R.stock.height / 2 - R.grip.height / 2 + 0.02, R.grip.at)],
+  ];
+}
+
+/**
+ * The rifle's pieces, placed in the right arm's local frame so that at the
+ * rest pose the grip is in the right hand and the barrel points ahead and
+ * down by the figure's `pitch` and `yaw` (forward is -z, as the actors
+ * face). Every piece is one colour; the offsets are along the rifle's own
+ * axes.
  */
 function riflePieces(G, steel) {
   const R = G.rifle;
@@ -119,27 +134,42 @@ function riflePieces(G, steel) {
   const along = new THREE.Vector3(
     -Math.sin(R.yaw) * Math.cos(R.pitch), Math.sin(R.pitch), -Math.cos(R.yaw) * Math.cos(R.pitch)
   );
+  const centre = right.hand.clone().addScaledVector(along, R.length / 2 - R.butt);
   // World orientation of the rifle, then both taken into the right arm's frame.
   const orientation = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), along);
   const inverse = right.q.clone().invert();
   const quaternion = orientation.clone().premultiply(inverse);
-  const at = right.hand.clone().sub(right.pivot).applyQuaternion(inverse);
-  // The pieces are laid out about the rifle's middle, which is `length / 2 -
-  // butt` ahead of the hand along z.
+  const at = centre.clone().sub(right.pivot).applyQuaternion(inverse);
+  const piece = (geometry, offset) => ({
+    geometry, color: steel, quaternion,
+    at: offset.applyQuaternion(quaternion).add(at),
+  });
+  return rifleShape(G).map(([geometry, offset]) => piece(geometry, offset));
+}
+
+/**
+ * The rifle as a group of its own, for the rigged Warden's hand bone (R2a,
+ * D140): the origin at the hand and z along the barrel, one merged mesh and
+ * its hull on the materials it is given, and a `rifle-muzzle` marker at the
+ * barrel's end. The classic Warden never calls this - its rifle is merged
+ * into the arm above - so the procedural body is built exactly as before.
+ * @param {THREE.Material} material
+ * @param {THREE.Material} outlineMaterial
+ */
+export function buildRifle(material, outlineMaterial) {
+  const G = WARDEN_FIGURE;
+  const R = G.rifle;
   const ahead = R.length / 2 - R.butt;
-  const piece = (geometry, offset) => ({ geometry, color: steel, at: offset.add(new THREE.Vector3(0, 0, ahead)) });
-  const stockZ = -R.length / 2 + R.stock.length / 2;
-  return {
-    at, quaternion,
-    /** The barrel's end, in the rifle's frame (R2a: where a flash is drawn from). */
-    muzzle: new THREE.Vector3(0, 0, R.length - R.butt),
-    pieces: [
-      piece(new THREE.BoxGeometry(R.stock.width, R.stock.height, R.stock.length), new THREE.Vector3(0, 0, stockZ)),
-      piece(new THREE.BoxGeometry(R.barrel.width, R.barrel.width, R.barrel.length), new THREE.Vector3(0, 0.01, R.length / 2 - R.barrel.length / 2)),
-      piece(new THREE.BoxGeometry(R.magazine.width, R.magazine.height, R.magazine.depth), new THREE.Vector3(0, -R.stock.height / 2 - R.magazine.height / 2 + 0.02, R.magazine.at)),
-      piece(new THREE.BoxGeometry(R.grip.width, R.grip.height, R.grip.depth), new THREE.Vector3(0, -R.stock.height / 2 - R.grip.height / 2 + 0.02, R.grip.at)),
-    ],
-  };
+  const group = new THREE.Group();
+  group.name = 'warden-rig-rifle';
+  const steel = new THREE.Color(P.wardenSteel);
+  part(group, rifleShape(G).map(([geometry, offset]) => ({ geometry, color: steel, at: offset.add(new THREE.Vector3(0, 0, ahead)) })), material, outlineMaterial, G.outline);
+  const muzzle = new THREE.Object3D();
+  muzzle.name = 'rifle-muzzle';
+  muzzle.position.set(0, 0, R.length - R.butt);
+  group.add(muzzle);
+  group.userData.muzzle = muzzle;
+  return group;
 }
 
 export function buildWardenMesh(gradientMap) {
@@ -215,24 +245,8 @@ export function buildWardenMesh(gradientMap) {
     { geometry: new THREE.BoxGeometry(A.gauntlet, A.gauntlet, A.gauntlet), color: orange, at: { y: handY } },
   ];
   const armL = makeLimb(chest, -A.x, H * A.pivot, armPieces(), handY);
-  const armR = makeLimb(chest, A.x, H * A.pivot, armPieces(), handY);
-  // The rifle is the right arm's: it goes where the right hand goes. Since
-  // R2a it is its own group and not merged into the arm (the same pieces, in
-  // the same place at the carry), so the rigged Warden can lift it onto the
-  // hand bone and put it back; `limb-end` stays the last child, which
-  // tests/animation.js reads the hand's height off.
-  const grip = riflePieces(G, steel);
-  const rifle = new THREE.Group();
-  rifle.name = 'warden-rifle';
-  rifle.position.copy(grip.at);
-  rifle.quaternion.copy(grip.quaternion);
-  part(rifle, grip.pieces, body, outline, G.outline);
-  const muzzle = new THREE.Object3D();
-  muzzle.name = 'rifle-muzzle';
-  muzzle.position.copy(grip.muzzle);
-  rifle.add(muzzle);
-  armR.add(rifle);
-  armR.add(armR.children.find((child) => child.name === 'limb-end'));
+  // The rifle is the right arm's: it goes where the right hand goes.
+  const armR = makeLimb(chest, A.x, H * A.pivot, [...armPieces(), ...riflePieces(G, steel)], handY);
 
   // Short legs set wide, each splayed outward so the boots stand further
   // apart than the hips: the broad stance.
@@ -249,7 +263,6 @@ export function buildWardenMesh(gradientMap) {
 
   root.userData.parts = { chest, head, armL, armR, legL, legR };
   root.userData.materials = { body, outline };
-  root.userData.rifle = rifle;
   return root;
 }
 

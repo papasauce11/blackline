@@ -11,19 +11,20 @@
  * (a) the clip playing is the clip the Warden's state names - idle, walk,
  *     sprint, aim (the sights, Mouse2) and stunned - read off the figure AND
  *     off `hand_r`'s pose, which each synthetic clip holds at its own angle;
- * (b) in `real` the rifle is a child of the hand bone, and its muzzle follows
- *     the bone: two poses of the hand give two muzzle points, each the
- *     rifle's length from the hand;
+ * (b) in `real` the rig's own rifle is a child of the hand bone, and its
+ *     muzzle follows the bone: two poses of the hand give two muzzle points,
+ *     each the rifle's length from the hand;
  * (c) a shot fired through the sights lights the flash within
  *     `realWarden.flashTolerance` of the rifle's muzzle - and, as a control,
  *     that is not where the eye would have put it - while in `classic` the
  *     same shot lights it exactly where `dust.js` always put it;
  * (d) the figure moves no simulation number: the same scripted run leaves the
  *     capsule where a run without the figure leaves it;
- * (finally) `classic` puts the rifle back on the arm it was built on, at the
- *     position, quaternion and scale it had, the procedural children visible
- *     and `userData.materials` the procedural pair - before the figure is
- *     detached and after.
+ * (finally) the procedural Warden is never touched (P27: her merged rifle and
+ *     her arm are what every calibrated check reads): the right arm's children
+ *     are the same objects in the same order with `limb-end` last, in real and
+ *     after; and `classic` shows the procedural children and the procedural
+ *     `userData.materials` - before the figure is detached and after.
  *
  * No frame is drawn (`renderFrame` nowhere), so the check needs no row in the
  * timed-render or drawn-breath census; it calls `updateVisual`, so it has one
@@ -31,8 +32,8 @@
  * capsule through `position`, never a drawn body's world position directly.
  *
  * **The breaks to make:** `if (this.muzzleOf && this.muzzleOf(actor,
- * this._muzzle))` in dust.js with `if (false && ...` reds (c); the rifle's
- * `bone.add(rifle);` in wardenrig.js with `bone.parent.add(rifle);` reds (b).
+ * this._muzzle))` in dust.js with `if (false && ...` reds (c); `bone.add(rifle);`
+ * in wardenrig.js with `bone.parent.add(rifle);` reds (b).
  *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
@@ -65,28 +66,27 @@ function frame(h) {
 
 /** What the procedural Warden is, read before anything is attached. */
 function snapshot(warden) {
-  const rifle = warden.mesh.userData.rifle;
+  const arm = warden.mesh.userData.parts.armR;
   return {
-    rifle,
-    parent: rifle.parent,
-    position: rifle.position.clone(),
-    quaternion: rifle.quaternion.clone(),
-    scale: rifle.scale.clone(),
+    arm,
+    armChildren: [...arm.children],
     materials: warden.mesh.userData.materials,
     children: [...warden.mesh.children],
-    lastOfArm: rifle.parent.children[rifle.parent.children.length - 1],
   };
+}
+
+/** The right arm, merged rifle and all, as it was at attach: nothing added, moved or reordered. */
+function armProblems(proc, when) {
+  const now = proc.arm.children;
+  const out = [];
+  if (now.length !== proc.armChildren.length || now.some((child, i) => child !== proc.armChildren[i])) out.push(`${when}: the right arm's children are not what they were at attach, in order`);
+  if (now[now.length - 1] && now[now.length - 1].name !== 'limb-end') out.push(`${when}: limb-end is not the arm's last child`);
+  return out;
 }
 
 /** The procedural body as read back after the look is restored. */
 function restoredProblems(warden, proc, when) {
-  const out = [];
-  const { rifle } = proc;
-  if (rifle.parent !== proc.parent) out.push(`${when}: the rifle is not on the arm it was built on`);
-  if (!rifle.position.equals(proc.position) || !rifle.quaternion.equals(proc.quaternion) || !rifle.scale.equals(proc.scale)) {
-    out.push(`${when}: the rifle is not at its original position, quaternion and scale`);
-  }
-  if (proc.parent.children[proc.parent.children.length - 1] !== proc.lastOfArm) out.push(`${when}: the arm's last child is not what it was`);
+  const out = armProblems(proc, when);
   if (warden.mesh.userData.materials !== proc.materials) out.push(`${when}: userData.materials is not the procedural pair again`);
   const hidden = proc.children.filter((c) => !c.visible).length;
   if (hidden) out.push(`${when}: ${hidden} procedural children are still hidden`);
@@ -163,7 +163,7 @@ export function register(debugTools) {
         attached = true;
         const bone = figure.bone(R.handBone);
         if (!bone) throw new Error(`the synthetic figure has no ${R.handBone}`);
-        // Attached in classic, nothing is moved: the rifle is where it was built.
+        // Attached in classic, nothing of the procedural body is touched.
         problems.push(...restoredProblems(warden, proc, 'attached in classic'));
         setLook('real');
 
@@ -191,7 +191,8 @@ export function register(debugTools) {
         const hand = new THREE.Vector3();
         const rifleLength = WARDEN_FIGURE.rifle.length - WARDEN_FIGURE.rifle.butt;
         const slack = Math.hypot(R.rifleOffset.x, R.rifleOffset.y, R.rifleOffset.z) + 0.02;
-        if (handle.rifle.parent !== bone) problems.push(`real: the rifle's parent is "${handle.rifle.parent && handle.rifle.parent.name}", not the ${R.handBone} bone`);
+        if (handle.rifle.parent !== bone) problems.push(`real: the rig's rifle's parent is "${handle.rifle.parent && handle.rifle.parent.name}", not the ${R.handBone} bone`);
+        problems.push(...armProblems(proc, 'real'));
         const reads = [];
         for (const euler of [new THREE.Euler(0, 0, 0), new THREE.Euler(0.7, 0.9, 1.1)]) {
           bone.quaternion.setFromEuler(euler);
@@ -246,7 +247,7 @@ export function register(debugTools) {
         problems.push(...restoredProblems(warden, proc, 'classic'));
         if (figure.root.visible) problems.push('classic: the rig is still drawn');
         setLook('real');
-        if (handle.rifle.parent !== bone) problems.push('real again: the rifle is not on the hand bone');
+        if (handle.rifle.parent !== bone) problems.push('real again: the rifle on the rig is not on the hand bone');
         if (warden.mesh.userData.materials !== figure.materials) problems.push('real again: userData.materials is not the figure\'s');
 
         // (d) The same scripted run with the rig and without it ends where the capsule ends.

@@ -442,10 +442,11 @@ export const CONFIG = {
     },
     /**
      * The Warden's twin of `realShade` (R2a, D139, D140, P27): the rigged
-     * figure under the Warden's root, the procedural rifle carried on its
-     * hand bone, and the muzzle flash drawn at that rifle's muzzle. `model`
+     * figure under the Warden's root, a rifle of its own (wardenmesh.js's
+     * `buildRifle`; the classic Warden's merged one is never touched) carried
+     * on its hand bone, and the muzzle flash drawn at that rifle's muzzle. `model`
      * is null until R2b names the file, so today the real look still draws
-     * the procedural Warden - with the rifle where it always was.
+     * the procedural Warden, rifle and all, as it always was.
      */
     realWarden: {
       model: null,
@@ -457,7 +458,7 @@ export const CONFIG = {
       /**
        * The bone the rifle is carried on, and where the rifle sits on it: the
        * rifle's own frame (origin at the right hand, z along the barrel,
-       * wardenmesh.js) in the bone's frame, `rotation` as Euler x, y, z in
+       * `buildRifle`) in the bone's frame, `rotation` as Euler x, y, z in
        * radians. **R2b tunes both against the real file** - a bone's axes are
        * the rig's to say, and these are a guess that puts the barrel along the
        * UE-style hand bone's x axis. The rifle keeps its metres: the bone's
