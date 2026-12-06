@@ -2062,6 +2062,7 @@ K4, K5, K7.
   discarding it loses nothing (D52) and the tree is then clean enough for `version.mjs` to write. Three
   runs have now each paid for that step by hand. *Add to done-when:* TRAPS.md's entry names the discard as
   the recovery, so the next run does not have to re-derive it from a refusal that exits 0.
+  **Second occurrence, 2026-12-06 (the 02:00 run).** `npm run stamp` was run with `version.json` still modified from the stamp the run's own first measurement had done, refused in one line, exited 0, and `Stamp 06cb57b` shipped `aa6a5cd` - a commit whose message names a hash its file does not contain. Caught only because the lead read the output. The safe sequence, until this job lands, is **stamp last, immediately before `git add version.json`**, never first.
 - [ ] **H149 (S)** **A latent hazard, not a blocker - and I promoted it on one
   reading before the second falsified that.** I9b's *first* closing verify died
   `exit 2` at **226/285** on the plant in
