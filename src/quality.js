@@ -278,11 +278,12 @@ function setShadowMap(light, size) {
 /**
  * The one owner of the key's map size, so the quality level and the look cannot
  * disagree: the preset's size, times the real look's scale (capped) while it is
- * on. `applyQuality` and lookatmos.js both come through here (R3b).
+ * on. `applyQuality` and lookatmos.js both come through here (R3b). The look is
+ * passed in, not read, so a switch that is mid-flight cannot disagree with itself.
  */
-export function applyKeyShadowMap(light, base = qualityPreset().shadowMapSize) {
+export function applyKeyShadowMap(light, real = lookIsReal(), base = qualityPreset().shadowMapSize) {
   const N = CONFIG.lookAtmosphere;
-  setShadowMap(light, lookIsReal() ? Math.min(base * N.shadowMapScale, N.shadowMapMax) : base);
+  setShadowMap(light, real ? Math.min(base * N.shadowMapScale, N.shadowMapMax) : base);
 }
 
 /**
@@ -336,7 +337,7 @@ export function applyQuality(level = activeQuality(), from = qualitySource()) {
     // when the size actually moved (post.js).
     if (live.post) live.post.setSize();
   }
-  if (live.map && live.map.keyLight) applyKeyShadowMap(live.map.keyLight, preset.shadowMapSize);
+  if (live.map && live.map.keyLight) applyKeyShadowMap(live.map.keyLight, lookIsReal(), preset.shadowMapSize);
   if (live.scene) setOutlines(live.scene, preset.outlines);
   publish();
   return qualityReadings();

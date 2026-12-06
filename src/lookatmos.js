@@ -102,7 +102,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
     scene.fog = new THREE.FogExp2(M.fogColor, M.fogDensity);
     scene.background = new THREE.Color(M.background);
     renderer.shadowMap.type = SHADOW_TYPES[N.shadowType];
-    if (keyLight) applyKeyShadowMap(keyLight);
+    if (keyLight) applyKeyShadowMap(keyLight, true);
     renderer.toneMapping = TONE_MAPPINGS[N.toneMapping];
     renderer.toneMappingExposure = N.exposure;
     for (const { light, intensity } of saved.lights) {
@@ -117,7 +117,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
     scene.background = saved.background;
     renderer.shadowMap.type = saved.shadowType;
     // The current preset's size, not the install-time one: quality may have moved.
-    if (keyLight) applyKeyShadowMap(keyLight);
+    if (keyLight) applyKeyShadowMap(keyLight, false);
     renderer.toneMapping = saved.toneMapping;
     renderer.toneMappingExposure = saved.exposure;
     for (const { light, color, intensity } of saved.lights) {
