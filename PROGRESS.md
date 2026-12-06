@@ -28663,3 +28663,66 @@ and a second one. The rule needed no amendment - it already says every job -
 but TRAPS.md now says out loud that a job which adds no module still owes the
 set, because a reader **binding** or a hand-typed **phrase** enrols an existing
 module in `only-sourcetext-owns` on its own.
+
+## The second verify is clean except for a flake that is not the batch's, so the batch goes under UNVERIFIED BATCH and the next run builds the fix (2026-12-05, the 17:00 run)
+
+Verify 2 at `44cfddc`: **exit 1**, and everything that would convict the batch
+is empty. `red: []`, `expectedRed: []`, `unexpectedGreen: []`, `skipped: []`,
+`skipsWithheld: []`, **0 console errors**, `flakyMeasured: true` with
+`flakyByMap` reading two runs of each map - H162 proving itself on the run that
+carried it. plant **304/1/10** twice, yard **286/1/28** and **284/3/28**, the
+one on every run being the benched frame-budget drop only `npm run bench` can
+ask. The three new checks are green on all four runs, as they were on all four
+of verify 1: **eight of eight**, at **38-81ms per run for all three together**.
+`only-sourcetext-owns-...-the-wrong-one`, the red of verify 1, is green.
+
+**The two that were not.** On **yard run 4 alone**,
+`a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands`
+(*"an offline render gave no buffer"*) and
+`the-mixer-sets-each-bus-through-the-graph-and-a-blur-mutes-the-master`
+(*"an offline gunfire peaked -1.0000 ... apart by 0.00e+0"*) failed, and so went
+into `flaky` with outcomes `[true, false]`. They cost **40,007ms and 41,305ms**
+there against **369-433ms and 1,157-3,805ms** on the other seven runs of the
+night: **two of I9a's 20-second `renderBoundMs` bounds each**, on both of
+`renderOffline`'s calls, which is I9b's starvation word for word -
+`offline.startRendering()` cannot settle behind a deep software-rasterization
+backlog. Run 4 was 52s longer than its twin and the 52s **is** the four bounds.
+
+**The measurement the PM asked for, taken the same night, says the obvious
+answer is wrong.** Yard run 3 against run 4, identical check order, the pair at
+index 273 of 287: **no predecessor grew.** Everything ahead of the pair cost
+**672,770ms** on run 3 and **678,012ms** on run 4. The four heavy neighbours in
+front of it are all within 2.4s of their twins - `a-landing-a-scuff-...` 32.2 to
+33.2s, `a-hit-stops-the-picture-...` 31.1 to 32.5s, `a-blast-shakes-...` 27.2
+*down* to 24.8s, `the-sprint-kick-...` 24.2 to 24.4s - the biggest single grower
+in the whole run is **+2,933ms** on `every-route-reads-lit-from-its-foot` a
+hundred checks back, and `pipelineWaitMs` moved **419,792 to 423,981**, 35% of
+the run both times, which is the healthy post-I5 level. **So the pair is not
+starved by a neighbour having a bad run. It clears the bound by a margin thin
+enough that one yard run in eight loses it to the constant tail** - which is
+P18's unopened census question, and is now **H170**, pinned.
+
+One candidate is named rather than guessed:
+`a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see` (`dustlight.js`) costs
+**32-33 seconds** seven places ahead of the pair and declares **no
+`cheapPicture`, no `drainAfter`, no `glSync`** - the only heavy neighbour ahead
+of them that declares nothing. The other three all declare `cheapPicture`, and
+`the-sprint-kick-...` - the check I5 caught leaving 563 full-size frames in
+front of this very pair - **already declares both**, which is exactly why "fix
+the neighbour" could not be assumed twice.
+
+**What was decided, and by whom.** The call went to the PM as verify policy and
+came back as **P25**: a verify whose only non-green is a flake with a recorded
+mechanism outside the batch is **not** a green and is **not** retried. A
+non-empty `flaky` is not "verified" however clean the attribution; a third
+95-minute run at 4h18 into an hour-long work budget buys a coin flip (P7); the
+skip list and raising `renderBoundMs` were refused outright. `##
+UNVERIFIED BATCH` - P19's heading for a machine that could not finish - is
+extended to this adjacent case, the budget spent with the only non-green a
+known mechanism outside the batch, and it says which it is. **Nothing is
+reverted.** The next run does **not** open with a bare gate verify: it builds
+H170 first, then at most a normal P2 batch, then **one** verify standing for the
+five commits and the fix together, because the bare-verify-then-fix-then-verify
+path is 190 minutes for the same ground. And a stop rule: if the pair flakes
+again, with or without the fix, **no further verify** - record it and take the
+details file back to the PM.

@@ -5551,3 +5551,52 @@ controls table is where a player looks to learn what they *can do*, so a row
 saying no key is needed teaches the mechanic, where a row that vanishes leaves
 the objective sentence carrying it alone. The redirection is one table line if
 Josh reads it the other way.
+
+## P25 - A verify whose only non-green is a flake with a recorded mechanism outside the batch is not a green, and is not retried (2026-12-05, the PM)
+
+**The situation.** The 17:00 run's second batch verify, at `44cfddc`, came back
+exit 1 with `red: []`, `expectedRed: []`, `unexpectedGreen: []`, `skipped: []`,
+`skipsWithheld: []` and **0 console errors**. The batch's own three checks were
+green on all four runs of it and on all four runs of the verify before it -
+**eight of eight** - at 38 to 81ms per run for all three together. The only
+thing between it and exit 0 was **two entries in `flaky`**, both on yard run 4
+and on no other run: the two offline-audio checks at **40,007ms and 41,305ms**
+against 369-433ms and 1,157-3,805ms everywhere else, which is **two of I9a's
+20-second `renderBoundMs` bounds each**, on both of `renderOffline`'s calls -
+I9b's starvation, recorded in this file's own queue since 2026-11-30. Nothing in
+the five commits touches audio, drains or rendering.
+
+**Three things are decided.**
+
+**The gate is not met, and it is not called met.** A non-empty `flaky` is not
+"verified", however clean the attribution, and no amount of green around it
+makes it one. Recording the batch green on verify 1 plus verify 2 was refused.
+
+**It is not retried tonight.** The pair flaked on one of four yard runs on this
+tree, so a two-yard-run verify has a real chance of the same exit 1; that is 95
+more minutes, at 4h18 into a run whose work budget is an hour, bought for a
+coin flip (P7). Refused outright: the skip list (these checks measure game
+audio behaviour, not this machine's audio hardware, which is the only thing
+`scripts/suite-skips.json` is for) and raising `renderBoundMs`.
+
+**`## UNVERIFIED BATCH` is extended to cover it.** P19 kept that heading for a
+machine that could not finish a verify. This is the adjacent case: the verifies
+finished, the budget is spent, and the only non-green is a known mechanism
+outside the batch. The heading now covers both, in those words, and says which
+it is. Nothing is reverted: the branch carries briefing copy, an undrawn data
+table, a report line and one reader call, green in eight full runs.
+
+**What the next run does.** Not a bare gate verify. The starvation is filed as
+**H170**, `pinned` and suite-blocking, and the next run **builds it first** -
+then at most a normal P2 batch, then **one** full two-run verify with
+`--details` standing for the five commits of the 17:00 run and the fix
+together. A bare gate verify followed by the fix and a closing verify would be
+190 minutes for the same ground. If H170's measurement names no predecessor,
+the next run opens with the plain gate verify on `44cfddc` instead.
+
+**And a stop rule.** If the same pair flakes again, with or without the fix:
+**no further verify.** Record it, keep the heading, and bring the run's details
+file back to the PM - a second occurrence means the predecessor is misnamed or
+the backlog is suite-wide, which is P18's unopened census question.
+
+**Nothing here is Josh's** (D84): it is verify policy and queue order.
