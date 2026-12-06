@@ -28988,3 +28988,175 @@ Week of 2026-11-28 11:35 (`a54dd88`) to HEAD `e0935ce` (2026-12-06 04:46), 14 sc
 **Fresh seeds.** Through the runner, `--runs 1 --subset "fuzz|soak" --query "seed=20261206"`: **plant 2 passed / 0 failed, yard 2 / 0**, 0 console errors, both at `medium`. Nothing to file.
 
 **One recommendation.** Run `npm run bench` today before the 17:00 run takes Block R: the only GPU reading is from October, and R3's shadows and fog will have no measured baseline to be judged against otherwise. Then, as D139 asks, play the live link once R0-R3 land - the week's 35 jobs changed what a player hears (I3, I4, I8, I10, I11, N1-N4), holds (L1-L6) and sees in the camera (J14, J16-J18), but the look itself is untouched until Block R.
+
+## R8: the camera stops jumping where the body does not, behind the real look (2026-12-06, Josh's 5-hour session)
+
+**What changed.** New `src/entities/cameraease.js` (80 lines). `agentvisual.js` calls it only while `lookIsReal()`, so `classic` is bit-identical. One config key: `shade.camera.realEase.takeoverSeconds` 0.15.
+
+**What it fixes.** The builder ranked the snaps by measurement, not by guess. Two are fixed:
+- **The timed-move seed.** H48 seeded the drawn body from the capsule on a vault's first frame. That closed the whole 0.56-0.65m ease lag in one frame, and the camera pivot rides that position. In real, the lag is taken as an offset and handed back along a smoothstep over 0.15s. That is under the grab's 0.18s, so the body is on the capsule by the grip.
+- **The boom's ease-out ran on frames.** It used a fixed 1/60 per frame, so recovery took 5.07s at 30Hz and 1.27s at 120Hz. In real, a 60Hz frame's share is compounded by wall time, so recovery is 2.53s at every rate.
+
+The shoulder offset already rides the eased distance, so it needed no change. Crouch, slide and landing already have their springs.
+
+**The check.** `the-real-look-camera-never-jumps-where-the-body-does-not`, both maps, ends in `setLook('classic')` in a `finally`. On the plant, the camera's largest step beyond the capsule is:
+
+| Move | Real | Classic |
+|---|---|---|
+| Vault at 60Hz | 0.088m | 0.654m |
+| Vault at 30Hz | 0.167m | 0.573m |
+| Mantle at 60Hz | 0.083m | 0.654m |
+| Mantle at 30Hz | 0.148m | 0.587m |
+
+The bound is 0.3m, and the classic figure in the same detail holds the clause non-vacuous. The yard is within 0.02m of the plant.
+
+**Proof** (runner, b21e7bd, one run a map): 13 of 13 green on plant (183s) and yard (117s). That covers this check and the feel checks (vault speed, landing, climb dip, jump buffer). It also covers the crouch camera, the boom clip and the shipped replays, which are unchanged. The four census checks the tables touch, and the 600-line check, are green too.
+
+**Break.** Builder's probe, reviewed: `takeoverSeconds: 0.0001` reds clause (a) on all four runs (real 0.57-0.65m). Clause (b) has no separate break; the edit that reds it alone is `boomOutShare` returning `share60`.
+
+**Left for Josh (D84):** the boom still takes about 2.5s to reach 90% when it comes back out. R8 kept that number; it did not retune it. That is a feel number, and it goes in the R9 question.
+
+**Notes.**
+- `breathcensus.js` is at 597. Its next row needs a split.
+- `src/tests/difficulty.js` sits at exactly 600.
+
+## R0: the door every Block R file comes through, built with nothing behind it yet (2026-12-06, Josh's 5-hour session)
+
+**Why the manifest is empty.** Josh has not yet said yes to any download, and downloads are his to approve by name, source and size. So R0 is the pipeline alone, and the first files land with the job that uses them. That job's proof is where clause (f) first has a file to bite on. The lead split R0 this way; the queue row said "blocked" on the files, not on the code.
+
+**What was built**
+- `assets/manifest.json` (`capBytes` 40 MB, `files` empty) and `assets/CREDITS.md`, with the row schema in its header.
+- `src/assets.js` (124 lines). It is one cache keyed by path, and it **refuses any path that is not a manifest row**. `GLTFLoader` comes in by dynamic import on the first model asked for, so the classic page fetches no add-on.
+- `REAL_LOOK_ASSETS` is the list each later job appends to.
+- Boot awaits `assetsReady(lookIsReal())` before the bake, labelled `assets` in `#bl-boot`. It is **not** a bake slice, so `BAKE_SLICES` and the yields checks read what they did.
+- The `three/addons/` import-map entry is pinned to the same release.
+- The Credits page lists the manifest through the new `src/ui/creditslist.js`. Its prose was rewritten for D139.
+- Both harness servers answer `GET /assets/?list` from disk and know the six new MIME types.
+- The network check allows exactly GLTFLoader, BufferGeometryUtils and SkeletonUtils from the pinned release, and nothing else.
+
+**The check.** `every-asset-is-listed-credited-cc0-and-sized-and-the-page-fetches-no-other` has six clauses:
+- (a) every file on disk is in the manifest;
+- (b) every manifest row is on disk, at its stated size;
+- (c) every row has a CREDITS row;
+- (d) every licence is CC0, or OFL for a font;
+- (e) the total is under the cap;
+- (f) every `assets/` request is a manifest path.
+
+It passes on both maps: `0 assets, 0 bytes of 40 MB cap; manifest and CREDITS agree; 1 assets/ request (the manifest)`.
+
+**Break.** The builder ran this probe on the yard: an unlisted `assets/break-test.txt`, plus a 12-byte file whose row said 13. Clauses (a), (b) and (c) went red by name; (c) because the fake row had no CREDITS line.
+
+**Proof** (runner, one run a map).
+
+At `03a601c`, 13 of 14 were green on both maps. The checks were:
+- the new check and the network ban;
+- the 600-line check;
+- the boot, crash-page and menu checks;
+- the replays.
+
+The one red was `the-resource-timing-buffer-has-room-for-every-request-the-page-makes`: *"assetmanifest.js reads the Resource Timing buffer at 1 site(s) and this census does not declare it"*. That is a census doing its job: the builder's brief did not name `requestbuffer.js`, and the builder did not run it.
+
+The lead added the row (`71ffce5`) and reran the two checks. Both are green on both maps: `4 readers at 4 call sites, all declared`. The menu checks green with the new Credits list.
+
+**Notes**
+- `src/tests/donedef.js` is at 598 of 600. Its next change needs a split.
+- If the manifest fetch fails, boot throws even in classic, because a missing manifest is a deploy defect and should not be read past.
+
+## R3: fog, a filmic curve and a grade behind the real look, and the hard shadow three r180 cannot draw (2026-12-06, Josh's 5-hour session)
+
+**What changed**
+- New `src/lookatmos.js` (136 lines), installed once in boot. It is on in `real` and off in `classic`, and it restores, value for value: the fog **object**, the background, the shadow type, the tone mapping and its exposure, every rig light's colour and intensity, and the grade's amount.
+- `post.js` composite now runs `<tonemapping_fragment>` and a `grade()`: desaturate to 0.75, contrast as a power about 18% grey, a cool shadow tint below 0.08 luma, a 0.002 lift, and a 5% multiplicative grain hashed on pixel and frame, never a clock.
+- `CONFIG.lookAtmosphere` holds the numbers per map:
+  - plant: cold grey-green key, concrete-dust fog at 0.035;
+  - yard: blue-white moonlight, fog at 0.03;
+  - both: ACES at exposure 2.5, key raised 1.25-1.3x, ambient cut to about half.
+
+**The check.** `the-real-look-is-foggy-hard-shadowed-and-graded-and-classic-comes-back`. Classic restores **3,686,400 bytes of a fixed view exactly**.
+
+The edge is read across a straight run of a shadow edge the map already has, found by casting from the key; the check adds nothing to the scene:
+
+| Map | Real edge | Classic edge |
+|---|---|---|
+| Plant | 15px | 19px |
+| Yard | 3px | 3px |
+
+**Break.** `toClassic` forgetting the shadow type reds the check: "classic left the shadow type at 1, was 2; 47067 bytes of the fixed view differ".
+
+**Two departures from the brief**
+- **Hard shadows are not harder.** In three r180, `PCFShadowMap` and `PCFSoftShadowMap` draw the same edge at every `radius` tried. So the clause asserts at most 30px and no softer than classic plus 2px, not real < classic. A visibly hard edge needs a finer shadow map, or a tighter frustum, or `BasicShadowMap`. Filed as one QUEUE line (R3b), not opened as a job (P28).
+- **ACES is applied in post.** Three never tone-maps a render target. With post off, the renderer's own ACES applies and the grade is absent.
+
+**Legibility in real** (lead's probe: `setLook('real')`, then the checks, then classic):
+
+| Check | Map | In real |
+|---|---|---|
+| `every-route-reads-lit-from-its-foot` | Plant | Green: 8 routes, 20 stages; weakest foot contrast 0.39 |
+| `every-route-reads-lit-from-its-foot` | Yard | Green: 9 routes; weakest foot contrast 0.54 |
+| `every-vent-mouth-reads-by-contrast-from-its-approach` | Plant | Green: 9 mouths, the nearest at 0.26 Michelson against its 0.25 floor |
+
+The vent check is `maps: ['plant']`. Its yard red in a forced probe is the same in classic, which is the control.
+
+**Proof** (runner, e570c35, one run a map): plant 25 of 25 green, and yard 22 of 22 green, with 3 not for the yard.
+
+The checks run were:
+- this check;
+- bloom/vignette as a switch, the health vignette, night vision, x-ray, the rim on screen and the key-from-behind wall;
+- `exactly-one-shadow-caster`;
+- the frame budget: plant median 3.70ms, yard 2.40ms;
+- the quality and cheap-picture checks, the skip and bench lists, and the bake yield;
+- the four draw/pose/position censuses;
+- the two legibility checks in classic;
+- the replays, the asset check and the network ban.
+
+There were 0 console errors. It took 17 minutes, about half of it the renderer's pipeline tail.
+
+**For Josh (D84, styling).** Frames were sent. Mean luma is 15-26 of 255. The plant is the darkest, and every number is a first guess. The nearest vent mouth sits 0.01 over its floor, so any darkening pass must re-read that check in real.
+
+**Not looked at.** The overlay quad and x-ray now pass through ACES in real, so a white hit marker reads slightly dimmer. Ms per frame under software GL (plant 3.06 to 2.18, yard 1.80 to 4.56) is noise, not a cost.
+
+## R1a: the machinery a rigged figure needs, proven on one the check builds in code (2026-12-06, Josh's 5-hour session)
+
+**Why a synthetic figure.** D140 split R1. The real Quaternius file waits on Josh's download OK, so the driver is proven on an 8-bone skinned humanoid that the check builds in code (`src/tests/syntheticrig.js`). Each clip holds `hand_r` at its own angle, so the playing clip can be read off a bone as well as off the mixer.
+
+**What was built**
+- `src/entities/rigfigure.js` (219 lines) is generic and names neither figure.
+  - It scales the skinned bounds to the capsule's standing height, with the feet at the root.
+  - One shared toon body material carries the existing fresnel rim and NO_BLOOM.
+  - One inverted-hull outline is pushed along the normal after skinning.
+  - One `AnimationMixer` per figure crossfades over `fadeSeconds`. A clip name the file lacks **throws at creation**: a red boot, never a T-pose.
+  - `bone(name)` is there for R2's rifle.
+- `src/entities/shaderig.js` (127 lines) holds the `onLook` swap:
+  - `real` hides the procedural children and points `userData.materials` and `.rim` at the figure's. Detection's 4.2 writes therefore reach the rigged body without knowing about the swap.
+  - `classic` puts back the exact procedural handles.
+  - `tick` is called first in `updateVisual`, on wall time, never from the fixed step.
+- `assets.cloneModel` imports SkeletonUtils dynamically, so the classic page still fetches no add-on.
+- `CONFIG.look.realShade` holds `model: null`, so nothing attaches yet. Its clip map holds **guessed** UAL names, and R1b confirms each against the file. Vault, grab and hang are low-confidence.
+
+**The check.** `a-rigged-figure-plays-the-clip-its-state-names-and-keeps-the-silhouette-rule`. On both maps:
+- Each state plays its clip (idle, walk, sprint, crouch, crouch-walk, vault, mantle).
+- The crossfade blends, at 0.92 and 0.08 one frame in.
+- 4.2 holds on the rig from meter 0 to max: body 0.14 to 1.00, rim 0.18 to 1.35, edge 0.07 to 0.35.
+- The capsule after a scripted run is **identical with and without the rig**.
+- The procedural pair comes back on `classic`.
+
+**Breaks** (builder's probes)
+- Keeping the figure's materials on classic reds the three restore clauses.
+- `update(0)` reds the pose and crossfade clauses: "a frame after the change the old clip has weight 1.00 and the new 0.00".
+
+**Proof** (runner, 7c9d3d1, one run a map): 17 of 17 green on plant and on yard, with 0 console errors. The run covered:
+- this check;
+- `visibility-feedback-matches-the-meter` and the rim on screen;
+- the two figure-silhouette checks and `ragdoll-is-lite-and-freezes`;
+- the four censuses;
+- the replays;
+- the 600-line, network and asset checks;
+- R3's and R8's own checks, which now share a page with a rig that switches to real and back.
+
+**For R1b**
+- `shade.mesh.scale.y` squashes for a crouch, so it will squash the rig on top of its crouch clip.
+- A ragdolled Shade will show the rig and not the ragdoll until the ragdoll is moved onto bones (R13).
+- The boot attach and the runtime-switch attach are written but not yet run end to end: there is no file to load.
+- `breathcensus.js` is at 598. The row was declared `proof: 'root'`, which the lead accepts: the check reads bones and the capsule, never a procedural limb.
+
+**Merge.** Rebased by the lead onto R3. The only conflict was `config.js`, where both jobs inserted a top-level block at the same seam. Both were kept, in that order.
