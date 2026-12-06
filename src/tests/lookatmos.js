@@ -26,7 +26,7 @@
  * renderer's type and the key's `mapSize` in both looks; (ii) holds the real
  * edge to `REAL_EDGE_HARD` pixels, unnormalised. The breaks: set
  * `SHADOW_TYPES.Basic` to `THREE.PCFShadowMap` (lookatmos.js) and (i)'s type
- * clause reds; remove the `setShadowMap` call from `toReal` and (i)'s size
+ * clause reds; remove the `applyKeyShadowMap` call from `toReal` and (i)'s size
  * clause and (ii) red. One check, not a new one: the clauses share the stand,
  * the lens and the classic restore, and a second would repeat all three.
  *
@@ -275,6 +275,8 @@ export function register(debugTools) {
           if (real.fog.density !== cfg.fogDensity) problems.push(`fog density ${real.fog.density}, configured ${cfg.fogDensity}`);
         }
         if (real.shadowType !== SHADOW[N.shadowType]) problems.push(`shadow type ${real.shadowType}, want ${SHADOW[N.shadowType]} (${N.shadowType})`);
+        // classic restores the current preset's size, which is the saved one only
+        // because nothing here changes quality.
         const wantMap = Math.min(before.mapSize * N.shadowMapScale, N.shadowMapMax);
         if (real.mapSize !== wantMap) problems.push(`the key's shadow map is ${real.mapSize} in the real look, want ${wantMap} (${before.mapSize} x ${N.shadowMapScale}, capped ${N.shadowMapMax})`);
         if (real.toneMapping !== TONE[N.toneMapping]) problems.push(`tone mapping ${real.toneMapping}, want ${TONE[N.toneMapping]} (${N.toneMapping})`);

@@ -58,6 +58,7 @@
  */
 
 import { CONFIG, SETTINGS } from './config.js';
+import { lookIsReal } from './look.js';
 
 const Q = CONFIG.quality;
 
@@ -263,16 +264,25 @@ export function postEnabled() {
 /**
  * The one shadow caster's map (Section 4.1). three sizes the depth target from
  * `mapSize` the first time it draws the light and never looks again, so the old
- * target has to be disposed and dropped for a new size to take. Exported for the
- * real look's finer map (lookatmos.js): the dispose rule lives here once.
+ * target has to be disposed and dropped for a new size to take.
  */
-export function setShadowMap(light, size) {
+function setShadowMap(light, size) {
   if (light.shadow.mapSize.x === size && light.shadow.mapSize.y === size) return;
   light.shadow.mapSize.set(size, size);
   if (light.shadow.map) {
     light.shadow.map.dispose();
     light.shadow.map = null;
   }
+}
+
+/**
+ * The one owner of the key's map size, so the quality level and the look cannot
+ * disagree: the preset's size, times the real look's scale (capped) while it is
+ * on. `applyQuality` and lookatmos.js both come through here (R3b).
+ */
+export function applyKeyShadowMap(light, base = qualityPreset().shadowMapSize) {
+  const N = CONFIG.lookAtmosphere;
+  setShadowMap(light, lookIsReal() ? Math.min(base * N.shadowMapScale, N.shadowMapMax) : base);
 }
 
 /**
@@ -326,7 +336,7 @@ export function applyQuality(level = activeQuality(), from = qualitySource()) {
     // when the size actually moved (post.js).
     if (live.post) live.post.setSize();
   }
-  if (live.map && live.map.keyLight) setShadowMap(live.map.keyLight, preset.shadowMapSize);
+  if (live.map && live.map.keyLight) applyKeyShadowMap(live.map.keyLight, preset.shadowMapSize);
   if (live.scene) setOutlines(live.scene, preset.outlines);
   publish();
   return qualityReadings();
