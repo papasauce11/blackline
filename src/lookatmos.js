@@ -14,26 +14,32 @@
  * intensity and the grade's amount - so the page that asserts the real look
  * hands back the page it was given (F2).
  *
+ * The shadow's edge is a texel of the key's map and not a blur (R3b), so the
+ * real look hardens it two ways: a one-tap filter, and a map `shadowMapScale`
+ * times the live preset's, through quality.js's `setShadowMap` - which owns the
+ * dispose three needs to take a new size - and back the same way on `classic`.
+ *
  * What it does not touch: the one shadow caster (`exactly-one-shadow-caster`
- * holds it, and the key is still the only light that casts), the shadow map's
- * size (the quality preset's), and the post pipeline's alpha, which is the
- * bloom mask. The grade itself is post.js's composite; this sets its amount.
+ * holds it, and the key is still the only light that casts) and the post
+ * pipeline's alpha, which is the bloom mask. The grade itself is post.js's composite; this sets its amount.
  * Where post draws nothing (quality `low`, the setting off) the grade is
  * absent and the renderer's own tone mapping is all of the filmic curve.
  *
- * Layering (Section 3.1): three, config and look.js. No system is touched.
+ * Layering (Section 3.1): three, config, look.js and quality.js - a view-layer
+ * module, not a system, so the layering still runs downward. No system is touched.
  */
 
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { lookIsReal, onLook } from './look.js';
+import { setShadowMap } from './quality.js';
 
 const TONE_MAPPINGS = {
   ACESFilmic: THREE.ACESFilmicToneMapping,
   Neutral: THREE.NeutralToneMapping,
   None: THREE.NoToneMapping,
 };
-const SHADOW_TYPES = { PCF: THREE.PCFShadowMap, PCFSoft: THREE.PCFSoftShadowMap };
+const SHADOW_TYPES = { Basic: THREE.BasicShadowMap, PCF: THREE.PCFShadowMap, PCFSoft: THREE.PCFSoftShadowMap };
 
 /** The scene's lights, split by what each is in the rig `addLightRig` builds. */
 function rigOf(scene, keyLight) {
@@ -68,6 +74,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
     fog: scene.fog,
     background: scene.background,
     shadowType: renderer.shadowMap.type,
+    shadowMapSize: keyLight ? keyLight.shadow.mapSize.x : 0,
     toneMapping: renderer.toneMapping,
     exposure: renderer.toneMappingExposure,
     lights: lights.map((light) => ({
@@ -93,6 +100,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
     scene.fog = new THREE.FogExp2(M.fogColor, M.fogDensity);
     scene.background = new THREE.Color(M.background);
     renderer.shadowMap.type = SHADOW_TYPES[N.shadowType];
+    if (keyLight) setShadowMap(keyLight, Math.min(saved.shadowMapSize * N.shadowMapScale, N.shadowMapMax));
     renderer.toneMapping = TONE_MAPPINGS[N.toneMapping];
     renderer.toneMappingExposure = N.exposure;
     for (const { light, intensity } of saved.lights) {
@@ -106,6 +114,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
     scene.fog = saved.fog;
     scene.background = saved.background;
     renderer.shadowMap.type = saved.shadowType;
+    if (keyLight) setShadowMap(keyLight, saved.shadowMapSize);
     renderer.toneMapping = saved.toneMapping;
     renderer.toneMappingExposure = saved.exposure;
     for (const { light, color, intensity } of saved.lights) {

@@ -263,9 +263,10 @@ export function postEnabled() {
 /**
  * The one shadow caster's map (Section 4.1). three sizes the depth target from
  * `mapSize` the first time it draws the light and never looks again, so the old
- * target has to be disposed and dropped for a new size to take.
+ * target has to be disposed and dropped for a new size to take. Exported for the
+ * real look's finer map (lookatmos.js): the dispose rule lives here once.
  */
-function setShadowMap(light, size) {
+export function setShadowMap(light, size) {
   if (light.shadow.mapSize.x === size && light.shadow.mapSize.y === size) return;
   light.shadow.mapSize.set(size, size);
   if (light.shadow.map) {

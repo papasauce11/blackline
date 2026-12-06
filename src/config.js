@@ -339,8 +339,18 @@ export const CONFIG = {
   // ambient is cut - the shadows get darker, the lit ground does not.
   // -------------------------------------------------------------------------
   lookAtmosphere: {
-    /** The shadow filter: `PCF` is a one-texel edge at the preset's own map size, against classic's `PCFSoft` blur. */
-    shadowType: 'PCF',
+    /**
+     * The shadow filter: `Basic` is one tap, a hard texel step. three r180 draws
+     * `PCF` and `PCFSoft` the same edge, so the filter was never the lever (R3b).
+     */
+    shadowType: 'Basic',
+    /**
+     * The texel is the lever: the key's frustum is 104m x 92m, so a 1024 map is a
+     * 0.1m texel and that is the edge's width. The real look's map is the live
+     * preset's size times this, never over `shadowMapMax`.
+     */
+    shadowMapScale: 2,
+    shadowMapMax: 4096,
     /** Filmic roll-off and desaturation: the grit Section 4 refused for the toon look and D139 retires for this one. */
     toneMapping: 'ACESFilmic',
     /** ACES takes about a third off a mid grey, so a little over 1 keeps the lit floor where the lamps left it. */

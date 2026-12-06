@@ -20,6 +20,16 @@
  * 512 map and a 0.7 buffer and the edge is 1.4x as wide there, and a fixed
  * number would be reading the preset (H28).
  *
+ * **R3b, the texel (clauses (i) and (ii) below, in this same check).** The
+ * edge is a texel of the key's map, so the real look also takes a one-tap
+ * `Basic` filter and a map `shadowMapScale` times the preset's. (i) reads the
+ * renderer's type and the key's `mapSize` in both looks; (ii) holds the real
+ * edge to `REAL_EDGE_HARD` pixels, unnormalised. The breaks: set
+ * `SHADOW_TYPES.Basic` to `THREE.PCFShadowMap` (lookatmos.js) and (i)'s type
+ * clause reds; remove the `setShadowMap` call from `toReal` and (i)'s size
+ * clause and (ii) red. One check, not a new one: the clauses share the stand,
+ * the lens and the classic restore, and a second would repeat all three.
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
@@ -31,7 +41,7 @@ import { createLens, quiesce } from './pixels.js';
 const N = CONFIG.lookAtmosphere;
 
 const TONE = { ACESFilmic: THREE.ACESFilmicToneMapping };
-const SHADOW = { PCF: THREE.PCFShadowMap };
+const SHADOW = { Basic: THREE.BasicShadowMap, PCF: THREE.PCFShadowMap };
 
 /** The camera: this high over the edge, this far back from it along the edge's line. */
 const EYE_UP = 6;
@@ -56,6 +66,15 @@ const TRIES = 6;
  * holds is that nothing has been added to it.
  */
 const REAL_EDGE_CEILING = 30;
+/**
+ * R3b: the real edge in pixels at the 1280 reference, **unnormalised**. That
+ * `REAL_EDGE_CEILING` multiplies by `1024 / mapSize.x`, so a finer map shrinks
+ * its own allowance and can never loosen it; this one is read as measured, so
+ * a map that failed to grow is red against it.
+ * UNMEASURED: the placeholder is R3's 15px plant figure and is to be set from
+ * the (c) probe reading (Basic, scale 2), not guessed.
+ */
+const REAL_EDGE_HARD = 15;
 /**
  * ...and the real edge is no softer than classic's, within this many pixels.
  * The brief's premise was that classic's PCFSoft is the wider; three r180
@@ -207,6 +226,7 @@ export function register(debugTools) {
         fog: h.scene.fog,
         background: h.scene.background,
         shadowType: renderer.shadowMap.type,
+        mapSize: key.shadow.mapSize.x,
         toneMapping: renderer.toneMapping,
         exposure: renderer.toneMappingExposure,
         grade: grade.value,
@@ -244,6 +264,7 @@ export function register(debugTools) {
           fog: h.scene.fog,
           background: h.scene.background,
           shadowType: renderer.shadowMap.type,
+          mapSize: key.shadow.mapSize.x,
           toneMapping: renderer.toneMapping,
           exposure: renderer.toneMappingExposure,
           grade: grade.value,
@@ -254,6 +275,8 @@ export function register(debugTools) {
           if (real.fog.density !== cfg.fogDensity) problems.push(`fog density ${real.fog.density}, configured ${cfg.fogDensity}`);
         }
         if (real.shadowType !== SHADOW[N.shadowType]) problems.push(`shadow type ${real.shadowType}, want ${SHADOW[N.shadowType]} (${N.shadowType})`);
+        const wantMap = Math.min(before.mapSize * N.shadowMapScale, N.shadowMapMax);
+        if (real.mapSize !== wantMap) problems.push(`the key's shadow map is ${real.mapSize} in the real look, want ${wantMap} (${before.mapSize} x ${N.shadowMapScale}, capped ${N.shadowMapMax})`);
         if (real.toneMapping !== TONE[N.toneMapping]) problems.push(`tone mapping ${real.toneMapping}, want ${TONE[N.toneMapping]} (${N.toneMapping})`);
         if (real.exposure !== N.exposure) problems.push(`exposure ${real.exposure}, configured ${N.exposure}`);
         if (real.grade !== 1) problems.push(`gradeAmount ${real.grade}, want 1`);
@@ -268,6 +291,7 @@ export function register(debugTools) {
           const ceiling = Math.ceil(REAL_EDGE_CEILING * scale);
           if (realEdge.px === null) problems.push(`no shadow edge in the real frame (a ${realEdge.span.toFixed(1)} luma step, want ${MIN_STEP})`);
           else if (realEdge.px > ceiling) problems.push(`the real shadow edge is ${realEdge.px}px wide, ceiling ${ceiling}`);
+          else if (realEdge.px > REAL_EDGE_HARD * (lens.width / 1280)) problems.push(`the real shadow edge is ${realEdge.px}px wide, hard ceiling ${Math.ceil(REAL_EDGE_HARD * (lens.width / 1280))} (${REAL_EDGE_HARD} at 1280)`);
           if (classicEdge.px === null) problems.push(`no shadow edge in the classic frame (a ${classicEdge.span.toFixed(1)} luma step, want ${MIN_STEP})`);
           else if (realEdge.px !== null && realEdge.px > classicEdge.px + NO_SOFTER) problems.push(`the real edge (${realEdge.px}px) is softer than classic's (${classicEdge.px}px)`);
         }
@@ -280,6 +304,7 @@ export function register(debugTools) {
         fog: h.scene.fog,
         background: h.scene.background,
         shadowType: renderer.shadowMap.type,
+        mapSize: key.shadow.mapSize.x,
         toneMapping: renderer.toneMapping,
         exposure: renderer.toneMappingExposure,
         grade: grade.value,
@@ -287,6 +312,7 @@ export function register(debugTools) {
       if (back.fog !== before.fog) problems.push('classic did not give back the original fog object');
       if (back.background !== before.background) problems.push('classic did not give back the original background');
       if (back.shadowType !== before.shadowType) problems.push(`classic left the shadow type at ${back.shadowType}, was ${before.shadowType}`);
+      if (back.mapSize !== before.mapSize) problems.push(`classic left the key's shadow map at ${back.mapSize}, was ${before.mapSize}`);
       if (back.toneMapping !== before.toneMapping) problems.push(`classic left tone mapping at ${back.toneMapping}, was ${before.toneMapping}`);
       if (back.exposure !== before.exposure) problems.push(`classic left the exposure at ${back.exposure}, was ${before.exposure}`);
       if (back.grade !== before.grade) problems.push(`classic left gradeAmount at ${back.grade}, was ${before.grade}`);
