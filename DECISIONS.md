@@ -3982,6 +3982,45 @@ kill lost 272 verdicts.
 
 ## Blocking — waiting on Josh
 
+### D141 — How dark is the real look meant to be? **Styling (D84), and nothing is waiting on it**
+R3 landed the fog, the filmic curve and the grade behind `?look=real`, and R3b
+has just made the shadow edge hard. That is your brief from D139 built
+("darker and grittier: grime, fog, hard shadows" and "still want it to feel
+real in a fictional sense"), and the one thing in it nobody has judged is **how
+dark**, because that is taste and not a number anything derives.
+
+**What it measures today.** The real plant reads **mean luma 23-26 of 255**.
+That is dark - about a tenth of mid-grey. The yard is lighter, being outdoors.
+
+**There is a floor underneath you, and it is not a matter of taste.** The vent
+check reads the contrast between a vent mouth and the floor around it, so a
+player can see where to go. In the real look the nearest vent mouth is
+**0.01 over that floor** - one hundredth. So the look can get *lighter* freely
+and can hardly get *darker* at all without a gameplay check going red, and any
+darkening pass has to re-read that check rather than argue with it.
+
+1. **Leave it.** 23-26 is the gritty, barely-lit industrial dark you asked for,
+   and the fog carries the room's shape where the light does not reach.
+2. **Lift the floor a little** - about 30-35 mean luma. The darks stay dark but
+   stop crushing: cover, edges and the far side of a room read without a lamp
+   on them, and the vent mouths come back off their floor.
+3. **Lighter still** - about 45-50. Closer to a lit night exterior than an
+   unlit interior; the grime and the fog still read, the dread does not.
+4. **Darker**, and the vent contrast gets its own pass so the check still
+   passes - the most expensive of the four, and the only one that needs a job.
+
+**Recommendation: 2.** You said real in a fictional sense, and 1 is close
+enough to the floor that the thing a player most needs to see is a hundredth
+of a step off the thing behind it. 2 buys that back for a few luma and costs
+none of the mood. But this is yours, and 1 is a perfectly defensible game.
+
+**Where you can see it:** the live site, https://papasauce11.github.io/blackline/
+with **`?look=real`** on the end of the URL, against the same page without it.
+Say a number, or say lighter / darker / fine as is, and the next run sets it.
+
+decided:
+
+
 ### D112 — I6's round sounds: what does a round starting and ending sound like?
 **Personality (D84), and it sits against your own D50 ("no music")**, which is
 why it was not built as a default. I6 is menu clicks, a sound for a round
