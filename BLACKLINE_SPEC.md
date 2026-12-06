@@ -1566,3 +1566,31 @@ taser has destroyed the camera.
 Section 9.2 above is left as it was written: this routine may only append to
 Section 20 (PLAN.md), so the amended rule lives here rather than in the table.
 A reader of 9.2 must read this entry with it.
+
+### 20.37 Sections 1 and 4 - real assets, and a darker, grittier look (D139)
+
+Josh, 2026-12-06 (D139), on his own ground (D84): *"Players and maps both
+need significant assets/styling. The game is not supposed to be super
+detailed, but still want it to feel real in a fictional sense."* Three rows of
+Section 1's constraint table and the art direction of Section 4 are amended.
+
+| Was | Now |
+|---|---|
+| **External assets** - zero; no images, models, audio files or fonts | Free assets licensed **CC0** are admitted - rigged low-poly characters with animation clips, textures, props - and **one font** under the CC0 or the OFL. Every one is committed to the repo under `assets/`, served from the page's own origin (never hotlinked), listed with its author, source URL and licence in `assets/CREDITS.md`, and named on the menu's Credits page. Nothing else is fetched from anywhere but the pinned Three.js release, whose `examples/jsm` add-ons (the glTF loader) now come from the same pinned version on the same CDN |
+| **Geometry** - primitives and procedural geometry only | Primitives, procedural geometry, **and the admitted glTF models**. Collision, reach, the Warden's ground and every hit volume stay procedural and are never read off a model's mesh: a model is a picture of a body, not the body |
+| **Section 4, line 103** - no rigged skeletal animation, primitive limb groups only | Rigged skeletal animation **is** admitted (20.34 already let Block O in), from the admitted clips, blended - the game's state machine picks the clip, an `AnimationMixer` crossfades. Faces, hair and cloth still are not built by hand; a model that has them is taken as it is |
+| **Section 4** - stylized cartoon realism, saturated palette, exaggerated proportions, toon shading with inverted-hull outlines | **Darker and grittier, real in a fictional sense**: realistic proportions, grime, worn and textured surfaces, fog that is felt, hard shadows. Low detail is fine and intended; a surface should read as concrete, rusted steel or wet asphalt rather than as a coloured box. The toon gradient and the inverted hull go where they fight the look; the silhouettes stay readable |
+
+**What does not change.** Section 4.2 is the core mechanic and stands as
+written: the Shade's rim and edge are still driven by the smoothed visibility
+value every frame, near-black at 0, fully lit at 100, on whatever figure she
+is. Section 4.1's budget stands in spirit - the frame-budget check is the
+judge, at every quality level, and a light that casts a shadow is a cost the
+job adding it measures. The Warden still reads orange against the dark at
+range; the sites, the routes and the vent mouths still read from where the
+checks stand (B7, the route-light and vent-contrast checks) - darker is a
+mood, not permission to hide what the player must see.
+
+Sections 1 and 4 above are left as they were written; this routine may only
+append to Section 20 (PLAN.md), so the amended rules live here. A reader of
+either section must read this entry with it.

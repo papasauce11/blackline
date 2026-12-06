@@ -192,6 +192,17 @@ because a feel is judged by playing. The next ones the queue holds are J2
 (hit-stop and shake), J9 (the sprint FOV kick and the crouch camera) and L1's
 stick curves.
 
+### D139 — Real assets, a darker and grittier look, and movement that feels fluid (Josh, 2026-12-06)
+Josh, in his session of 2026-12-06, asked *"How close are we to something live? Visuals and styling still need a lot of work. Not sure the actual user gameplay is polished much either."* The lead's answer: the link works, but two weeks of runs had gone mostly into the test harness (256 commits since 2026-11-22, about half of them stamps, records and handoff rewrites; 147 test-file changes against 9 to the figure files), nothing queued would change what a player sees, and the largest single cap on the look was the spec's own rule - *"External assets: Zero. No images, no models, no audio files, no fonts beyond system stack"*, primitives only, and no rigged skeletal animation. Three questions were put to him and he answered in one message:
+
+1. **Assets - decided: (a).** The zero-asset rule is lifted for **free assets licensed CC0** (and the OFL for a font): low-poly rigged characters with animation clips, textures, props and one font, **credited in the game**. Recommended by the lead as the only way past figures built of boxes and capsules. Not taken: (b) stay procedural and spend the effort on silhouettes, colour, props and light; (c) leave it.
+2. **Look - decided: (b), darker and grittier: grime, fog, hard shadows.** Not taken: (a) stylised low-poly with strong colour and light (the lead's recommendation); (c) graphic-novel, heavy outlines and a limited palette. In his words: *"Players and maps both need significant assets/styling. The game is not supposed to be super detailed, but still want it to feel real in a fictional sense."*
+3. **Feel:** *"It should feel fluid and smooth and somewhat realistic even though there is an awareness this is a casual vibe game. Right now feels janky and unrealistic."*
+
+**decided:** both figures and both maps are restyled with CC0 assets toward a gritty, fog-and-hard-shadow look that reads as real without detail for its own sake, and movement and the camera are made fluid. Spec **20.37** amends Sections 1 and 4 to match. Block R in `QUEUE.md` carries the work, ordered by the PM (P26 onward). The same message gave **this session five hours and up to four builders at once, today only**; D79's hour and D81's cap are unchanged for the routine.
+
+What stays: every gameplay rule the checks hold - collision, reach, the Warden's ground, hit volumes, AI - is untouched by a restyle, and a check that asserted the *procedural* figure's structure is rewritten to the new figure in the job that replaces it, saying in its header what it now proves, with a break that reds it. A tuning that changes how moving or fighting handles (speed, acceleration, jump, climb, weight, time to kill) is still his under D84 and is asked, with the live link to feel it on; smoothing that makes a move do what it already means to (an animation blend, a camera that eases instead of snapping) is the lead's, against this decision's direction.
+
 ---
 
 ## Provisional — done as recommended, override any time
@@ -5734,3 +5745,64 @@ touches it:** a per-check `ms` is only comparable against another run of **the
 same subset**. H41 already says a wall clock on this renderer is not a verdict;
 this is the weaker and more tempting version - a wall clock on this renderer is
 not even a comparison, unless what ran in front of it was the same.
+
+## P26 - Block R goes first, and takes the 17:00 run; J5a's pin moves; K18 and K17 park; Block O is superseded where a CC0 rig does its work (2026-12-06, the PM)
+
+Called by the lead in Josh's session of 2026-12-06, after D139. **Block R**
+("real in a fictional sense") goes ahead of all game-facing work: it is the
+only work in the queue that answers the sponsor's complaint, and the shortest
+path to something his friends can play. **The 17:00 run takes Block R, not
+J5a.** J5a's pin moves to *the first routine run after R10's verify, or the
+first run on or after 2026-12-13, whichever comes first*: its method reads the
+frozen check against P18's 180-frame line, and skinned figures, shadows and fog
+change frame cost, so a table taken today would be stale within the week.
+Passing it at 17:00 is this call, not a silent pass under P24, and that run's
+PROGRESS entry says so. **K18** parks behind the block (latent, no symptom,
+already red and reverted once). **K17** parks behind R9, the controller-feel
+job: it is live but small, and a job that changes movement moves its
+measurement - re-measure after. **Block O:** O1b, O1c, O2 and O3 are closed as
+superseded by D139 (a CC0 rig brings its own skeleton, skinning, poses and
+locomotion clips); O4 (climb IK), O5 (ragdoll on bones), O6 (galleries) and O7
+(skinning cost) are re-pointed into Block R against the new rig; O1a's
+`skeleton.js` and its check stay untouched and green until R11 deletes the
+procedural figure.
+
+## P27 - A check whose fact the spec no longer holds is rewritten on a declared list; the new look lands behind a default-off switch and flips in its own job (2026-12-06, the PM)
+
+"Never weaken a check to make it pass" forbids changing a check so that a
+regression gets through. D139 changed what is true, so a check asserting
+twelve meshes and six hulls per figure becomes a false statement about the
+spec rather than a guard - O1b's entry already set that precedent for O1a's
+clause (c). Such a check may be rewritten or retired **in the job that changes
+the fact**, on three conditions: (1) the list is declared in the brief
+**before** the build, and a red off the list is a real red - fix or revert;
+(2) each rewritten check's header says what it now proves and keeps a break
+that reds it, and each retired one is named in the PROGRESS entry as old
+claim to new claim, so the audit's "less strict this week" diff has its
+answer; (3) every gameplay check - collision, reach, hit volumes, AI, the
+shipped replays - passes **unchanged** across the change, which is the proof
+that the new figure is a picture and not a body. **Sequence:** the new figures
+and look land behind a default-off switch (`?look=real`, so Josh sees them
+live the day they land) and touch no calibrated check; **R10** flips the
+default with its declared list; **R11** deletes the procedural figure within
+two runs of R10's verify - two figure paths are not maintained.
+
+## P28 - Block R's protocol (2026-12-06, the PM)
+
+Landing **freezes at the start of the run's one verify** (so a green verify
+with nothing after it lets the next gate skip). The **census set per job** is
+required only where a job touches geometry, collision, movement or AI; a job
+that touches only visual modules behind the default-off switch proves with its
+new check, its break and the touched modules' checks, and the batch verify
+carries the census. **One check and one PROGRESS entry of about fifteen lines
+per job; one stamp per run**, at the Record batch; **no new hygiene job** is
+opened during the block unless it fixes a red gate - a finding goes in as one
+QUEUE line. **Kept:** the 600-line cap (`src/main.js` is at 597, so no R job
+adds to it, and H161 is promoted as named by a game-facing job), P2's one
+verify per run, and P23 as written - R8 must leave every shipped replay
+byte-identical, and R9 names the fixtures it will re-record in its brief.
+**Added:** the verify is held **under 120 minutes** for the block - shadows and
+fog stay off under `cheapPicture` and for every check that reads no pixel, and
+a verify over 120 minutes makes H171 eligible at once; and **CC0 only** (the
+OFL for the one font, per D139), checked at the source page per asset and
+held by the manifest check - Mixamo is not CC0 and is out.
