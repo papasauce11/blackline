@@ -80,6 +80,7 @@ import { register as registerBreathDrawn } from './breathdrawn.js';
 import { register as registerPositionCensus } from './positioncensus.js';
 import { register as registerAnimation } from './animation.js';
 import { register as registerLook } from './look.js';
+import { register as registerLookAtmosphere } from './lookatmos.js';
 import { register as registerPoseEye } from './poseeye.js';
 import { register as registerStrikeRepeat } from './strikerepeat.js';
 import { register as registerMaterials } from './materials.js';
@@ -452,4 +453,6 @@ export function registerAutoTests(debugTools) {
   registerPadGlyphs(debugTools);
   // O1a: both figures carry a skeleton as plain data, each bone within a millimetre of the joint read off the built figure, one root and no cycle, and nothing added to the scene the renderer walks; it builds two figures of its own and draws no frame.
   registerSkeleton(debugTools);
+  // R3: the real look's fog, shadow type, tone mapping and grade are this map's own numbers, the shadow's edge is narrower than classic's, and classic puts back every value and the same pixels; it renders a few frames of its own and ends in classic.
+  registerLookAtmosphere(debugTools);
 }

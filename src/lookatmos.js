@@ -1,0 +1,136 @@
+/**
+ * BLACKLINE - lookatmos.js
+ *
+ * The real look's atmosphere (R3, D139, spec 20.37): fog you can feel, hard
+ * shadows, filmic tone mapping and a grade. Josh's brief for Block R is
+ * darker and grittier - grime, fog, hard shadows, real in a fictional sense -
+ * and this is the half of it that is light rather than surface.
+ *
+ * Subscribed to `onLook` (look.js): `real` puts it on, `classic` takes it
+ * off, and nothing here reads the look once and keeps it. What it touches is
+ * saved when this is installed, before the first switch, and `classic` writes
+ * those saved values back - the same fog **object**, the same background, the
+ * shadow type, the tone mapping and its exposure, every light's colour and
+ * intensity and the grade's amount - so the page that asserts the real look
+ * hands back the page it was given (F2).
+ *
+ * What it does not touch: the one shadow caster (`exactly-one-shadow-caster`
+ * holds it, and the key is still the only light that casts), the shadow map's
+ * size (the quality preset's), and the post pipeline's alpha, which is the
+ * bloom mask. The grade itself is post.js's composite; this sets its amount.
+ * Where post draws nothing (quality `low`, the setting off) the grade is
+ * absent and the renderer's own tone mapping is all of the filmic curve.
+ *
+ * Layering (Section 3.1): three, config and look.js. No system is touched.
+ */
+
+import * as THREE from 'three';
+import { CONFIG } from './config.js';
+import { lookIsReal, onLook } from './look.js';
+
+const TONE_MAPPINGS = {
+  ACESFilmic: THREE.ACESFilmicToneMapping,
+  Neutral: THREE.NeutralToneMapping,
+  None: THREE.NoToneMapping,
+};
+const SHADOW_TYPES = { PCF: THREE.PCFShadowMap, PCFSoft: THREE.PCFSoftShadowMap };
+
+/** The scene's lights, split by what each is in the rig `addLightRig` builds. */
+function rigOf(scene, keyLight) {
+  const rig = { hemispheres: [], fills: [] };
+  scene.traverse((node) => {
+    if (node.isHemisphereLight) rig.hemispheres.push(node);
+    else if (node.isDirectionalLight && node !== keyLight) rig.fills.push(node);
+  });
+  return rig;
+}
+
+/**
+ * @param {object} root
+ * @param {THREE.WebGLRenderer} root.renderer
+ * @param {THREE.Scene} root.scene
+ * @param {object} root.post the post pipeline (post.js): its composite's uniforms carry the grade
+ * @param {string} root.mapId which map's numbers (`CONFIG.lookAtmosphere[mapId]`)
+ * @param {THREE.DirectionalLight} root.keyLight the map's one shadow caster
+ * @returns {{ apply: (real: boolean) => void, dispose: () => void }}
+ */
+export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }) {
+  const N = CONFIG.lookAtmosphere;
+  const M = N[mapId];
+  // A map with no numbers draws its classic atmosphere in either look rather
+  // than a stranger's: the switch is still installed, and it changes nothing.
+  const grade = post.uniforms.composite;
+
+  const rig = rigOf(scene, keyLight);
+  const lights = [keyLight, ...rig.hemispheres, ...rig.fills].filter(Boolean);
+  // Everything the real look moves, as it is now - before the first switch.
+  const saved = {
+    fog: scene.fog,
+    background: scene.background,
+    shadowType: renderer.shadowMap.type,
+    toneMapping: renderer.toneMapping,
+    exposure: renderer.toneMappingExposure,
+    lights: lights.map((light) => ({
+      light,
+      color: light.color.clone(),
+      intensity: light.intensity,
+    })),
+  };
+
+  // A recompile, once per switch: the shadow filter and the tone curve are
+  // compiled into every material's program.
+  const recompile = () => {
+    scene.traverse((node) => {
+      const m = node.material;
+      if (!m) return;
+      for (const material of Array.isArray(m) ? m : [m]) material.needsUpdate = true;
+    });
+  };
+
+  const scaleOf = (light) => (light === keyLight ? M.keyScale : light.isHemisphereLight ? M.hemisphereScale : M.fillScale);
+
+  const toReal = () => {
+    scene.fog = new THREE.FogExp2(M.fogColor, M.fogDensity);
+    scene.background = new THREE.Color(M.background);
+    renderer.shadowMap.type = SHADOW_TYPES[N.shadowType];
+    renderer.toneMapping = TONE_MAPPINGS[N.toneMapping];
+    renderer.toneMappingExposure = N.exposure;
+    for (const { light, intensity } of saved.lights) {
+      light.intensity = intensity * scaleOf(light);
+      if (light === keyLight) light.color.set(M.keyColor);
+    }
+    grade.gradeAmount.value = 1;
+  };
+
+  const toClassic = () => {
+    scene.fog = saved.fog;
+    scene.background = saved.background;
+    renderer.shadowMap.type = saved.shadowType;
+    renderer.toneMapping = saved.toneMapping;
+    renderer.toneMappingExposure = saved.exposure;
+    for (const { light, color, intensity } of saved.lights) {
+      light.color.copy(color);
+      light.intensity = intensity;
+    }
+    grade.gradeAmount.value = 0;
+  };
+
+  let on = false;
+  const apply = (real) => {
+    if (!M || real === on) return;
+    on = real;
+    if (real) toReal();
+    else toClassic();
+    recompile();
+  };
+
+  apply(lookIsReal());
+  const off = onLook((name) => apply(name === 'real'));
+  return {
+    apply,
+    dispose() {
+      off();
+      apply(false);
+    },
+  };
+}

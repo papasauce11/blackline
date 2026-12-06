@@ -33,6 +33,7 @@ import { createPost } from './post.js';
 import { createXray } from './xray.js';
 import { createCameraFeed } from './camerafeed.js';
 import { installQuality } from './quality.js';
+import { installLookAtmosphere } from './lookatmos.js';
 import { saveSettings } from './settingsstore.js';
 import { loadBindings } from './bindingstore.js';
 import { wireMatchEvents } from './wiring.js';
@@ -323,6 +324,8 @@ export async function bootWorld({
   // reading moves, so there is nothing to assign here - and assigning the
   // return value would replace that record with the thinner one it hands back.
   installQuality({ renderer, post, scene, map, debugState, onProbed: () => saveSettings() });
+  // R3: the real look's fog, hard shadows and grade, put on and taken off by `look.js` - after the quality preset, whose shadow map it leaves alone.
+  installLookAtmosphere({ renderer, scene, post, mapId, keyLight: map.keyLight });
 
   const debugTools = new DebugTools({ input, emitter, debugState, harness });
   registerAssertions(debugTools, harness);

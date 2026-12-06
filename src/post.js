@@ -2,10 +2,15 @@
  * BLACKLINE - post.js
  *
  * Post-processing (E6, D10): a bloom on the emissives and a vignette on the
- * frame's edge, and nothing else - no tone mapping, no colour grade; the
- * toon look is the scene's and this only adds light where the scene
- * already emits it and takes a little off the corners. Off, `render()` is
- * `renderer.render()` and nothing here costs a draw call.
+ * frame's edge - the toon look is the scene's and this only adds light where
+ * the scene already emits it and takes a little off the corners. Off,
+ * `render()` is `renderer.render()` and nothing here costs a draw call.
+ *
+ * And, under the real look only (R3, D139), the renderer's filmic tone
+ * mapping and a colour grade, both in the composite: the scene target is a
+ * render target and three never tone-maps one, so the curve is applied here,
+ * once, and `gradeAmount` 0 (classic) compiles to the composite this file
+ * always had, pixel for pixel.
  *
  * Four passes over the scene's frame, all in one file because three's
  * EffectComposer lives in the addons bundle index.html deliberately does
@@ -47,6 +52,8 @@ import { postEnabled } from './quality.js';
 import { NIGHT_VISION_GLSL, createNightVision } from './nightvision.js';
 
 const PP = CONFIG.render.post;
+/** The real look's grade numbers (R3); `gradeAmount` is what switches them on. */
+const GR = CONFIG.lookAtmosphere.grade;
 
 /** The layer the feedback quad draws on, over the composite (`render.overlayLayer`). */
 const OVERLAY_LAYER = CONFIG.render.overlayLayer;
@@ -94,10 +101,31 @@ uniform float vignetteInner;
 uniform float vignetteOuter;
 uniform float vignetteStrength;
 uniform float aspect;
+uniform float gradeAmount;
+uniform float gradeSaturation;
+uniform float gradeContrast;
+uniform float gradeLift;
+uniform vec3 gradeShadowTint;
+uniform float gradeTintBelow;
+uniform float gradeGrain;
+uniform float gradeFrame;
 varying vec2 vUv;
 #ifdef NIGHT_VISION
 ${NIGHT_VISION_GLSL}
 #endif
+// R3: the real look's grade, on the tone-mapped linear frame. The grain's
+// hash is the pixel and the frame counter post owns, never a clock.
+vec3 grade( vec3 c, vec2 frag ) {
+  float luma = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
+  vec3 g = mix( vec3( luma ), c, gradeSaturation );
+  // A power about the 18% grey, not a line through it: a line crushes everything under a sixteenth to black, and this game lives there.
+  g = 0.18 * pow( max( g, 1e-5 ) / 0.18, vec3( gradeContrast ) );
+  g *= mix( gradeShadowTint, vec3( 1.0 ), smoothstep( 0.0, gradeTintBelow, luma ) );
+  g += gradeLift;
+  float h = fract( sin( dot( frag + gradeFrame * 17.0, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
+  g *= 1.0 + ( h - 0.5 ) * gradeGrain;
+  return mix( c, g, gradeAmount );
+}
 void main() {
   vec3 c = texture2D( tScene, vUv ).rgb + texture2D( tBloom, vUv ).rgb * strength;
   #ifdef NIGHT_VISION
@@ -109,6 +137,8 @@ void main() {
   float edge = smoothstep( vignetteInner, vignetteOuter, r );
   c *= 1.0 - vignetteStrength * edge;
   gl_FragColor = vec4( c, 1.0 );
+  #include <tonemapping_fragment>
+  if ( gradeAmount > 0.0 ) gl_FragColor.rgb = grade( gl_FragColor.rgb, gl_FragCoord.xy );
   #include <colorspace_fragment>
 }`;
 
@@ -149,6 +179,9 @@ export function createPost(renderer) {
       strength: { value: PP.bloomStrength },
       vignetteInner: { value: PP.vignetteInner }, vignetteOuter: { value: PP.vignetteOuter },
       vignetteStrength: { value: PP.vignetteStrength }, aspect: { value: size.x / size.y },
+      gradeAmount: { value: 0 }, gradeSaturation: { value: GR.saturation }, gradeContrast: { value: GR.contrast },
+      gradeLift: { value: GR.lift }, gradeShadowTint: { value: new THREE.Vector3(...GR.shadowTint) },
+      gradeTintBelow: { value: GR.tintBelow }, gradeGrain: { value: GR.grain }, gradeFrame: { value: 0 },
     },
   };
   const material = (fragment, u) => new THREE.ShaderMaterial({ vertexShader: VERTEX, fragmentShader: fragment, uniforms: u, depthTest: false, depthWrite: false });
@@ -168,6 +201,7 @@ export function createPost(renderer) {
     defines: { NIGHT_VISION: '' }, depthTest: false, depthWrite: false,
   });
 
+  let frames = 0;
   const pass = (mat, to) => {
     quad.material = mat;
     renderer.setRenderTarget(to);
@@ -302,6 +336,9 @@ export function createPost(renderer) {
         }
         uniforms.composite.tScene.value = scene.texture;
         uniforms.composite.tBloom.value = from.texture;
+        // The grain's frame: wraps well inside a float's exact integers.
+        frames = (frames + 1) & 1023;
+        uniforms.composite.gradeFrame.value = frames;
         pass(goggles ? nightMaterial : compositeMaterial, null);
 
         silhouettes(world, camera);

@@ -329,6 +329,68 @@ export const CONFIG = {
   },
 
   // -------------------------------------------------------------------------
+  // The real look's atmosphere (R3, D139, spec 20.37): fog, hard shadows,
+  // filmic tone mapping and a grade, on while `look()` is `real` and gone,
+  // value for value, in `classic` (lookatmos.js). Sponsor's brief: darker and
+  // grittier, grime and fog and hard shadows, real in a fictional sense.
+  //
+  // Darker is a mood and not permission to hide (20.37): the route strips and
+  // the vent mouths still have to read, which is why the key is raised as the
+  // ambient is cut - the shadows get darker, the lit ground does not.
+  // -------------------------------------------------------------------------
+  lookAtmosphere: {
+    /** The shadow filter: `PCF` is a one-texel edge at the preset's own map size, against classic's `PCFSoft` blur. */
+    shadowType: 'PCF',
+    /** Filmic roll-off and desaturation: the grit Section 4 refused for the toon look and D139 retires for this one. */
+    toneMapping: 'ACESFilmic',
+    /** ACES takes about a third off a mid grey, so a little over 1 keeps the lit floor where the lamps left it. */
+    exposure: 2.5,
+    /**
+     * Post's composite, after the filmic curve and in linear light. `saturation`
+     * is the grime (a quarter of the colour gone), `contrast` a power about the
+     * 18% grey (a line would crush the dark game to black), `lift` a hair of black so a shadow is dark and not a hole,
+     * `shadowTint` the cool the darks lean to (it multiplies below `tintBelow`
+     * linear luma), and `grain` the fine multiplicative noise - a fraction of
+     * the pixel's own value, so it does not read in the darks where an additive
+     * one would be a staircase.
+     */
+    grade: {
+      saturation: 0.75,
+      contrast: 1.1,
+      lift: 0.002,
+      shadowTint: [0.88, 0.97, 1.08],
+      tintBelow: 0.08,
+      grain: 0.05,
+    },
+    /**
+     * The plant: a cold grey-green key, fog the colour of the concrete dust.
+     * `fogDensity` is FogExp2's: a body 20m off is a third gone, 40m is nearly
+     * the fog's own colour - felt, with the far side of a room still read.
+     * `keyScale`, `hemisphereScale` and `fillScale` multiply the map's own
+     * intensities, so the rig's balance (`maps/*data.js`) stays the map's.
+     */
+    plant: {
+      fogColor: 0x141a18,
+      fogDensity: 0.035,
+      background: 0x141a18,
+      keyColor: 0xa4bdb0,
+      keyScale: 1.25,
+      hemisphereScale: 0.45,
+      fillScale: 0.6,
+    },
+    /** The yard: moonlight, blue-white and hard; the sky's fill is cut harder because the masts, not the sky, are what light a site. */
+    yard: {
+      fogColor: 0x0f1521,
+      fogDensity: 0.03,
+      background: 0x0f1521,
+      keyColor: 0xb4ccff,
+      keyScale: 1.3,
+      hemisphereScale: 0.5,
+      fillScale: 0.6,
+    },
+  },
+
+  // -------------------------------------------------------------------------
   // Quality presets (H10). The five things that cost a frame, three settings
   // of them, and the numbers the probe picks a setting from.
   //
