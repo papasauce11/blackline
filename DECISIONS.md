@@ -5930,6 +5930,54 @@ at 04:50 says so rather than waiting on it.
 **Not Josh's** (D84): verify policy. The rule it leaves: a session's length
 does not earn a second verify; a ninth job does.
 
+## P30 - Seven working rules for the org: neighbour checks, a smoke per landing, a lead who never probes, RUN-LOG.md, proven jobs on their own branches, a closing checklist, and when the PM is called (2026-12-06, Josh; written by the lead on 2026-12-07)
+
+Josh, 2026-12-06, after asking how the team could work better, said yes to all
+seven ("add all suggestions"). They bind every lead, the routine's and a human session's alike. Where
+an earlier P says otherwise, this one wins; P29 (1)'s "pushed as it lands" is
+replaced by clause 5.
+
+1. **Neighbour check.** After a job proves, the runner also runs the checks of
+   every job that touched the same files or systems (`git log --format=%s --
+   <the job's files>` names them; the census set covers movement, collision,
+   geometry and AI). The brief names the neighbours; a red there is the job's.
+2. **A smoke on each landing, the full verify once a run.** When a job is
+   merged into `phases-14-45`, the runner runs a smoke at the merged tip:
+   `--runs 1 --map plant --map yard --subset "^(<census set>|<the job's
+   check>|<its neighbours>)"`. The full two-run verify stays once a run (P2),
+   under 120 minutes (P28). **Plant and yard as two parallel runners: not
+   taken.** H11 measured it: software GL is all-core, so a second runner
+   doubled the plant run (2,215,508 ms against 1,105,958 ms) and made every
+   timing a number about a busy machine. One suite at a time stands.
+3. **The lead designs and reviews; the runner probes.** Every `npm run probe`,
+   subset, smoke and verify the lead needs goes through the `blackline-runner`.
+   The lead reads its summary and the reds verbatim, never the raw report. (A
+   builder measuring a floor while it builds, with the suite idle, is
+   unchanged.)
+4. **RUN-LOG.md** at the repo root is the handoff note: one line per dispatch
+   and per result, with the time, the job, the agent, the worktree or commit,
+   and the verdict. A lead that picks up a run reads it first and finishes
+   what it shows unfinished; a lead that stops leaves it current. It holds
+   one run: the next run's lead replaces its body after reading it.
+5. **A proven job is pushed to its own branch at once; live gets it only after
+   the full verify.** The branch is `job/<id>` (`git push origin
+   <hash>:refs/heads/job/<id>`). `phases-14-45` deploys the live game, so it is
+   pushed only by the `Record batch` commit of a green verify (the run's, or
+   a gate that verifies an earlier batch), never by a job. A batch the budget
+   leaves unverified (P2's `## UNVERIFIED BATCH`) stays in the local tree and
+   on its job branches until the next gate verifies it; a `BROKEN BASE`, audit
+   or record-only commit is pushed only when the branch holds no unverified
+   job. The
+   job branches are deleted on the remote once their batch is verified.
+6. **The lead's closing checklist**, in order, before any summary: re-enable
+   every scheduled task the session paused; push (clause 5); update QUEUE.md;
+   update RUN-LOG.md; remove the verified batch's worktrees and branches (P2).
+7. **When the PM is called** - only for: the verify count or schedule of a run
+   or sitting; a reorder of QUEUE.md; two rules that conflict; plus what the
+   PM's role file already names (which of two viable designs, split / park /
+   abandon, a problem tried twice and failed). Never for a pick, a spec, a
+   review or code; never for Josh's ground (D84).
+
 ## P31 - R10 waits on Josh's word after he has played the real look; its test groundwork goes first as R10a, then R12 and R13 behind the switch (2026-12-07, the PM)
 
 Called by the lead at about 02:10 in Josh's second session, with the sitting's
