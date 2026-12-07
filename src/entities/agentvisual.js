@@ -140,6 +140,8 @@ export const VISUAL = {
     // by the weight of the landing or the climb that dipped it (B8).
     const squash = S.landing.squash * Math.max(0, Math.min(1, -this._dip / S.camera.landDip));
     this.mesh.scale.y = (this.height / S.standHeight) * (1 - squash);
+    // The real look's rig is drawn at scale 1: its crouch clip does the lowering (R1b).
+    if (this._rig) this._rig.fit(this);
 
     this._animate(wallDt);
     this._updateGroundBlob(feet);

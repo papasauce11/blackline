@@ -28,6 +28,9 @@
  * clip name the file does not hold is a throw at creation - a T-pose that
  * nobody saw is the failure this refuses.
  *
+ * **Pace.** With a `locomotion` table the playing clip's timeScale follows the
+ * ground speed it is given (`setGroundSpeed`), so the feet keep up with the body.
+ *
  * Layering (Section 3.1): three, config and agentmesh.js (the rim).
  */
 
@@ -87,10 +90,11 @@ function createBodyMaterial({ gradientMap, map, tint, rim }) {
  * @param {number} o.height metres the figure's skinned bounds are scaled to
  * @param {Object<string, string|{clip: string, loop?: boolean, clamp?: boolean}>} o.clipMap state -> clip, with a `fallback`
  * @param {number} [o.fadeSeconds]
+ * @param {{speeds: Object<string, number>, minScale: number, maxScale: number}} [o.locomotion] clip -> the m/s it strides at
  * @param {THREE.Texture} o.gradientMap
  * @param {{tint?: number, outlineWidth?: number}} [o.palette]
  */
-export function createRigFigure({ scene, animations, height, clipMap, fadeSeconds = 0.2, gradientMap, palette = {} }) {
+export function createRigFigure({ scene, animations, height, clipMap, fadeSeconds = 0.2, gradientMap, palette = {}, locomotion = null }) {
   // The names first: nothing is built for a map that cannot be played.
   const rows = {};
   const clips = new Map(animations.map((clip) => [clip.name, clip]));
@@ -188,12 +192,23 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
       const key = rows[state] ? state : 'fallback';
       if (key === currentState) return;
       const next = actionFor(row);
+      // Two states on one clip (the climb's stand-ins) carry on; a restart would pop.
+      if (next === current) { currentState = key; currentClip = row.clip; return; }
       next.reset();
       next.play();
       if (current && current !== next) next.crossFadeFrom(current, fadeSeconds, false);
       current = next;
       currentState = key;
       currentClip = row.clip;
+    },
+    /**
+     * Pace the playing clip to the ground: a locomotion clip runs at speed
+     * over the speed it was made at (clamped), any other at 1.
+     */
+    setGroundSpeed(speed) {
+      if (!current) return;
+      const natural = locomotion?.speeds[currentClip];
+      current.timeScale = natural ? Math.min(locomotion.maxScale, Math.max(locomotion.minScale, speed / natural)) : 1;
     },
     update(wallDt) {
       mixer.update(wallDt);

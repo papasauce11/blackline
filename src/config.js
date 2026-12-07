@@ -411,10 +411,16 @@ export const CONFIG = {
     realShade: {
       /**
        * The manifest path of the rigged model, or null: with null nothing
-       * attaches and the real look still draws the procedural Shade. R1b
-       * names the Quaternius file here (a row of assets/manifest.json).
+       * attaches and the real look still draws the procedural Shade. R1b names
+       * Quaternius's free female base body (provisional, Josh may swap it):
+       * 65 bones, no animations.
        */
-      model: null,
+      model: 'assets/models/quaternius-body-female.glb',
+      /**
+       * The clips file: no mesh, the body's own skeleton as a node tree and 27
+       * clips, bound to the body by bone name. null takes the body's own.
+       */
+      clips: 'assets/models/quaternius-clips.glb',
       /** The capsule's standing height (`shade.standHeight`), which the skinned bounds are scaled to; a check holds the two together. */
       height: 1.85,
       /** Seconds one clip crossfades into the next. */
@@ -424,30 +430,67 @@ export const CONFIG = {
       /** Metres the inverted-hull outline stands off the skinned body, along the normal after skinning: `FIGURE.outline`'s width, 4mm. */
       outlineWidth: 0.004,
       /**
-       * The state to the clip it plays, by the Quaternius Universal Animation
-       * Library's names as best they were known when this was written. **R1b
-       * confirms every name against the real file**: `createRigFigure` throws
-       * on a name the file does not hold, so a wrong guess is a red boot and
-       * never a T-pose. A string is a looping clip; `{ clip, loop: false,
-       * clamp: true }` plays once and holds its last pose. `fallback` stands
-       * in for any state with no row.
+       * The state to the clip it plays, every name read off the clips file
+       * (R1b; `createRigFigure` throws on a name the file does not hold, so a
+       * wrong one is a red boot and never a T-pose). A string is a looping
+       * clip; `{ clip, loop: false, clamp: true }` plays once and holds its
+       * last pose. `fallback` stands in for any state with no row.
+       *
+       * The free pack is short of climbing, so **stand-ins**: `vault`,
+       * `mantle`, `grab`, `hang` and `pullup` all play `ClimbUp_1m` (one
+       * action, so grab to hang to pull-up carries on and never restarts it).
+       * `walk` is the jog, because `walkSpeed` is 3.5m/s; `Walk_Loop` is in
+       * the file for a slower gait nobody asks for yet. `slide` is
+       * `Slide_Loop` alone: `Slide_Start` and `Slide_Exit` need the edges the
+       * state machine does not give a picture. `hit` and `interact` have no
+       * Shade state naming them yet (the defuse holds a stand, R-later).
        */
       clipMap: {
         idle: 'Idle_Loop',
-        walk: 'Walk_Loop',
+        walk: 'Jog_Fwd_Loop',
         sprint: 'Sprint_Loop',
         crouch: 'Crouch_Idle_Loop',
         crouchWalk: 'Crouch_Fwd_Loop',
+        jump: { clip: 'Jump_Start', loop: false, clamp: true },
         fall: 'Jump_Loop',
         land: { clip: 'Jump_Land', loop: false, clamp: true },
         slide: 'Slide_Loop',
-        vault: { clip: 'Vault', loop: false, clamp: true },
-        mantle: { clip: 'ClimbUp_1m_RM', loop: false, clamp: true },
-        grab: { clip: 'Hang_Start', loop: false, clamp: true },
-        hang: 'Hang_Idle_Loop',
-        pullup: { clip: 'ClimbUp_2m_RM', loop: false, clamp: true },
+        vault: { clip: 'ClimbUp_1m', loop: false, clamp: true },
+        mantle: { clip: 'ClimbUp_1m', loop: false, clamp: true },
+        grab: { clip: 'ClimbUp_1m', loop: false, clamp: true },
+        hang: { clip: 'ClimbUp_1m', loop: false, clamp: true },
+        pullup: { clip: 'ClimbUp_1m', loop: false, clamp: true },
         death: { clip: 'Death01', loop: false, clamp: true },
+        hit: { clip: 'Hit_Chest', loop: false, clamp: true },
+        interact: 'Fixing_Kneeling',
         fallback: 'Idle_Loop',
+      },
+      /**
+       * Feet that do not skate: a locomotion clip plays at the Shade's
+       * horizontal speed over the speed the clip was made at, clamped. Each
+       * natural speed is a first guess (metres a second the clip's stride
+       * covers at timeScale 1) for a person to tune by eye; the jog, sprint
+       * and crouch-walk it is paired with run at 3.5, 6.5 and 1.6.
+       */
+      locomotion: {
+        speeds: { Walk_Loop: 1.4, Jog_Fwd_Loop: 3.4, Sprint_Loop: 6.2, Crouch_Fwd_Loop: 1.3 },
+        minScale: 0.6,
+        maxScale: 1.6,
+      },
+      /**
+       * The body turns to face where it moves (presentation only: the
+       * capsule's `yaw`, camera-locked, is untouched). The free clips have no
+       * strafe or backward cycle, so a sideways or backward move with a
+       * forward cycle would read as fake; the rig turns instead, and a
+       * backward step turns it round.
+       */
+      turn: {
+        /** The fastest the rig turns, radians a second; nearer its target it eases (rate x the angle left). */
+        rate: 12,
+        /** Horizontal metres a second below which the rig faces where the mesh does. */
+        minSpeed: 0.5,
+        /** The rig's yaw on the mesh at rest: the model faces +Z and the Shade's forward is -Z (the file's ball_l sits 0.14m in front of foot_l, in +z). */
+        facing: Math.PI,
       },
     },
     /**

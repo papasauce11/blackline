@@ -21,16 +21,24 @@
  * Shade; with a manifest path it attaches at boot in the real look and on the
  * first switch to real otherwise, loading the file then.
  *
+ * R1b: the figure paces its locomotion clip to the ground speed, turns to face
+ * where she moves (the capsule's yaw untouched), and `fit` undoes the mesh's
+ * crouch squash on its own root, so the crouch clip is the whole lowering.
+ * While the file loads `shade._rigPending` is the promise a check awaits.
+ *
  * Layering (Section 3.1): config, look, assets, rigfigure.
  */
 
 import { CONFIG } from '../config.js';
 import { look, lookIsReal, onLook } from '../look.js';
-import { REAL_LOOK_ASSETS, cloneModel } from '../assets.js';
+import { REAL_LOOK_ASSETS, cloneModel, loadModel } from '../assets.js';
 import { createRigFigure } from './rigfigure.js';
 import { SHADE_STATE } from './agentstate.js';
 
 const R = CONFIG.look.realShade;
+const TAU = Math.PI * 2;
+/** An angle taken the short way round, into [-pi, pi). */
+const wrap = (angle) => angle - TAU * Math.round(angle / TAU);
 
 // The real look preloads its model with the rest of its files (assetsReady).
 if (R.model && !REAL_LOOK_ASSETS.includes(R.model)) REAL_LOOK_ASSETS.push(R.model);
@@ -39,7 +47,7 @@ if (R.model && !REAL_LOOK_ASSETS.includes(R.model)) REAL_LOOK_ASSETS.push(R.mode
 export function shadeClipState(shade, landing) {
   if (shade.ragdolled) return 'death';
   switch (shade.state) {
-    case SHADE_STATE.AIR: return 'fall';
+    case SHADE_STATE.AIR: return shade.velocity.y > 0 ? 'jump' : 'fall';
     case SHADE_STATE.SLIDE: return 'slide';
     case SHADE_STATE.VAULT: return 'vault';
     case SHADE_STATE.MANTLE: return 'mantle';
@@ -69,6 +77,9 @@ export function attachShadeRig(shade, figure) {
 
   let landing = 0;
   let wasAir = false;
+  // The rig's yaw on the mesh's facing: 0 at rest, the travel heading's
+  // difference from the camera's while it runs (R1b).
+  let turn = 0;
   const apply = (name) => {
     const real = name === 'real';
     for (const { child, visible } of children) child.visible = real ? false : visible;
@@ -89,11 +100,32 @@ export function attachShadeRig(shade, figure) {
       if (air || who.state !== SHADE_STATE.GROUND) landing = 0;
       else landing = Math.max(0, landing - wallDt);
       figure.play(shadeClipState(who, landing));
+      figure.setGroundSpeed(who.speed);
+
+      // Face where she goes. A timed move faces its wall, so only the free
+      // states follow the velocity; the shortest way round, rate-limited and
+      // eased, and never written to the capsule's yaw.
+      const free = !who.ragdolled && (who.state === SHADE_STATE.GROUND || air || who.state === SHADE_STATE.SLIDE);
+      const want = free && who.speed > R.turn.minSpeed ? wrap(Math.atan2(-who.velocity.x, -who.velocity.z) - who.yaw) : 0;
+      const gap = wrap(want - turn);
+      const rate = Math.max(-R.turn.rate, Math.min(R.turn.rate, gap * R.turn.rate)) * wallDt;
+      turn = wrap(turn + (Math.abs(rate) > Math.abs(gap) ? gap : rate));
+      figure.root.rotation.y = R.turn.facing + turn;
       figure.update(wallDt);
+    },
+    /**
+     * Called by updateVisual once the mesh's squash is written: the rig is
+     * drawn at scale 1 and its crouch clip does the lowering, so the squash
+     * is undone on the rig's root (presentation, real look only).
+     */
+    fit(who) {
+      if (!lookIsReal()) return;
+      figure.root.scale.y = 1 / (who.mesh.scale.y || 1);
     },
     detach() {
       unsubscribe();
       apply('classic');
+      figure.root.scale.y = 1;
       if (shade._rig === handle) shade._rig = null;
       figure.dispose();
     },
@@ -113,15 +145,17 @@ export async function watchShadeRig(shade, gradientMap) {
   let pending = null;
   const attach = () => {
     if (shade._rig || pending) return pending;
-    pending = cloneModel(R.model).then((gltf) => {
+    // The body and its clips are two files: the clips are bound by bone name.
+    pending = Promise.all([cloneModel(R.model), R.clips ? loadModel(R.clips) : null]).then(([body, clips]) => {
       const figure = createRigFigure({
-        scene: gltf.scene, animations: gltf.animations, height: R.height,
-        clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, gradientMap,
+        scene: body.scene, animations: (clips ?? body).animations, height: R.height,
+        clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, gradientMap, locomotion: R.locomotion,
       });
       attachShadeRig(shade, figure);
-    }).finally(() => { pending = null; });
+    }).finally(() => { pending = null; shade._rigPending = null; });
+    shade._rigPending = pending;
     return pending;
   };
-  onLook((name) => { if (name === 'real') attach(); });
+  onLook((name) => { if (name === 'real') attach()?.catch((error) => console.error('shaderig: the real figure did not attach', error)); });
   if (lookIsReal()) await attach();
 }
