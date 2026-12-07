@@ -503,6 +503,14 @@ export const CONFIG = {
       heading: 800,
       body: 500,
     },
+    /**
+     * The ragdoll's limbs on the rigged figures' bones (R13): which bone of the mannequin trails
+     * for each procedural limb group `ragdolllimbs.js` writes. Shared by the Shade and the Warden
+     * (one skeleton). The side is read off the file, not the name: the model faces +Z, so its
+     * `_l` bones sit at +x, and the rig's half turn onto the mesh's -Z puts them at the mesh's
+     * -x, which is where the procedural `armL` and `legL` hang.
+     */
+    ragdollBones: { head: 'Head', armL: 'upperarm_l', armR: 'upperarm_r', legL: 'thigh_l', legR: 'thigh_r' },
     realShade: {
       /**
        * The manifest path of the rigged model, or null: with null nothing

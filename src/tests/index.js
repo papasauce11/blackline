@@ -80,6 +80,7 @@ import { register as registerRealShade } from './realshade.js';
 import { register as registerWardenReal } from './wardenreal.js';
 import { register as registerHeadgear } from './headgear.js';
 import { register as registerRealActs } from './realacts.js';
+import { register as registerRealRagdoll } from './realragdoll.js';
 import { register as registerBreath } from './breath.js';
 import { register as registerBreathCensus } from './breathcensus.js';
 import { register as registerBreathDrawn } from './breathdrawn.js';
@@ -256,6 +257,7 @@ export function registerAutoTests(debugTools) {
   // R1c: the hood and the helmet on the real figures' Head bones, in their own material and hull; sets real, awaits the attach, ticks the rig, draws no frame, hands the look back.
   registerHeadgear(debugTools);
   registerRealActs(debugTools);
+  registerRealRagdoll(debugTools);
   // Beside it: the same hood over the same neck, at every phase of the
   // breath rather than the one phase the run arrived in (H31).
   registerBreath(debugTools);
