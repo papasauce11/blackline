@@ -29340,3 +29340,111 @@ is exactly the H53 seam that H52 paid seventy minutes for. One row, not four.
 confirmed against it (today's are guesses, flagged low confidence in the config), the hand
 bone's offset and rotation tuned against the rig's own axes, its manifest row, and the gallery
 to Josh - all of it behind his OK on the downloads, which is still unanswered.
+
+## R3b: shadows that read hard - the texel, not the filter (2026-12-06, the 17:00 run)
+
+**What was built.** The real look's shadow edge, hardened two ways, behind `?look=real`.
+R3 had already ruled out the obvious lever: three r180 draws `PCFShadowMap` and
+`PCFSoftShadowMap` identically, at every `radius` from 0 to 2. So the filter is not what
+makes the edge, and the arithmetic says what is - `CONFIG.render.shadowFrustum` is 104m by
+92m over a 1024 map, which is a **0.102m texel**, and that texel is the edge. R3b takes the
+texel: `CONFIG.lookAtmosphere` gains `shadowType: 'Basic'` (a one-tap filter, and cheaper
+than the PCF it replaces) and `shadowMapScale: 2` with `shadowMapMax: 4096`, so the real
+look's key light draws its depth at twice the live preset's size.
+
+**One owner, which is the part that took two tries.** The map's size is now computed in
+exactly one place, `applyKeyShadowMap` in `quality.js`, which both `applyQuality` and
+`lookatmos.js` come through. `setShadowMap` stays private behind it, keeping the rule that
+three caches the depth target at the light's first draw and a new size only takes if the old
+target is disposed. `lookatmos.js` never names a size at all; it passes the look.
+
+**Two bugs were found in the building, and both were the same bug twice.**
+
+- The first build had `lookatmos.js` set the size itself. That works until a player changes
+  quality: `applyQuality` writes the preset's size over it and the shadows go soft until the
+  next look switch. A job must not land a path that is known to break, so this was fixed
+  rather than filed - not with a hook, but by making one function the owner, so no two
+  callers can disagree.
+- With that done, `applyKeyShadowMap` still read `lookIsReal()` for itself, which meant
+  `dispose()` while the look was still `real` restored the **real**-sized map. The symptom
+  pointed at the cause: `apply(real)` is handed the look it is applying, so re-reading the
+  global inside was a second source of truth for the same fact. The look is now passed in,
+  and the case is correct by construction rather than by no caller doing it.
+
+**How it was proved.** Subset runs on both maps, `--runs 1 --map plant --map yard`.
+
+1. **The measurement, which set the tolerance.** With `Basic` and the map at 2x the medium
+   preset's 1024, the edge reads **5px on the plant and 4px on the yard** in a 1280x720
+   buffer, against R3's 15 and 3 with `PCF` at 1024, and against 19px and 3px classic. So the
+   plant's edge is **a third of what it was** and the yard's was already at the floor. The
+   check's new `REAL_EDGE_HARD` is **8** - the worst of the two plus three for noise, tight
+   enough that losing either lever reds it, where `REAL_EDGE_CEILING`'s "twice the worst"
+   would not bite at all.
+2. **Break (i)-type**, `SHADOW_TYPES.Basic` to `THREE.PCFShadowMap`: reds with **exactly one**
+   problem and nothing else, *"shadow type 1, want 0 (Basic)"*.
+3. **Break (i)-size**, the `applyKeyShadowMap` call deleted from `toReal`: reds with exactly
+   one problem, *"the key's shadow map is 1024 in the real look, want 2048 (1024 x 2, capped
+   4096)"*. So each lever is held by its own clause, and each break names only its own.
+4. **What the two breaks said together, which neither said alone, and which corrected the
+   lead mid-proof.** Neither break's edge clause fired. Read against R3's figure that gives
+   four points: `PCF` at 1024 is **15px**, `Basic` at 2048 is **5px**, `PCF` at 2048 is
+   **8px or under** (break one), and `Basic` at 1024 is **8px or under** (break two). So the
+   filter is worth **at least 7px at 1024** - after break one the lead had written down the
+   opposite, that the filter was worth "a pixel or two", which was true only at 2048 where
+   both filters are already inside the ceiling, and break two refuted it an hour later. More
+   to the point, **either lever alone clears 8px**, which is the cheaper-lever question the
+   brief asked and this run had narrowed away as not worth measuring. The breaks answered it
+   by accident, so it was measured properly rather than left as an inference: see the
+   paragraph below.
+5. **The proof subset, green: 37 of 37 on both maps**, 0 red, **0 console errors**,
+   `expectedRed`, `unexpectedGreen`, `skipped`, `skipsWithheld` and `benched` all empty, about
+   5 minutes. 37 id prefixes - the census set, this check's own, both other Block R checks,
+   R2a's new one (green here too), the one-shadow-caster, all five quality checks, the
+   published quality record, the menu-card bake and post. Written with **no trailing `$`**,
+   and the runner was asked for the id of every check that ran: **each of the 37 prefixes
+   matched exactly one check on each map**, so the coverage is evidenced rather than assumed.
+   The edge reads 5px plant and 4px yard again in this run, which is also the confirmation
+   that the measurement run's `shadowMapScale: 1` was properly put back.
+
+**What was found, and one thing that was NOT measured.**
+
+- **The `cheapPicture` guard does not cover the shadow map, and R10 inherits that.**
+  `cheapPicture` cuts the buffer and turns post off; it never touches the shadow map. What
+  actually keeps a pixel-free check off the finer map today is only that the look defaults to
+  classic. The day R10 flips that default, every `cheapPicture` check draws a full-size depth
+  pass - against a verify already at 99 minutes of P28's 120. It is on R10's queue line, with
+  `tests/map.js` and `tests/quality.js`, both of which assert the key's map equals the preset
+  and so hold only in classic.
+- **The frame cost of the finer map was not isolated, and the numbers to hand cannot price
+  it.** The queue asked for each option's frame cost. The only per-frame figures a subset
+  produces are the quality probe's CPU medians, which are taken in the **classic** look
+  outside the check and which swung 4.80ms to 11.10ms on the plant between two runs of this
+  same tree on SwiftShader. A software rasteriser at roughly 400ms a drawn frame cannot price
+  a 2048 depth pass, and a number that swings 2.3x on an unchanged tree is not a cost. So the
+  cost is **declared unmeasured here** rather than quoted misleadingly; it belongs to
+  `npm run bench` on the real GPU, and it is R10's to answer before the flip.
+- **A reading that looks like a contradiction and is not.** The run's `drawing ... quality`
+  line and its `shadowMapSize` field both say 1024 on both maps, including on a run where the
+  real look was on. Those are read in classic, outside the check, where 1024 is correct; the
+  real look's size exists only inside the check, where clause (i) asserts it is
+  `min(1024 x 2, 4096)` and passes. The runner flagged the 1024 as evidence against the
+  change, which was the right instinct on the wrong line, and it is written down here because
+  the next reader will see the same thing.
+- **The cheaper lever was measured after all, and it was nearly enough.** The brief asked for
+  `Basic` alone against `Basic` plus the doubled map, so the cheap lever could be taken if it
+  sufficed; this run narrowed that away as not worth a reading, and then the two breaks
+  showed that either lever alone clears the ceiling, which made the question live again. So
+  it was measured rather than inferred, with `shadowMapScale` at 1 for one run: **`Basic` at
+  the preset's own 1024 reads 7px on the plant and 4px on the yard**, against 5px and 4px
+  with the map doubled. **The doubled map is worth 2px on the plant and nothing on the yard.**
+  **Scale 2 is kept anyway, and the reason is the margin, not the pixels:** 7px against an 8px
+  ceiling is one pixel of headroom, and the yard's own edge has already moved between runs of
+  an unchanged tree (3px for R3, 4px here), so a ceiling with 1px of room under it would flake
+  rather than hold. The finer map also halves the texel for everything the edge metric does
+  not look at - aliasing, contact - which the 10%-to-90% width of one step cannot see.
+  **R10 inherits a measured option instead of a guess:** if the doubled depth pass turns out
+  to cost real minutes once `real` is the default, dropping to scale 1 costs 2px on the plant,
+  nothing on the yard, and wants `REAL_EDGE_HARD` moved from 8 to about 10.
+
+**What was left.** The frame cost, above, for the bench and for R10. **D141** asks Josh how
+dark the real look should be, which is the other half of what R3 found and is his under D84.
