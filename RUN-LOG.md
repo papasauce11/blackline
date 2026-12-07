@@ -11,3 +11,9 @@
 
 - 08:09 P30 written into DECISIONS.md (it was cited from the routine skills but never recorded).
 - 08:12 R13 dispatched to a builder (Sonnet) in `agent-a4aa2e44c2e135a15` on `job/R13`: a per-frame probe of the trail's target against the check's expected turn, probes allowed until 08:20, reading and writing only after.
+- 08:14 **R10a landed** in the main tree by cherry-pick: `7deefc6` (d5023c0) + `3a9b5ab` (480cc29), on `df90b9f` (P30 + this log). R12 and R13 dry-run merge cleanly onto it (`git merge-tree`).
+- 08:15 R10a smoke dispatched to the runner (Haiku) at `3a9b5ab`: the twelve Block R checks (its neighbours) + the census set, both maps, plain then `--query look=real`. Expected: plain 36/36; real reds only the two breath censuses (R10's list).
+- 08:08 **Josh decided D143 (1: flip as it plays now) and D141 (2: the plant at about 30-35 mean luma)**: "Go with your recommendations on those". R10 now waits only on R10b's list; D141 is queued as **R14**.
+- 08:10 **R12 HELD.** Josh, to the overnight session, on the frames from `job/R12` `339ec51`: "the body is inside the crate... the head and half the body". That session (local "Blackline chat") owns R12's fix end to end on `job/R12` in `agent-aed3421b62fce69ce` and hands it back to land with frames; it also measures whether the body sits in the wall at the hang without R12 (bears on D143's flip). Its first probe overlapped the R10a smoke's start, 13:09:30-13:11:33 UTC, and read nothing.
+- 08:16 **R14** dispatched to a builder (Sonnet) in a new worktree: the plant's fill raised to 30-35 mean luma, a clause in the R3 check, the shadow edge and `vent-low-north` held.
+- Shared probe rule this morning: before any probe, no `suite.mjs` / `probe.mjs` / `shot.mjs` node process may be running; the verify from about 09:05 holds the machine and no browser runs beside it (D108).

@@ -4013,7 +4013,7 @@ default for every player, and the old figures are deleted two runs later (R11).
 **Recommendation:** 1, if nothing in a round makes you wince; every item in 3
 is a one-line change either side of the flip.
 
-**decided:**
+**decided:** **1, flip it as it plays now** (Josh, 2026-12-07 08:08: "Go with your recommendations on those"). The lead's provisional calls listed above go with it, each still a one-line change either side of the flip. R10 is unblocked on Josh's side; it still waits on R10b's list and is split on it (QUEUE).
 
 ### D141 — How dark is the real look meant to be? **Styling (D84), and nothing is waiting on it**
 R3 landed the fog, the filmic curve and the grade behind `?look=real`, and R3b
@@ -4051,7 +4051,7 @@ none of the mood. But this is yours, and 1 is a perfectly defensible game.
 with **`?look=real`** on the end of the URL, against the same page without it.
 Say a number, or say lighter / darker / fine as is, and the next run sets it.
 
-decided:
+decided: **2, lift the floor a little: the real plant at about 30-35 mean luma** (Josh, 2026-12-07 08:08: "Go with your recommendations on those"). Built as R14 (QUEUE, Block R).
 
 
 ### D112 — I6's round sounds: what does a round starting and ending sound like?
