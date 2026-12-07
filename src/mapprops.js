@@ -13,7 +13,9 @@
  * Which solids: by the tag the map gave them (`RULES`), because the maps name
  * what a thing is - `crate-N`, `stack-*`, `fire-escape-base` and the yard's
  * `pallets-*` are the crate-height hazard-orange boxes, `office-cover-N` the
- * office's low cabinets. No map has a drum today, and no rule is written for
+ * office's low cabinets - except any solid a route names as a stage or an
+ * edge, which stays procedural: the route's light is on its own mesh, and the
+ * way up has to read (`every-route-reads-lit-from-its-foot`). No map has a drum today, and no rule is written for
  * one: a barrel model drawn over a box nobody can point at would be a guess
  * the check could not hold. The server racks (a 4m run of one box) stay
  * procedural: one 0.9m utility box stretched four metres is not a picture of it.
@@ -126,9 +128,14 @@ export function installLookProps({ map }) {
 
   /** Every box that is a prop's, with the model that draws it. */
   const qualifying = () => {
+    // A route's stage is a picture the player reads to find the way up, and its
+    // lighting (maproutelight.js) lives on that solid's own mesh: it stays procedural.
+    const routeBoxes = new Set();
+    for (const route of map.routes) for (const box of route.stages.flat()) if (typeof box !== 'string') routeBoxes.add(box);
+    if (map.routeLighting) for (const edge of map.routeLighting.edges) routeBoxes.add(edge.box);
     const found = [];
     for (const box of map.collision.boxes) {
-      const rule = box.tag && box.mesh ? RULES.find((r) => r.tag.test(box.tag)) : null;
+      const rule = box.tag && box.mesh && !routeBoxes.has(box) ? RULES.find((r) => r.tag.test(box.tag)) : null;
       if (rule) found.push({ box, rule });
     }
     return found;
