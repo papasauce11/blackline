@@ -2,9 +2,9 @@
  * BLACKLINE - tests/realreach.js
  *
  * AUTO suite (R12, D139, P27): in the real look the Shade's hands are on the
- * lip. The free clip pack has no climbing (`grab`, `hang` and `pullup` all play
- * the 1m stand-in), so without `rigreach.js` her hands are wherever that clip
- * leaves them, a metre from the edge her capsule hangs from. The check finds a
+ * lip. The free clip pack has no climbing (`grab` and `hang` play a standing
+ * idle and `pullup` the 1m stand-in), so without `rigreach.js` her hands are
+ * wherever those clips leave them, a metre from the edge her capsule hangs from. The check finds a
  * hangable ground-level lip (the same search `hang.js` and `climbpress.js`
  * make), tap-climbs it the way a player does - forward held, Space tapped for
  * the grab, Space pressed again for the pull-up - one fixed step at a time with
@@ -49,8 +49,10 @@
  * stand-in clip puts them); (c) and (d) cannot move, since nothing is written
  * and the capsule is untouched. (b) then reads the clip's own elbows, which
  * nobody has measured: it is the clause to watch when the break is made.
- * **(e)'s break:** `CONFIG.look.realShade.reach.hold.most` set to 0 (no
- * hold-off) reds (e) at the hang with the stand-in's lean into the wall.
+ * **(e)'s break is the old lean:** `clipMap.grab` and `clipMap.hang` back to
+ * `{ clip: 'ClimbUp_1m', loop: false, clamp: true }` and `reach.hold.most` 0 (no
+ * hold-off) red (e) at the hang: the probe read the head 0.126m and the hood
+ * 0.139m inside the face as the hang begins (classic reads 0).
  *
  * It drives `updateVisual`, so the censuses name it: `breathcensus.js` (the
  * `root` proof, as `rigfigure.js`: the breath and the gait are written on the

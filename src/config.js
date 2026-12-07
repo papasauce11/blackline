@@ -534,8 +534,9 @@ export const CONFIG = {
        * last pose. `fallback` stands in for any state with no row.
        *
        * The free pack is short of climbing, so **stand-ins**: `vault`,
-       * `mantle`, `grab`, `hang` and `pullup` all play `ClimbUp_1m` (one
-       * action, so grab to hang to pull-up carries on and never restarts it).
+       * `mantle` and `pullup` play `ClimbUp_1m`, from its start on the pull-up;
+       * `grab` and `hang` play `Idle_Loop`, a straight body that `rigreach.js`
+       * hangs from the lip (its first frame leaned the head into the wall, R12).
        * `walk` is the jog, because `walkSpeed` is 3.5m/s; `Walk_Loop` is in
        * the file for a slower gait nobody asks for yet. `slide` is
        * `Slide_Loop` alone: `Slide_Start` and `Slide_Exit` need the edges the

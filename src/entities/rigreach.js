@@ -41,14 +41,19 @@
  * rest of this module is.
  *
  * **The hold-off.** The clip's body is not the body the capsule hangs as: the 1m
- * climb stand-in leans its head and chest forward, and on the pull-up the chase
- * lags the capsule over the top, so the drawn body went into the solid it climbs
- * (Josh, on R12's first frames: "the body is inside the crate. The head and half
- * the body"). Each body bone's flesh is measured off the skinned mesh at creation
- * as a capsule in the bone's frame (`measureBody`, the hood too), and before the
- * arms are solved the rig is moved out of the solid the shorter way - back from
- * the face, or up over the top - to `hold.margin` clear, by the weight. The face is
- * the solid's box side nearest the hit (`faceOf`), not the facing.
+ * climb stand-in, held on its first frame, leaned the head 0.13m into the face,
+ * and on the pull-up the chase lags the capsule over the top, so the drawn body
+ * went into the solid it climbs (Josh, on R12's first frames: "the body is inside
+ * the crate. The head and half the body"). Now `grab` and `hang` play a straight
+ * body (`Idle_Loop`), and each body bone's flesh is measured off the skinned mesh
+ * at creation as a capsule in the bone's frame (`measureBody`, the hood too).
+ * Before the arms are solved, a hanging rig is seated against the face by its
+ * trunk (pelvis, spine, neck, head: their front `hold.margin` off it, brought in
+ * or held back, so the shoulders are under the hands), and a leg that would then
+ * reach the face swings back from the hip (`swingLegs`; the idle stands with a
+ * foot forward). On the pull-up the rig comes out of the solid the shorter way,
+ * back from the face or up over the top. All by the weight; the face is the
+ * solid's box side nearest the hit (`faceOf`), not the facing.
  *
  * **The mixer skips an unchanged bone.** `PropertyMixer.apply` writes a bone only when
  * the clip's value for it has changed, so on a held clip (the climb's last pose) a
@@ -365,11 +370,9 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       const parent = figure.root.parent;
       const toParent = (world) => world.clone().applyQuaternion(parent.getWorldQuaternion(new THREE.Quaternion()).invert())
         .divide(new THREE.Vector3().setFromMatrixScale(parent.matrixWorld));
-      // The hold-off: the clip's body is not the body the capsule hangs as (a 1m climb
-      // stand-in leans into the wall, and the chase lags the capsule over the top), so
-      // before the arms are solved the drawn rig comes out of the solid it climbs, the
-      // shorter way - back from the face, or up over the top - by the weight. Like the lift,
-      // presentation only: the capsule is where it was.
+      // The hold-off (the header's paragraph): the drawn rig is placed against or out of the
+      // solid it climbs before the arms are solved. Like the lift, presentation only: the
+      // capsule is where it was.
       const { into, face } = faceOf(ledge, dir);
       const out = clearance(into, face, ledge.topY);
       // Hanging, the body is seated against the face by its trunk: the front of the pelvis,
