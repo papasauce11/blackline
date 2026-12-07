@@ -11,7 +11,8 @@
 
 import { CONFIG } from '../config.js';
 import { classifyReach } from '../physics.js';
-import { activeQuality, keyShadowMapSize } from '../quality.js';
+import { activeQuality, qualityPreset } from '../quality.js';
+import { keyShadowMapSize } from '../keyshadow.js';
 
 export function register(debugTools) {
   debugTools.registerAutoTest({
@@ -39,7 +40,7 @@ export function register(debugTools) {
       // which the constant could never see. And the look's half (R10c): the real
       // look's map is the preset's times `shadowMapScale`, which the one owner
       // answers, so this holds on a page opened in either look.
-      const want = keyShadowMapSize();
+      const want = keyShadowMapSize(undefined, qualityPreset().shadowMapSize);
       const mapOk = size.x === want && size.y === want;
       return {
         pass: casters === 1 && pointCasters === 0 && mapOk,

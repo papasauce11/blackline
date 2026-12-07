@@ -30,8 +30,9 @@
 import { CONFIG, SETTINGS, rng } from '../config.js';
 import {
   QUALITY_LEVELS, QUALITY_FALLBACK, activeQuality, applyQuality, createQualityProbe,
-  keyShadowMapSize, pinQuality, pixelRatioNow, qualityPreset, qualityReadings, requestedQuality, syncQuality,
+  pinQuality, pixelRatioNow, qualityPreset, qualityReadings, requestedQuality, syncQuality,
 } from '../quality.js';
+import { keyShadowMapSize } from '../keyshadow.js';
 
 const E = CONFIG.effects;
 const PP = CONFIG.render.post;

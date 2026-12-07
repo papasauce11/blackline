@@ -16,7 +16,7 @@
  *
  * The shadow's edge is a texel of the key's map and not a blur (R3b), so the
  * real look hardens it two ways: a one-tap filter, and a map `shadowMapScale`
- * times the live preset's, through quality.js's `applyKeyShadowMap` - the one
+ * times the live preset's, through keyshadow.js's `applyKeyShadowMap` - the one
  * owner of that size, so a quality change in the real look keeps the scale -
  * and the preset's own size on `classic`. The finer map is reached only through
  * the look, never through `cheapPicture`: R10, which flips the default, makes
@@ -35,7 +35,8 @@
 import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { lookIsReal, onLook } from './look.js';
-import { applyKeyShadowMap } from './quality.js';
+import { qualityPreset } from './quality.js';
+import { applyKeyShadowMap } from './keyshadow.js';
 
 const TONE_MAPPINGS = {
   ACESFilmic: THREE.ACESFilmicToneMapping,
@@ -102,7 +103,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
     scene.fog = new THREE.FogExp2(M.fogColor, M.fogDensity);
     scene.background = new THREE.Color(M.background);
     renderer.shadowMap.type = SHADOW_TYPES[N.shadowType];
-    if (keyLight) applyKeyShadowMap(keyLight, true);
+    if (keyLight) applyKeyShadowMap(keyLight, true, qualityPreset().shadowMapSize);
     renderer.toneMapping = TONE_MAPPINGS[N.toneMapping];
     renderer.toneMappingExposure = N.exposure;
     for (const { light, intensity } of saved.lights) {
@@ -117,7 +118,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
     scene.background = saved.background;
     renderer.shadowMap.type = saved.shadowType;
     // The current preset's size, not the install-time one: quality may have moved.
-    if (keyLight) applyKeyShadowMap(keyLight, false);
+    if (keyLight) applyKeyShadowMap(keyLight, false, qualityPreset().shadowMapSize);
     renderer.toneMapping = saved.toneMapping;
     renderer.toneMappingExposure = saved.exposure;
     for (const { light, color, intensity } of saved.lights) {
