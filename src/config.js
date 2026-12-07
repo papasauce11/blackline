@@ -600,17 +600,18 @@ export const CONFIG = {
       },
       /**
        * The hood on the figure's head bone (R1c, `entities/headgear.js`). The
-       * fit is measured, not written here: at attach the head's size and
-       * centre are read off the skinned vertices the bone owns, the hood is
-       * scaled by that head over the procedural head it was drawn round, and
-       * its origin put on that centre. These are the trims on that fit:
-       * `offset` in metres at the procedural scale (x to the character's
+       * fit is measured, not written here: at attach the head's width and
+       * crown are read off the skinned vertices the bone owns, the hood's own
+       * geometry is scaled to `fit` times that width, and its crown set `lift`
+       * metres above the skull's top (R1d: the first fit scaled by the bone's
+       * height, which runs into the neck, and came out twice the head). These
+       * are the trims on that fit: `offset` in metres at the procedural scale (x to the character's
        * left, y up, z along the model's forward), `rotation` the hood's whole
        * orientation in the model's frame as Euler x, y, z (the mannequin faces
        * +Z and the hood's opening is its -Z, so a half turn), `scale` a
        * multiplier on the measured one.
        */
-      headgear: { bone: 'Head', offset: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: Math.PI, z: 0 }, scale: 1 },
+      headgear: { bone: 'Head', offset: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: Math.PI, z: 0 }, scale: 1, fit: 1.2, lift: 0.03 },
     },
     /**
      * The Warden's twin of `realShade` (R2a, D139, D140, P27): the rigged
@@ -676,10 +677,10 @@ export const CONFIG = {
       flashTolerance: 0.15,
       /**
        * The helmet and visor on the figure's head bone (R1c): the Shade's twin,
-       * fitted the same way. The helmet was drawn round a skull box whose
-       * centre is 2cm above the head group's origin, so `offset.y` is -2cm.
+       * fitted the same way (width and crown, so the old -2cm trim for the
+       * skull box's centre is gone).
        */
-      headgear: { bone: 'Head', offset: { x: 0, y: -0.02, z: 0 }, rotation: { x: 0, y: Math.PI, z: 0 }, scale: 1 },
+      headgear: { bone: 'Head', offset: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: Math.PI, z: 0 }, scale: 1, fit: 1.2, lift: 0.03 },
       /**
        * A locomotion clip's own pace, metres a second (R2b): the playback rate
        * is the Warden's ground speed over this, clamped to `timeScaleClamp`.

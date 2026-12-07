@@ -74,8 +74,12 @@ const ON = 0.1;
 const FOLLOW = 0.5;
 /** (e): radians a held flick may move the heading. */
 const HELD = 0.02;
-/** Frames classic holds after a trigger: the capsules are at rest, so only that the real run is as long matters, not how long. */
-const CLASSIC_HOLD = 60;
+/**
+ * Frames every run holds after a trigger, classic and real alike: the Warden's AI
+ * keeps turning through a hold, so (f) compares capsules only after the same
+ * number of steps. It must cover the longest flinch and its fade (0.83s + 0.08s = 55).
+ */
+const HOLD = 60;
 /** (f): the most a capsule may differ, metres or radians. */
 const SAME = 1e-9;
 
@@ -113,9 +117,11 @@ function flinchPass(h, rig, who, R, { label, trigger, flinchClip, stateClip, pro
   const weight = figure.action(flinchClip).getEffectiveWeight();
   if (figure.flinching() !== flinchClip || weight < PLAYING) problems.push(`(${label}) ${FAST} frames after the hit the figure flinches "${figure.flinching()}" at weight ${weight.toFixed(2)}, want ${flinchClip} at ${PLAYING} or more`);
   const frames = Math.ceil((length + R.flinchFade) / DT);
+  if (frames > HOLD) problems.push(`(${label}) the flinch needs ${frames} frames, more than the ${HOLD} every run holds`);
   for (let i = FAST; i < frames; i++) frame(h, rig, who);
   const back = figure.action(figure.activeClip()).getEffectiveWeight();
   if (figure.flinching() || figure.activeClip() !== stateClip || back < BACK) problems.push(`(${label}) ${frames} frames (${length.toFixed(2)}s + ${R.flinchFade}s) after the hit the flinch is "${figure.flinching()}", the state plays "${figure.activeClip()}" at weight ${back.toFixed(2)}, want it over and ${stateClip} at ${BACK} or more`);
+  for (let i = frames; i < HOLD; i++) frame(h, rig, who);
   return `${flinchClip} at ${weight.toFixed(2)} after ${FAST} frames, over in ${frames} (${length.toFixed(2)}s clip + ${R.flinchFade}s fade)`;
 }
 
@@ -148,7 +154,7 @@ function shadeScript(h, rig, problems, notes) {
     notes.push(`Shade: ${flinchPass(h, rig, shade, S, { label: 'b', trigger: () => h.combat.applyDamage(shade, HIT, 'shade', 'gun'), flinchClip: clipOf(S, 'hit'), stateClip: clipOf(S, 'interact'), problems })}`);
   } else {
     h.combat.applyDamage(shade, HIT, 'shade', 'gun');
-    for (let i = 0; i < CLASSIC_HOLD; i++) frame(h, rig, shade);
+    for (let i = 0; i < HOLD; i++) frame(h, rig, shade);
   }
   h.input.clearAll();
   objective.resetRound(1);
@@ -194,7 +200,7 @@ function wardenScript(h, rig, problems, notes) {
   const flinch = (label, trigger, stateClip) => {
     if (rig) { seen.push(flinchPass(h, rig, warden, W, { label, trigger, flinchClip: clipOf(W, 'hit'), stateClip, problems })); return; }
     trigger();
-    for (let i = 0; i < CLASSIC_HOLD; i++) frame(h, rig, warden);
+    for (let i = 0; i < HOLD; i++) frame(h, rig, warden);
   };
   // (c) A hit, then a stun.
   flinch('c, hit', hit, idle);

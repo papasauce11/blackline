@@ -20,6 +20,10 @@
  *     read on a head that never left the bind pose);
  * (c) at idle the top of the headgear's world bounds is above the highest
  *     skinned vertex of the figure, which standing is the head's;
+ * (c2) it is the size of a head, not a bucket: its world-bounds width is at most
+ *     `WIDTH` (1.35) times the skinned head's width (the horizontal extent of the
+ *     vertices the Head bone owns, neck and all), and its top at most `topMax`
+ *     (6cm the hood, 8cm the helmet) over the skull's top;
  * (d) `classic` puts the procedural figure back: no headgear anywhere under
  *     the actor's mesh, and every object under it with the child count and the
  *     material it had before the real look first ran, and its
@@ -48,6 +52,8 @@ const DT = 1 / 60;
 const SETTLE = 40;
 /** (b): metres the headgear may stand off the head bone's seat. */
 const FOLLOW = 0.03;
+/** (c2): the most a gear's width may be of the skinned head's. */
+const WIDTH = 1.35;
 /** (b): metres a crouched Shade's head must have dropped from idle. */
 const MOVED = 0.10;
 
@@ -79,7 +85,7 @@ function highest(figure) {
  * One figure's pass: a fresh match, the switch to real, the four clauses.
  * `who` is 'shade' or 'warden'; `second` is the pose after idle.
  */
-async function pass(h, { who, match, gearName, second, clipOf }) {
+async function pass(h, { who, match, gearName, second, clipOf, topMax }) {
   const problems = [];
   h.initMatch({ objective: false, ai: false, ...match });
   h.menu.hide();
@@ -145,6 +151,12 @@ async function pass(h, { who, match, gearName, second, clipOf }) {
   // (c) It covers the top of the head.
   if (!(box.max.y > top)) problems.push(`(c) ${label}'s top is ${box.max.y.toFixed(3)}m, not above the highest skinned vertex ${top.toFixed(3)}m`);
 
+  // (c2) The size of a head.
+  const width = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+  const headWidth = gear.userData.fit.head;
+  if (width > WIDTH * headWidth) problems.push(`(c2) ${label} is ${cm(width)} wide on a ${cm(headWidth)} head (${(width / headWidth).toFixed(2)}x), want at most ${WIDTH}x`);
+  if (box.max.y - top > topMax) problems.push(`(c2) ${label}'s top is ${cm(box.max.y - top)} over the skull, want at most ${cm(topMax)}`);
+
   // (d) Classic is the procedural figure, exactly.
   setLook('classic');
   const worn = [];
@@ -156,7 +168,7 @@ async function pass(h, { who, match, gearName, second, clipOf }) {
   if (changed) problems.push(`(d) classic: the ${who}'s graph is not what it was (${after.length} objects against ${before.length}, or a child count or material moved)`);
   if (actor.mesh.userData.materials !== handles) problems.push(`(d) classic: userData.materials is not the procedural pair again`);
 
-  const note = `${label}: ${figure.gear.length} piece of ${meshes.length} meshes on the Head bone, scale ${gear.userData.fit.scale.toFixed(3)} for a ${cm(gear.userData.fit.head)} head, ${reads.map((r) => `${r.name} (${r.clip}) ${cm(r.gap)} off its seat`).join(', ')} (${cm(FOLLOW)}), head moved ${cm(moved)}, top ${box.max.y.toFixed(3)}m over the skinned ${top.toFixed(3)}m (+${cm(box.max.y - top)}), classic ${after.length} objects as before`;
+  const note = `${label}: ${figure.gear.length} piece of ${meshes.length} meshes on the Head bone, scale ${gear.userData.fit.scale.toFixed(3)} for a ${cm(gear.userData.fit.head)} head, ${reads.map((r) => `${r.name} (${r.clip}) ${cm(r.gap)} off its seat`).join(', ')} (${cm(FOLLOW)}), head moved ${cm(moved)}, top ${box.max.y.toFixed(3)}m over the skinned ${top.toFixed(3)}m (+${cm(box.max.y - top)} of ${cm(topMax)}), ${cm(width)} wide on a ${cm(headWidth)} head (${(width / headWidth).toFixed(2)}x of ${WIDTH}x), classic ${after.length} objects as before`;
   return { problems, note };
 }
 
@@ -173,8 +185,8 @@ export function register(debugTools) {
         const W = CONFIG.look.realWarden;
         const rowClip = (R) => (state) => { const row = R.clipMap[state] ?? R.clipMap.fallback; return typeof row === 'string' ? row : row.clip; };
         for (const spec of [
-          { who: 'shade', match: { mode: 'competitive', role: CONFIG.match.humanRole }, gearName: 'shade-hood', clipOf: rowClip(S), second: { name: 'crouch', codes: ['ControlLeft'], state: 'crouch', mustMove: true } },
-          { who: 'warden', match: { mode: 'freeroam', role: 'warden' }, gearName: 'warden-helmet', clipOf: rowClip(W), second: { name: 'aim', codes: ['Mouse2'], state: 'aim', mustMove: false } },
+          { who: 'shade', match: { mode: 'competitive', role: CONFIG.match.humanRole }, gearName: 'shade-hood', topMax: 0.06, clipOf: rowClip(S), second: { name: 'crouch', codes: ['ControlLeft'], state: 'crouch', mustMove: true } },
+          { who: 'warden', match: { mode: 'freeroam', role: 'warden' }, gearName: 'warden-helmet', topMax: 0.08, clipOf: rowClip(W), second: { name: 'aim', codes: ['Mouse2'], state: 'aim', mustMove: false } },
         ]) {
           const out = await pass(h, spec);
           problems.push(...out.problems);

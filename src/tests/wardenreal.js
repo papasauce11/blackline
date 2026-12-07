@@ -131,7 +131,11 @@ export function register(debugTools) {
         // (b) Height and feet, off the skinned bounds.
         figure.root.updateMatrixWorld(true);
         figure.model.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.update(); });
+        // The body only: the helmet is worn on the head bone and is not his height (R1c).
+        const worn = figure.gear.map((gear) => [gear.parent, gear]);
+        for (const [, gear] of worn) gear.parent.remove(gear);
         const box = new THREE.Box3().setFromObject(figure.model, true);
+        for (const [parent, gear] of worn) parent.add(gear);
         const height = box.max.y - box.min.y;
         const feet = box.min.y - figure.root.matrixWorld.elements[13];
         if (Math.abs(height - R.height) > R.height * HEIGHT_TOLERANCE) problems.push(`the figure is ${height.toFixed(3)}m tall, want ${R.height}m within ${HEIGHT_TOLERANCE * 100}%`);
