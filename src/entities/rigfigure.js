@@ -221,6 +221,11 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
   /** The record that owns the body now: the state is `death` and the mesh holds one. */
   const ragdollOf = () => (currentState === 'death' && root.parent ? root.parent.userData.ragdoll ?? null : null);
   const freeze = (doll) => {
+    // The mixer's blends leave some bones a few 1e-4 off unit length (root, neck, the head), and a
+    // quaternion that is not a unit one composes a matrix that is not a rotation: it shears the chain
+    // under it, so a child's drawn turn is not its parent's times its own, by that much. The pose is
+    // frozen from here, so it is made exact once, in direction; the mixer rewrites it when it runs again.
+    model.traverse((o) => { if (o.isBone) o.quaternion.normalize(); });
     frozen = [];
     for (const limb of doll.limbs) {
       const bone = RAGDOLL_BONES[limb.name] ? figure.bone(RAGDOLL_BONES[limb.name]) : null;
@@ -246,7 +251,7 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
       Q_DELTA.premultiply(Q_MESH).multiply(Q_FORWARD.copy(Q_MESH).invert());
       frameIn(bone.parent, Q_MESH, Q_BONE);
       Q_DELTA.premultiply(Q_BONE.clone().invert()).multiply(Q_BONE).multiply(base);
-      bone.quaternion.copy(Q_DELTA);
+      bone.quaternion.copy(Q_DELTA.normalize());
     }
   };
   // The flinch playing, if one is: its action, its age and its length in wall seconds.
