@@ -17,6 +17,12 @@
  * recorded end is a fact about the seed and the round would have reached it
  * with nobody at the keys.
  *
+ * **A fixture names the look it was recorded in** (`"look": "real"`; no field
+ * means classic, which is how every shipped one was recorded, P23): the Shade's
+ * speed-up, brake and friction differ by look (R9), so a replay played in the
+ * other look ends elsewhere and says nothing about the replay. Each is played
+ * in its own look, and the look the page had comes back in a finally.
+ *
  * Re-recording, when a change to the game moves a recorded end on purpose, is
  * `npm run probe -- --map <id> tests/replays/record.js`, whose output
  * `tests/replays/compact.mjs` writes as the file. Registered from tests/index.js. Nothing here imports main.js.
@@ -24,6 +30,7 @@
 
 import { CONFIG } from '../config.js';
 import { endDiff } from '../replay.js';
+import { look, setLook } from '../look.js';
 
 const INDEX = '/tests/replays/index.json';
 
@@ -53,6 +60,7 @@ export function register(debugTools) {
         return { pass: false, detail: `${INDEX} will not load: ${error.message}` };
       }
       let ran = 0;
+      const was = look();
       try {
         for (const name of names) {
           let replay;
@@ -66,6 +74,7 @@ export function register(debugTools) {
           }
           if (replay.map !== h.map.id) continue;
           ran++;
+          setLook(replay.look || 'classic');
           const played = playThrough(h, replay);
           if (played.why) {
             problems.push(`${name}: ${played.why}`);
@@ -90,6 +99,7 @@ export function register(debugTools) {
           read.push(`${name} ${replay.steps} steps, ${replay.events.length} events, shade at ${replay.end.shade.slice(0, 3).map((v) => v.toFixed(2)).join(',')}`);
         }
       } finally {
+        setLook(was);
         h.input.clearAll();
         h.menu.hide();
       }
