@@ -131,6 +131,11 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
     return { fingers, wrist: palm.clone().addScaledVector(fingers, -cfg.palm * arm.handLength * scale) };
   }
 
+  /** How far past full stretch the wrist target is from the shoulder, metres (negative: within reach). */
+  function overreach(arm, wrist, scale) {
+    return at(arm.upper).distanceTo(wrist) - (arm.upperLength + arm.lowerLength) * scale * cfg.stretch;
+  }
+
   /**
    * How far the drawn body has to stretch up for this arm to reach its wrist target: the
    * height the shoulder must gain, when the arm at full stretch (a cone about the shoulder)
@@ -172,17 +177,15 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
   }
 
   return {
-    /** The IK's blend: 0 is the clip's pose, 1 the solved one. */
+    /** The IK's eased weight: 0 is the clip's pose, 1 the solved one (the hands' let-go below is on top of it). */
     weight: () => weight,
-    /**
-     * Each frame. `grip` is the ledge the hands are on (or null). `release` is 1 while they
-     * hold and falls to 0 as a pull-up clears the lip, so they let go as the body goes over.
-     */
-    tick(wallDt, grip, release = 1) {
+    /** Bones still carrying a write of this module's; 0 once the clip's pose is back. */
+    held: () => written.size,
+    /** Each frame. `grip` is the ledge the hands are on, or null. */
+    tick(wallDt, grip) {
       ledge = grip;
-      const want = ledge ? Math.max(0, Math.min(1, release)) : 0;
       const step = wallDt / cfg.ease;
-      weight = weight < want ? Math.min(want, weight + step) : Math.max(want, weight - step);
+      weight = weight < (ledge ? 1 : 0) ? Math.min(1, weight + step) : Math.max(ledge ? 1 : 0, weight - step);
     },
     /** After the mesh is placed: solve both arms onto the lip and blend toward the clip's pose by what is left of the weight. */
     apply() {
@@ -206,10 +209,15 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       const lift = Math.max(0, Math.min(cfg.lift, need)) * weight;
       figure.root.position.y = lift / (new THREE.Vector3().setFromMatrixScale(figure.root.parent.matrixWorld).y || 1);
       figure.root.updateWorldMatrix(true, true);
+      // The hands hold while the arms can reach: a pull-up carries the shoulders up past the
+      // lip, further than any arm, and the hands let go over `letGo` metres of overreach (the
+      // body clears the edge on its own) rather than drag the arms down the clip.
+      const over = Math.max(...SIDES.map((side) => overreach(arms[side], aim(arms[side], palms[side], scale, dir).wrist, scale)));
+      const hold = weight * Math.max(0, Math.min(1, 1 - over / cfg.letGo));
       const clip = bones.map((bone) => [bone, bone.quaternion.clone()]);
       for (const side of SIDES) solve(arms[side], palms[side], side === 'l' ? leftSign : -leftSign, scale, dir, edge);
-      if (weight < 1) {
-        for (const [bone, was] of clip) bone.quaternion.slerp(was, 1 - weight);
+      if (hold < 1) {
+        for (const [bone, was] of clip) bone.quaternion.slerp(was, 1 - hold);
         for (const side of SIDES) arms[side].upper.updateMatrixWorld(true);
       }
       for (const [bone, was] of clip) written.set(bone, { clip: was, solved: bone.quaternion.clone() });

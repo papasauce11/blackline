@@ -163,9 +163,7 @@ export function attachShadeRig(shade, figure) {
       figure.update(wallDt);
       const climbing = who.state === SHADE_STATE.GRAB || who.state === SHADE_STATE.HANG || who.state === SHADE_STATE.PULLUP;
       gripped = climbing ? (who._hangLedge ?? gripped) : null;
-      // The hands let go over the last share of the pull-up, as the body clears the lip.
-      const left = who.state === SHADE_STATE.PULLUP && who._move ? 1 - who._move.timer / who._move.duration : 1;
-      reach.tick(wallDt, gripped, left / R.reach.release);
+      reach.tick(wallDt, gripped);
     },
     /** A hit lands on her: the flinch clip, once, over whatever plays. */
     flinch() {

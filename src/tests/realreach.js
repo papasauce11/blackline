@@ -12,7 +12,10 @@
  * places the mesh and then solves the arms), and reads:
  *
  * (a) at the last frame of the grab, in the hang (`SETTLE` frames on) and at
- *     the pull-up's midpoint (the move's own clock at one half), each palm -
+ *     the last frame of the pull-up the arms can still reach (the shoulders
+ *     rise past the lip, and the hands let go there; the frame is the last with
+ *     `SLACK` of arm to spare, and the hands must hold to `HELD_INTO` of the
+ *     pull-up), each palm -
  *     the hand bone moved `CONFIG.look.realShade.reach.palm` of the way to the
  *     middle knuckle - is within `PALM_WITHIN` of the lip point plus `inset`
  *     onto the top and `spread` along the edge, the left hand on the body's left
@@ -66,6 +69,10 @@ const ELBOW_SLACK = 0.02;
 const SETTLE = 60;
 /** Frames on the ground after the climb before (c): the weight falls in 5. */
 const LAND = 30;
+/** (a) metres of arm left over at the pull-up frame read: a palm is only judged where the arm can reach it. */
+const SLACK = 0.1;
+/** (a) the share of the pull-up the hands must hold into, so they are not let go at its first frame. */
+const HELD_INTO = 0.05;
 /** (c) radians an arm bone may differ from the clip's. */
 const ARM_SAME = 1e-6;
 /** (d) the most a capsule number may differ from classic's. */
@@ -91,12 +98,16 @@ function read(rig, shade, ledge) {
   // The body's left as it faces the wall: up x dir.
   const left = new THREE.Vector3(ledge.dirZ, 0, -ledge.dirX);
   const lip = new THREE.Vector3(ledge.hitX, ledge.topY, ledge.hitZ).addScaledVector(dir, K.inset);
-  const out = { weight: rig.reach.weight(), hands: {}, elbows: {} };
+  const out = { weight: rig.reach.weight(), hands: {}, elbows: {}, slack: Infinity };
   for (const side of ['l', 'r']) {
     const hand = world(figure.bone(`hand_${side}`));
     const palm = hand.clone().add(world(figure.bone(`middle_01_${side}`)).sub(hand).multiplyScalar(K.palm));
     const target = lip.clone().addScaledVector(left, (side === 'l' ? 1 : -1) * K.spread);
     out.hands[side] = palm.distanceTo(target);
+    // The arm's length less the shoulder's distance to the target: positive, the palm can be reached.
+    const upper = world(figure.bone(`upperarm_${side}`));
+    const span = upper.distanceTo(world(figure.bone(`lowerarm_${side}`))) + world(figure.bone(`lowerarm_${side}`)).distanceTo(hand);
+    out.slack = Math.min(out.slack, span - upper.distanceTo(target));
     const elbow = world(figure.bone(`lowerarm_${side}`));
     out.elbows[side] = elbow.y < ledge.topY ? elbow.clone().sub(new THREE.Vector3(ledge.hitX, 0, ledge.hitZ)).dot(dir) : -Infinity;
   }
@@ -142,8 +153,14 @@ function climb(h, rig, spot) {
         tapping = true;
       }
     } else if (shade.state === SHADE_STATE.PULLUP) {
+      // A pull-up carries the shoulders up past the lip, further than any arm reaches, and the
+      // hands let go there; so the pull-up is read at the LAST frame the arms can reach (`SLACK`
+      // to spare), and that frame's progress is reported and must be past `HELD_INTO`.
       const move = shade._move;
-      if (rig && !result.reads.pullup && move && move.timer / move.duration >= 0.5) result.reads.pullup = read(rig, shade, result.ledge);
+      if (rig && move) {
+        const got = read(rig, shade, result.ledge);
+        if (got.slack >= SLACK) { result.reads.pullup = got; result.pullProgress = move.timer / move.duration; }
+      }
     } else if (pressed && shade.state === SHADE_STATE.GROUND && ++landed >= LAND) break;
   }
   h.input.clearAll();
@@ -207,6 +224,7 @@ export function register(debugTools) {
         const real = climb(h, rig, spot);
         const { ledge } = real;
         if (!ledge) return { pass: false, detail: `the tap never grabbed (states ${[...real.states]})` };
+        if (!(real.pullProgress >= HELD_INTO)) problems.push(`(a) the hands were let go by ${((real.pullProgress ?? 0) * 100).toFixed(0)}% of the pull-up (want held to ${HELD_INTO * 100}%): the arms could not reach the lip with ${SLACK}m to spare after that`);
         for (const phase of ['grab', 'hang', 'pullup']) {
           const got = real.reads[phase];
           if (!got) { problems.push(`(a) the climb never reached its ${phase} (states ${[...real.states]}), so nothing was read there`); continue; }
@@ -217,7 +235,7 @@ export function register(debugTools) {
             if (got.elbows[side] > ELBOW_SLACK) problems.push(`(b) at the ${phase} the ${side} elbow is ${got.elbows[side].toFixed(3)}m into the wall`);
           }
           if (!got.leftOnLeft) problems.push(`(a) at the ${phase} the mannequin's _l shoulder is not on the body's left as it faces the wall`);
-          notes.push(words);
+          notes.push(phase === 'pullup' ? `${words} (last reachable frame, at ${(real.pullProgress * 100).toFixed(0)}% of the pull-up)` : words);
         }
 
         // (c) Back on the ground: the weight is spent and the arms are the clip's.

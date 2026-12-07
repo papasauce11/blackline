@@ -623,8 +623,9 @@ export const CONFIG = {
        * from the wall, `out` away from the body's middle, `down` below the arm's line.
        * `stretch` is the share of full reach a too-far target is clamped to, so the
        * arm points straight at it and never locks. `ease` is the seconds the weight
-       * takes to go 0 to 1 and back; `release` is the last share of the pull-up the
-       * hands let go over. Presentation only: no body number reads any of it.
+       * takes to go 0 to 1 and back; `letGo` is the metres of overreach (the wrist target
+       * past the arm's full stretch) the hands let go over, as a pull-up carries the
+       * shoulders up past the lip. Presentation only: no body number reads any of it.
        */
       reach: {
         spread: 0.18,
@@ -636,7 +637,7 @@ export const CONFIG = {
         /** Metres the drawn rig may rise, by the IK weight, when the arms are short of the lip: the arms at full reach set the lift, this caps it. */
         lift: 0.35,
         ease: 0.08,
-        release: 0.25,
+        letGo: 0.15,
       },
     },
     /**
