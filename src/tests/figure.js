@@ -32,6 +32,7 @@ import { withoutBloom } from '../entities/agentmesh.js';
 import { QUALITY_FALLBACK, pixelRatioNow, qualityPreset } from '../quality.js';
 import { createLens, difference, quiesce, scaledCount } from './pixels.js';
 import { clearLanes, alongLane, HEADINGS } from './lanes.js';
+import { procedural } from './classicpin.js';
 
 /** The two distances the queue names. */
 const DISTANCES = [8, 25];
@@ -340,7 +341,8 @@ export function register(debugTools) {
     id: 'the-shade-reads-as-a-hooded-figure-at-8m-and-25m',
     spec: 'Section 4 (Shade silhouette) / E1',
     name: 'Tall, narrow, and hooded at both distances; six merged parts on one material, twelve draw calls at most',
-    run: (h) => {
+    // the procedural figure's check: runs in classic until R11 deletes the figure (P27, R10's declared list)
+    run: procedural((h) => {
       const shade = h.shade;
       const { problems, bodies, hulls, materials } = structure(shade.mesh, 'Shade');
       if (!materials) return { pass: false, detail: problems[0] };
@@ -396,14 +398,15 @@ export function register(debugTools) {
             + `${calls} draw calls of the ${drawn} this level draws (20 before E1); stood at the lane from ${lane.from}`
           : problems.join('; '),
       };
-    },
+    }),
   });
 
   debugTools.registerAutoTest({
     id: 'the-warden-and-the-shade-are-told-apart-by-silhouette-at-25m',
     spec: 'Section 4 (Warden silhouette) / E2',
     name: 'At 25m, as flat shapes: the Warden broad with a helmet narrower than its shoulders and a rifle out in front, the Shade narrow and hooded with nothing held; the Warden six merged parts on one material, twelve draw calls at most',
-    run: (h) => {
+    // the procedural figure's check: runs in classic until R11 deletes the figure (P27, R10's declared list)
+    run: procedural((h) => {
       const { shade, warden } = h;
       const { problems, bodies, hulls, materials } = structure(warden.mesh, 'Warden');
       if (!materials) return { pass: false, detail: problems[0] };
@@ -496,6 +499,6 @@ export function register(debugTools) {
             + `${calls} draw calls of the ${drawn} this level draws (16 before E2); stood at the lane from ${lane.from}`
           : `${problems.join('; ')} [${readings.join('; ')}]`,
       };
-    },
+    }),
   });
 }
