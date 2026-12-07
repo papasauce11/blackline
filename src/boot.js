@@ -37,6 +37,7 @@ import { createCameraFeed } from './camerafeed.js';
 import { installQuality } from './quality.js';
 import { installLookAtmosphere } from './lookatmos.js';
 import { installLookProps } from './mapprops.js';
+import { installMapTextures } from './maptextures.js';
 import { saveSettings } from './settingsstore.js';
 import { loadBindings } from './bindingstore.js';
 import { wireMatchEvents } from './wiring.js';
@@ -338,6 +339,8 @@ export async function bootWorld({
   installLookAtmosphere({ renderer, scene, post, mapId, keyLight: map.keyLight });
   // R6: the real look's props, drawn over the solids that are already crates and cabinets; `map.lookProps` is what a check reads them from.
   map.lookProps = installLookProps({ map });
+  // R4, R5: the real look's CC0 surfaces on the map's finishes, put on and taken off by `look.js` the same way.
+  installMapTextures({ renderer, mapId, materials: map.materials, finishes: map.finishes });
 
   const debugTools = new DebugTools({ input, emitter, debugState, harness });
   registerAssertions(debugTools, harness);

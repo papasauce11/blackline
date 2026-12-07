@@ -401,6 +401,81 @@ export const CONFIG = {
   },
 
   // -------------------------------------------------------------------------
+  // The real look's surfaces (R4, R5, D139, D142, spec 20.37)
+  //
+  // A finish (`map.finishes`, E4) is a toon ramp and a procedural grime; under
+  // `real` the grime's `map` is swapped for a CC0 colour map and a normal map
+  // through the same world-projected UVs, so a 38m slab and a 1.5m crate still
+  // wear one grain (maptextures.js). The ramp is untouched: the Section 4 read
+  // is the ramp's. A toon material has no roughness input, so the roughness
+  // maps stay on disk (preloaded, in the manifest) and are not read.
+  // -------------------------------------------------------------------------
+  lookTextures: {
+    /** Each file set: a colour map and a normal map, manifest paths. */
+    sets: {
+      damagedConcrete: {
+        colour: 'assets/textures/damaged_concrete_floor/damaged_concrete_floor_diff_1k.jpg',
+        normal: 'assets/textures/damaged_concrete_floor/damaged_concrete_floor_nor_gl_1k.jpg',
+      },
+      paintedConcrete: {
+        colour: 'assets/textures/painted_concrete_02/painted_concrete_02_diff_1k.jpg',
+        normal: 'assets/textures/painted_concrete_02/painted_concrete_02_nor_gl_1k.jpg',
+      },
+      rustyGrate: {
+        colour: 'assets/textures/metal_grate_rusty/metal_grate_rusty_diff_1k.jpg',
+        normal: 'assets/textures/metal_grate_rusty/metal_grate_rusty_nor_gl_1k.jpg',
+      },
+      corrugatedSteel: {
+        colour: 'assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg',
+        normal: 'assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_NormalGL.jpg',
+      },
+      asphalt: {
+        colour: 'assets/textures/Asphalt015/Asphalt015_1K-JPG_Color.jpg',
+        normal: 'assets/textures/Asphalt015/Asphalt015_1K-JPG_NormalGL.jpg',
+      },
+    },
+    /**
+     * Per map, per finish: the set and `tile`, the metres one repeat covers
+     * (the finish's own `grime.tile` is 6, 3, 2.4 and 8 - these are the
+     * photographs' real scale: a Poly Haven sheet is 4 to 4.5m, a tread plate
+     * is 0.5m). A finish with no row (glass) keeps its grime. `byPalette`
+     * overrides by palette name where one finish is two surfaces the finishes
+     * cannot tell apart: the plant's `concrete` is the floors and roofs when
+     * the colour is `concreteDark` and the walls when it is `concrete`, and a
+     * second material is cheaper than reading a face's orientation.
+     * The yard's `paint` is the plant's steel, so it shares the rusty grate.
+     */
+    maps: {
+      plant: {
+        concrete: { set: 'paintedConcrete', tile: 4, byPalette: { concreteDark: { set: 'damagedConcrete', tile: 4.5 } } },
+        paint: { set: 'rustyGrate', tile: 0.5 },
+      },
+      yard: {
+        corrugated: { set: 'corrugatedSteel', tile: 2 },
+        wet: { set: 'asphalt', tile: 3 },
+        paint: { set: 'rustyGrate', tile: 0.5 },
+      },
+    },
+    /** The normal map's strength: a grain on the ramp's bands, not a new light, so well under 1. */
+    normalScale: 0.5,
+    /**
+     * The colour map is multiplied into the palette colour, and a photograph's
+     * mean is not the grime's (a wet asphalt's is a fifth of it). Each material's
+     * colour is scaled so the mean of colour map x colour equals the grime's -
+     * the surface is no darker and no brighter than classic's on average, and
+     * the detail is the texture's. `tint` is how much of the photograph's hue
+     * survives (0 keeps the palette's, 1 is the rust's orange): a duct stays a
+     * cool grey with rust in it. `maxGain` stops a very dark photograph being
+     * lifted past reason; the albedo is also held at or under 1 at the map's
+     * brightest cell, so nothing is brighter than paint could be.
+     */
+    tint: 0.35,
+    maxGain: 4,
+    /** Anisotropic filtering asked for, clamped to the GPU's: a floor seen at a grazing angle. */
+    anisotropy: 8,
+  },
+
+  // -------------------------------------------------------------------------
   // The real look's figures (R1a, D139, P27)
   //
   // Nothing here moves a simulation number: the figure is a picture on the

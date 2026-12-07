@@ -86,6 +86,7 @@ import { register as registerAnimation } from './animation.js';
 import { register as registerLook } from './look.js';
 import { register as registerLookAtmosphere } from './lookatmos.js';
 import { register as registerMapProps } from './mapprops.js';
+import { register as registerMapTextures } from './maptextures.js';
 import { register as registerPoseEye } from './poseeye.js';
 import { register as registerStrikeRepeat } from './strikerepeat.js';
 import { register as registerMaterials } from './materials.js';
@@ -473,4 +474,6 @@ export function registerAutoTests(debugTools) {
   registerLookAtmosphere(debugTools);
   // R6: under the real look every prop model is drawn inside the bounds of a collision box that was already there, the collision world is the same before, during and after, the replaced solids hide and come back, and classic leaves no prop in the scene; it draws no frame and ends in classic.
   registerMapProps(debugTools);
+  // R4, R5: under the real look each finish the map uses wears its CC0 colour and normal map at the metres a tile it names, a patch of the ground reads busier than the grime, and classic gives back every material value and the same pixels; it renders a few frames of its own and ends in classic.
+  registerMapTextures(debugTools);
 }

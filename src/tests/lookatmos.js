@@ -86,7 +86,7 @@ const REAL_EDGE_HARD = 8;
  */
 const NO_SOFTER = 2;
 
-const luma = (frame, i) => 0.2126 * frame[i] + 0.7152 * frame[i + 1] + 0.0722 * frame[i + 2];
+export const luma = (frame, i) => 0.2126 * frame[i] + 0.7152 * frame[i + 1] + 0.0722 * frame[i + 2];
 
 /**
  * The 10%-to-90% width of the step in the row-averaged luma through the
