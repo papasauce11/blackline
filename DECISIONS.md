@@ -5871,3 +5871,38 @@ his). R2 waits on R1a's driver and on the same download. The split is
 mechanical and costs nothing if Josh says no: the driver is the thing any
 rigged figure would need. It is not a re-order, so it is the lead's and not
 the PM's. Override any time.
+
+## P29 - A human session that owns the machine is one sitting and takes one verify, frozen by 02:15; a proven switch-gated job is pushed as it lands (2026-12-06, the PM)
+
+Called by the lead at about 23:00 in Josh's session, which holds the machine
+until 05:00 with the 02:00 routine paused. **One full verify, not two**, and it
+is P2 as written: a sitting of at most eight jobs (R9, R1b, R2b, R4, R5, R6,
+R7, the headgear) closes on one suite. **Why not two:** a verify is 99-100
+minutes and holds the one suite, so two take 200 of the night's 360 minutes
+from four builders whose every proof needs that suite, and the second would
+still end at about 04:40 with ten minutes to spare - the same exposure as one
+late verify, bought at the price of the proving time. An early verify also buys
+Josh nothing: P2 already pushes a job on its own proof, and all of it sits
+behind the default-off `?look=real`.
+
+**Conditions.** (1) **Push now** what is proven, and each later job as it
+proves (P28's proof for a visual job; the census set as well for anything that
+touches movement, collision, geometry or AI). Before `0f20af4` is pushed, the
+census set runs once per map at that tip, because the rig commits changed what
+the classic path builds; a red there is fixed or reverted before anything else
+lands. (2) **The freeze is 02:15 and the verify starts by 02:30.** A job not
+proven and committed by 02:15 stays in its worktree for the 17:00 run - the
+headgear first, then R7; no job is rushed to make the line. (3) During the
+verify no builder runs a browser, a probe or a subset (D108); text edits in a
+worktree only. (4) **Green** by about 04:10: Record batch, one stamp, push,
+routine back on. (5) **Red:** one attribution by the red check's own subset
+across the batch's commits, ended at 04:40. Convicted: revert that commit and
+record the batch as verified less that job. Not convicted by 04:40: nothing is
+reverted blind; the batch is recorded under `## UNVERIFIED BATCH` (P7's form)
+with the red named, and the 17:00 run's gate is the full suite with the
+attribution as its first line. A flake is P25's: not a green, not retried.
+(6) A verify past 120 minutes is P28's: H171 becomes eligible, and the record
+at 04:50 says so rather than waiting on it.
+
+**Not Josh's** (D84): verify policy. The rule it leaves: a session's length
+does not earn a second verify; a ninth job does.
