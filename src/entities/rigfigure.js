@@ -35,6 +35,16 @@
  * normalises, so the two always sum to one). A second flinch while one plays is
  * dropped: a burst of hits must not restart the clip on every round.
  *
+ * **A ragdoll owns the body** (R13). While the state is `death` and the mesh carries a ragdoll
+ * record (`mesh.userData.ragdoll`, put there by `effects.ragdoll`; this file reads it and never
+ * imports it), the death clip is not played and the mixer is not stepped: the clip would drop the
+ * body while the mesh tips, and the body would fall twice. The pose freezes where the body was
+ * hit, the bones the config maps (`look.ragdollBones`) are snapshotted once, and every frame each
+ * is set from that base and the limb group's delta (never accumulated), so a settled body writes
+ * the same numbers for ever. The delta is the group's own x/z Euler turn, carried into the mesh's
+ * frame through the group's parent and into the bone's frame through the bone's parent. With no
+ * record - a death some other path makes - the clip plays as it always did.
+ *
  * **Pace.** With a `locomotion` table the playing clip's timeScale follows the
  * ground speed it is given (`setGroundSpeed`), so the feet keep up with the body.
  *
@@ -44,6 +54,19 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { addRimLight, createRimUniforms } from './agentmesh.js';
+
+const RAGDOLL_BONES = CONFIG.look.ragdollBones;
+const EULER = new THREE.Euler();
+const Q_DELTA = new THREE.Quaternion();
+const Q_GROUP = new THREE.Quaternion();
+const Q_BONE = new THREE.Quaternion();
+
+/** `node`'s orientation in `top`'s frame: the chain's rotations composed, root-most first (scale is not rotation). */
+function frameIn(node, top, out) {
+  out.identity();
+  for (let o = node; o && o !== top; o = o.parent) out.premultiply(o.quaternion);
+  return out;
+}
 
 /** A clip-map row as the player's state needs it: a string is a looping clip. */
 function normalise(row) {
@@ -181,6 +204,36 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
   let current = null;
   let currentState = null;
   let currentClip = null;
+  // The bones a ragdoll is trailing, with the base each was frozen at; null while the clips run.
+  let frozen = null;
+  /** The record that owns the body now: the state is `death` and the mesh holds one. */
+  const ragdollOf = () => (currentState === 'death' && root.parent ? root.parent.userData.ragdoll ?? null : null);
+  const freeze = (doll) => {
+    frozen = [];
+    for (const limb of doll.limbs) {
+      const bone = RAGDOLL_BONES[limb.name] ? figure.bone(RAGDOLL_BONES[limb.name]) : null;
+      if (!bone) continue;
+      const rest = new THREE.Quaternion().setFromEuler(EULER.set(limb.restX, limb.group.rotation.y, limb.restZ, limb.group.rotation.order));
+      frozen.push({ limb, bone, base: bone.quaternion.clone(), restInverse: rest.invert() });
+    }
+  };
+  // New bone = the group's turn in the mesh's frame, then the base, back through the bone's parent.
+  const trail = () => {
+    const mesh = root.parent;
+    for (const { limb, bone, base, restInverse } of frozen) {
+      const group = limb.group;
+      // The turn from rest, in the group's parent's frame; then in the mesh's.
+      Q_DELTA.copy(group.quaternion).multiply(restInverse);
+      // A limb at rest is the base itself, to the bit: the conjugation below would add rounding
+      // that moves with the root's yaw, and a settled body must write the same numbers for ever.
+      if (Q_DELTA.x === 0 && Q_DELTA.y === 0 && Q_DELTA.z === 0) { bone.quaternion.copy(base); continue; }
+      frameIn(group.parent, mesh, Q_GROUP);
+      Q_DELTA.premultiply(Q_GROUP).multiply(Q_GROUP.invert());
+      frameIn(bone.parent, mesh, Q_BONE);
+      Q_DELTA.premultiply(Q_BONE.clone().invert()).multiply(Q_BONE).multiply(base);
+      bone.quaternion.copy(Q_DELTA);
+    }
+  };
   // The flinch playing, if one is: its action, its age and its length in wall seconds.
   let shot = null;
   const endShot = () => {
@@ -209,6 +262,8 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
       const row = rows[state] ?? rows.fallback;
       const key = rows[state] ? state : 'fallback';
       if (key === currentState) return;
+      // A ragdoll has the body: the death clip is not started, the pose it was hit in stays.
+      if (key === 'death' && current && root.parent && root.parent.userData.ragdoll) { currentState = key; return; }
       const next = actionFor(row);
       // Two states on one clip (the climb's stand-ins) carry on; a restart would pop.
       if (next === current) { currentState = key; currentClip = row.clip; return; }
@@ -254,6 +309,14 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
       return shot ? shot.action.getClip().name : null;
     },
     update(wallDt) {
+      const doll = ragdollOf();
+      if (doll) {
+        if (shot) endShot();
+        if (!frozen) freeze(doll);
+        trail();
+        return;
+      }
+      frozen = null;
       if (shot) {
         shot.age += wallDt;
         if (shot.age >= shot.length || currentState === 'death') endShot();
