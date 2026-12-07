@@ -34,6 +34,18 @@
  * `_l` bones sit on +X, which is its left (R12 read that off the file), but
  * the code asks the skeleton.
  *
+ * **Reach.** The mannequin's arms are short of the lip at the capsule's `hangDrop`
+ * (R12's first run read 0.19-0.25m of palm miss, the arms straight). The body's
+ * numbers are not the answer, so the drawn rig is stretched: it rises by the
+ * shortfall, at most `reach.lift`, by the IK weight - presentation only, as the
+ * rest of this module is.
+ *
+ * **The mixer skips an unchanged bone.** `PropertyMixer.apply` writes a bone only when
+ * the clip's value for it has changed, so on a held clip (the climb's last pose) a
+ * solved pose would stay on the bone and the next solve would start from it. The
+ * module keeps what it wrote and the clip's pose it replaced, and gives the clip's
+ * pose back before every solve and when the weight is spent.
+ *
  * **Out of scope.** The feet on the treads (O4's second half). And the body is
  * not moved to meet the lip: the capsule, `hangDrop` and the traversal are
  * untouched, and a lip the arms cannot reach is a residual `tests/realreach.js`
@@ -99,15 +111,44 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
 
   let weight = 0;
   let ledge = null;
+  // The mixer writes a bone only when the clip's value for it has changed (PropertyMixer.apply
+  // skips an unchanged one), so on a held clip the solved pose would stay on the bone and the
+  // next solve and the blend would start from it. What was written, and the clip's pose it
+  // replaced, are kept: a bone still holding what was written gets its clip's pose back first.
+  const written = new Map();
+  const bones = SIDES.flatMap((side) => ['upper', 'lower', 'hand'].map((key) => arms[side][key]));
+  const restore = () => {
+    for (const bone of bones) {
+      const was = written.get(bone);
+      if (was && bone.quaternion.equals(was.solved)) bone.quaternion.copy(was.clip);
+    }
+    written.clear();
+  };
+
+  /** The fingers lie over the lip, so the wrist sits back along them from the palm. */
+  function aim(arm, palm, scale, dir) {
+    const fingers = new THREE.Vector3(dir.x * cfg.finger.over, cfg.finger.up, dir.z * cfg.finger.over).normalize();
+    return { fingers, wrist: palm.clone().addScaledVector(fingers, -cfg.palm * arm.handLength * scale) };
+  }
+
+  /**
+   * How far the drawn body has to stretch up for this arm to reach its wrist target: the
+   * height the shoulder must gain, when the arm at full stretch (a cone about the shoulder)
+   * is to meet the wrist. Past the cone's width no lift helps, so it asks for the most.
+   */
+  function stretchFor(arm, wrist, scale) {
+    const R = (arm.upperLength + arm.lowerLength) * scale * cfg.stretch;
+    const shoulder = at(arm.upper);
+    const across = Math.hypot(wrist.x - shoulder.x, wrist.z - shoulder.z);
+    return across >= R ? cfg.lift : (wrist.y - shoulder.y) - Math.sqrt(R * R - across * across);
+  }
 
   /** One arm onto its palm point: the solved quaternions are left on the bones, at full weight. */
   function solve(arm, palm, sign, scale, dir, edge) {
     const { upper, lower, hand } = arm;
     const L1 = arm.upperLength * scale;
     const L2 = arm.lowerLength * scale;
-    // The fingers lie over the lip, so the wrist sits back along them from the palm.
-    const fingers = new THREE.Vector3(dir.x * cfg.finger.over, cfg.finger.up, dir.z * cfg.finger.over).normalize();
-    const wrist = palm.clone().addScaledVector(fingers, -cfg.palm * arm.handLength * scale);
+    const { fingers, wrist } = aim(arm, palm, scale, dir);
     const shoulder = at(upper);
     const gap = wrist.distanceTo(shoulder) || 1e-6;
     const along = wrist.clone().sub(shoulder).divideScalar(gap);
@@ -145,6 +186,8 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
     },
     /** After the mesh is placed: solve both arms onto the lip and blend toward the clip's pose by what is left of the weight. */
     apply() {
+      restore();
+      figure.root.position.y = 0;
       if (weight <= 0 || !ledge) return;
       figure.root.updateWorldMatrix(true, true);
       const scale = new THREE.Vector3().setFromMatrixScale(figure.root.matrixWorld).y;
@@ -153,16 +196,23 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       const lip = new THREE.Vector3(ledge.hitX, ledge.topY, ledge.hitZ).addScaledVector(dir, cfg.inset);
       // The shoulder on the +edge side takes the +edge target.
       const leftSign = at(arms.l.upper).sub(at(arms.r.upper)).dot(edge) >= 0 ? 1 : -1;
-      const clip = [];
-      for (const side of SIDES) for (const key of ['upper', 'lower', 'hand']) clip.push([arms[side][key], arms[side][key].quaternion.clone()]);
-      for (const side of SIDES) {
-        const sign = side === 'l' ? leftSign : -leftSign;
-        solve(arms[side], lip.clone().addScaledVector(edge, sign * cfg.spread), sign, scale, dir, edge);
-      }
+      const palms = {};
+      for (const side of SIDES) palms[side] = lip.clone().addScaledVector(edge, (side === 'l' ? leftSign : -leftSign) * cfg.spread);
+      // A hanging body is stretched: where the arms fall short of the lip at full reach the
+      // drawn rig rises to meet it, by the shortfall (at most `lift`) and by the weight, as the
+      // hands take hold. The capsule and `hangDrop` are untouched; this is only where the
+      // skeleton is drawn.
+      const need = Math.max(...SIDES.map((side) => stretchFor(arms[side], aim(arms[side], palms[side], scale, dir).wrist, scale)));
+      const lift = Math.max(0, Math.min(cfg.lift, need)) * weight;
+      figure.root.position.y = lift / (new THREE.Vector3().setFromMatrixScale(figure.root.parent.matrixWorld).y || 1);
+      figure.root.updateWorldMatrix(true, true);
+      const clip = bones.map((bone) => [bone, bone.quaternion.clone()]);
+      for (const side of SIDES) solve(arms[side], palms[side], side === 'l' ? leftSign : -leftSign, scale, dir, edge);
       if (weight < 1) {
         for (const [bone, was] of clip) bone.quaternion.slerp(was, 1 - weight);
         for (const side of SIDES) arms[side].upper.updateMatrixWorld(true);
       }
+      for (const [bone, was] of clip) written.set(bone, { clip: was, solved: bone.quaternion.clone() });
     },
   };
 }

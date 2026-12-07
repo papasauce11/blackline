@@ -633,6 +633,8 @@ export const CONFIG = {
         finger: { over: 1, up: 0.6 },
         pole: { back: 0.6, out: 0.8, down: 0.2 },
         stretch: 0.995,
+        /** Metres the drawn rig may rise, by the IK weight, when the arms are short of the lip: the arms at full reach set the lift, this caps it. */
+        lift: 0.35,
         ease: 0.08,
         release: 0.25,
       },

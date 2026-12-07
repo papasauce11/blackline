@@ -20,8 +20,8 @@
  * (b) neither elbow is inside the wall: one below the lip is no further along
  *     the wall's direction than the face's plane (`ELBOW_SLACK` of play);
  * (c) back on the ground after the climb the IK weight is 0, and the arm bones
- *     are the clip's pose: stepping the mixer by nothing rewrites them from the
- *     clip and moves none by more than `ARM_SAME` radians;
+ *     are the clip's pose: each is within `ARM_SAME` radians of the clip's own
+ *     track evaluated at the action's time;
  * (d) the look the check found is the look it leaves, and the capsule ends the
  *     climb where classic leaves it (the IK is presentation: no body number moves).
  *
@@ -151,12 +151,26 @@ function climb(h, rig, spot) {
   return result;
 }
 
-/** (c): the arm bones as the mixer's clip leaves them, against as they are now. Returns the worst angle. */
+/**
+ * (c): the arm bones against the clip that plays, evaluated straight off its tracks at the
+ * action's own time. Not by stepping the mixer by nothing: it writes a bone only when the
+ * clip's value has changed, so a zero step rewrites none and would compare a bone to itself.
+ * Read once the crossfade is over, when the one action carries the whole weight.
+ * @returns {{worst: number, found: number}} the worst angle in radians, over `found` bones
+ */
 function armsAgainstClip(rig) {
-  const bones = ARMS.map((name) => rig.figure.bone(name));
-  const now = bones.map((bone) => bone.quaternion.clone());
-  rig.figure.update(0);
-  return Math.max(...bones.map((bone, i) => now[i].angleTo(bone.quaternion)));
+  const action = rig.figure.action(rig.figure.activeClip());
+  const tracks = action.getClip().tracks;
+  let worst = 0;
+  let found = 0;
+  for (const name of ARMS) {
+    const track = tracks.find((entry) => entry.name === `${name}.quaternion`);
+    if (!track) continue;
+    const clip = new THREE.Quaternion().fromArray(track.createInterpolant().evaluate(action.time));
+    worst = Math.max(worst, clip.angleTo(rig.figure.bone(name).quaternion));
+    found++;
+  }
+  return { worst, found };
 }
 
 export function register(debugTools) {
@@ -183,7 +197,8 @@ export function register(debugTools) {
         if (!spot) {
           // Nothing to hang from on this map: the ground state is all there is to read.
           for (let i = 0; i < LAND; i++) frame(h, shade);
-          const worst = armsAgainstClip(rig);
+          const { worst, found } = armsAgainstClip(rig);
+          if (found < ARMS.length) problems.push(`standing, the clip holds a quaternion track for ${found} of the ${ARMS.length} arm bones, so the arms were not all read`);
           if (rig.reach.weight() !== 0) problems.push(`standing, the IK weight is ${rig.reach.weight()}, want 0`);
           if (worst > ARM_SAME) problems.push(`standing, an arm bone is ${worst.toExponential(1)}rad off the clip's pose, want under ${ARM_SAME}`);
           return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : 'this map has no hangable ground-level lip, so only the ground is proved: weight 0 and the arms the clip\'s' };
@@ -206,7 +221,8 @@ export function register(debugTools) {
         }
 
         // (c) Back on the ground: the weight is spent and the arms are the clip's.
-        const worst = armsAgainstClip(rig);
+        const { worst, found } = armsAgainstClip(rig);
+        if (found < ARMS.length) problems.push(`(c) the clip holds a quaternion track for ${found} of the ${ARMS.length} arm bones, so the arms were not all read`);
         if (rig.reach.weight() !== 0) problems.push(`(c) ${LAND} frames after the climb the IK weight is ${rig.reach.weight()}, want 0`);
         if (worst > ARM_SAME) problems.push(`(c) after the climb an arm bone is ${worst.toExponential(1)}rad off the clip's pose, want under ${ARM_SAME}`);
         notes.push(`on the ground the weight is ${rig.reach.weight()} and the arms are ${worst.toExponential(1)}rad off the clip`);
