@@ -68,11 +68,7 @@ function read(mesh, parts) {
   for (const part of parts) {
     const { bone, base, group, rest } = part;
     const turned = inMesh(mesh, worldQ(bone)).multiply(inMesh(mesh, worldQ(bone.parent).multiply(base)).invert());
-    // The group's drawn rest is the matrix it would have at rest, decomposed - not the parent's decomposed
-    // rotation times the rest: under the mesh's squash a tilt makes those differ by a few 1e-4 rad.
-    const atRest = new THREE.Quaternion();
-    new THREE.Matrix4().compose(group.position, rest, group.scale).premultiply(group.parent.matrixWorld).decompose(new THREE.Vector3(), atRest, new THREE.Vector3());
-    const wanted = inMesh(mesh, worldQ(group)).multiply(inMesh(mesh, atRest).invert());
+    const wanted = inMesh(mesh, worldQ(group)).multiply(inMesh(mesh, worldQ(group.parent).multiply(rest)).invert());
     out[part.name] = { off: turned.angleTo(wanted), turn: wanted.angleTo(new THREE.Quaternion()) };
   }
   return out;
