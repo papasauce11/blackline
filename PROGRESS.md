@@ -29262,3 +29262,81 @@ tail is 426,945-521,418ms a run, 26-35% of each, which is H171's candidate and u
 
 **What was left.** Nothing of the batch. The run's own jobs (R2a, R3b) are recorded separately
 and carry the run's second verify.
+
+## R2a: the Warden on the rigged-figure driver, rifle on the hand bone, flash at its muzzle (2026-12-06, the 17:00 run)
+
+**What was built.** The Warden's side of R1a's driver, behind `?look=real`, from the branch
+the previous session left it on (`worktree-agent-a00c82fa02e9082de`, `5c6da2f` and the lead's
+rework `64fff9d`, cherry-picked here as `e58c603` and `955ba24`). `src/entities/wardenrig.js`
+(158) is `shaderig.js`'s twin: the same `onLook` swap, `tick` first in the Warden's
+`updateVisual` on the wall clock, and every procedural handle put back exactly on `classic`.
+The rig carries **its own rifle**, built by a new `buildRifle` in `wardenmesh.js` from a new
+`rifleShape()` that the classic arm's merged pieces now also read, so the two cannot drift
+apart - and `buildWardenMesh` is byte-identical to `7c9d3d1`, which is what P27 asks. The
+flash learns its shooter from the `actor` field `combat:shot` already carried; `Dust` gets an
+optional `muzzleOf` callback that boot wires to the rigged Warden's muzzle, and the ray, the
+hit and the noise all still start at the eye. `CONFIG.look.realWarden` has `model: null`
+(D140), so the real look still draws the procedural Warden today and the whole path is
+dormant until R2b names a file.
+
+**The one row the previous session wrote out, and three censuses it did not need.** The check
+drives `warden.updateVisual`, so it owes a `POSED` row in `src/tests/breathcensus.js`
+(598 to 599, as that entry predicted). Before probing I read the new check against all four
+source-reading censuses rather than trusting the single row: `timedrenders.js` and
+`positioncensus.js` both decide membership on `codeOf` with the comments stripped, and the
+check has no `performance.now()` and no `getWorldPosition`, `mesh.position` or
+`cameraRig.position` in its code - so the `renderFrame` in its header prose is harmless, which
+is exactly the H53 seam that H52 paid seventy minutes for. One row, not four.
+
+**How it was proved.** Three subset runs on both maps, `--runs 1 --map plant --map yard`.
+
+1. **The check, green on both maps first time in a browser**, 1 of 1 a map, 0 console errors,
+   0 drift, 0 context losses. plant: `idle=Pistol_Idle_Loop, walk=Walk_Loop,
+   sprint=Sprint_Loop, aim=Pistol_Aim_Neutral, stunned=Hit_Chest; the muzzle follows the hand
+   0.86m between two poses, 0.72m from it; real flash 0.000m from the muzzle (tolerance 0.15),
+   1.42m from the eye's place; classic flash at the eye's placement; capsule after the run:
+   -18.000000,0.976000,-0.625846 ground 0.000000 -3.141593 0.999723`. The yard reads the same
+   but for its own capsule, `-16.614377,0.976000,-10.385623 ground 0.000000 -0.785398 0.999723`.
+2. **Break (b)**, `bone.add(rifle)` to `bone.parent.add(rifle)`: red on both maps with four
+   problems - *the rig's rifle's parent is "upperarm_r", not the hand_r bone*, the muzzle
+   0.884m from the hand where the rifle reaches 0.720m, **posing the hand two ways moved the
+   muzzle 0.000m** where the working code moves it 0.86m, and the same complaint again after
+   the look is switched back. Restored from a copy, byte-identical by `git diff`.
+3. **Break (c)**, `if (this.muzzleOf && ...)` to `if (false && ...)` in `dust.js`: red on both
+   maps with **exactly one** problem and nothing else - *the flash is 1.420m from the rifle's
+   muzzle, want within 0.15m* (1.414m on the yard). The rifle-bone and muzzle-reach clauses
+   stayed green, which is the half of a break that proves it is pointed at one clause.
+4. **The proof subset, green: plant 47 of 47, yard 46 of 46** (`hitscan-respects-cover-and-the-head-line`
+   is not for the yard), 0 red, **0 console errors**, `expectedRed`, `unexpectedGreen`,
+   `skipped`, `skipsWithheld` and `benched` all empty, in about 5 minutes of run time. 47 id
+   prefixes: the 24-entry census set plus every check of every module the job touches - the
+   figure and silhouette pair, the outlines, the Warden's gait and her rifle-raise, her speeds
+   and the AI/human share, the camera swap, the three gun checks, the flash-and-smoke check,
+   both visibility checks, both replay sets, the one-shadow-caster, the asset manifest, and
+   R1a's, R3's and R8's own checks. Written with **no trailing `$`**, because the census
+   entries are prefixes and anchoring the end makes 24 of them silently not run - and the
+   runner was asked for the id of every check that ran and **matched all 47 prefixes against
+   them**, so the coverage is evidenced and not assumed. That is the H52/H162 lesson paid at
+   its cheap price: the set is part of every job's proof, and a prefix that matches nothing
+   passes in silence.
+
+**What was found.** Three things, none of them a job.
+
+- **The risk the previous session flagged is answered with a wide margin, and it was the
+  cheap way round.** Its entry said clause (c) needed the synthetic muzzle to be more than
+  0.15m from where the eye would put the lamp, and that the builder expected about 0.8m
+  "unmeasured". It measures **1.42m**. So the control genuinely tells the two placements
+  apart rather than passing on a coincidence.
+- **Break (c)'s red value is the green run's control value.** The flash lands 1.420m from the
+  muzzle with the hook disabled, and the green run reports the eye's placement as 1.42m from
+  the muzzle. The break puts the lamp back exactly where `dust.js` always put it, which is the
+  strongest evidence available that the clause measures the thing it claims to.
+- **A cosmetic duplicate.** Clause (b) pushes its muzzle-reach problem once per pose, so a
+  real failure prints that sentence twice (visible in break (b) above). It costs nothing and
+  changes no assertion, so it is noted and not fixed - the clause is the measurement, not the
+  formatting.
+
+**What was left.** **R2b**: the real file, every clip name in `CONFIG.look.realWarden.clipMap`
+confirmed against it (today's are guesses, flagged low confidence in the config), the hand
+bone's offset and rotation tuned against the rig's own axes, its manifest row, and the gallery
+to Josh - all of it behind his OK on the downloads, which is still unanswered.
