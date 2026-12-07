@@ -1,1 +1,285 @@
-{"capBytes": 41943040, "files": []}
+{
+ "capBytes": 41943040,
+ "files": [
+  {
+   "path": "assets/fonts/BigShouldersStencil.ttf",
+   "what": "Big Shoulders Stencil, variable TTF (licence text in licenses/BigShouldersStencil-OFL.txt)",
+   "author": "The Big Shoulders Project Authors",
+   "source": "https://github.com/google/fonts/tree/main/ofl/bigshouldersstencil",
+   "licence": "OFL",
+   "bytes": 329916
+  },
+  {
+   "path": "assets/models/barrel_03/barrel_03.bin",
+   "what": "Barrel 03 (1K glTF) - barrel_03.bin",
+   "author": "Serhii Khromov (Poly Haven)",
+   "source": "https://polyhaven.com/a/barrel_03",
+   "licence": "CC0",
+   "bytes": 44872
+  },
+  {
+   "path": "assets/models/barrel_03/barrel_03_1k.gltf",
+   "what": "Barrel 03 (1K glTF) - barrel_03_1k.gltf",
+   "author": "Serhii Khromov (Poly Haven)",
+   "source": "https://polyhaven.com/a/barrel_03",
+   "licence": "CC0",
+   "bytes": 2638
+  },
+  {
+   "path": "assets/models/barrel_03/textures/barrel_03_arm_1k.jpg",
+   "what": "Barrel 03 (1K glTF) - barrel_03_arm_1k.jpg",
+   "author": "Serhii Khromov (Poly Haven)",
+   "source": "https://polyhaven.com/a/barrel_03",
+   "licence": "CC0",
+   "bytes": 249922
+  },
+  {
+   "path": "assets/models/barrel_03/textures/barrel_03_diff_1k.jpg",
+   "what": "Barrel 03 (1K glTF) - barrel_03_diff_1k.jpg",
+   "author": "Serhii Khromov (Poly Haven)",
+   "source": "https://polyhaven.com/a/barrel_03",
+   "licence": "CC0",
+   "bytes": 149997
+  },
+  {
+   "path": "assets/models/barrel_03/textures/barrel_03_nor_gl_1k.jpg",
+   "what": "Barrel 03 (1K glTF) - barrel_03_nor_gl_1k.jpg",
+   "author": "Serhii Khromov (Poly Haven)",
+   "source": "https://polyhaven.com/a/barrel_03",
+   "licence": "CC0",
+   "bytes": 126707
+  },
+  {
+   "path": "assets/models/quaternius-body-female.glb",
+   "what": "Superhero_Female_FullBody, Universal Base Characters (Standard), textures removed",
+   "author": "Quaternius",
+   "source": "https://quaternius.com/packs/universalbasecharacters.html",
+   "licence": "CC0",
+   "bytes": 1012604
+  },
+  {
+   "path": "assets/models/quaternius-body-male.glb",
+   "what": "Superhero_Male_FullBody, Universal Base Characters (Standard), textures removed",
+   "author": "Quaternius",
+   "source": "https://quaternius.com/packs/universalbasecharacters.html",
+   "licence": "CC0",
+   "bytes": 741364
+  },
+  {
+   "path": "assets/models/quaternius-clips.glb",
+   "what": "Animation clips (27): idle, walk, jog, sprint, crouch, jump, roll, death, hits, interact, pistol set, torch idle, slide, 1m climb-up, knockback; cut from Universal Animation Library and Universal Animation Library 2 (Standard): rotations, root and pelvis translation",
+   "author": "Quaternius",
+   "source": "https://quaternius.com/packs/universalanimationlibrary.html",
+   "licence": "CC0",
+   "bytes": 1643692
+  },
+  {
+   "path": "assets/models/quaternius-rifle.glb",
+   "what": "AssaultRifle_1 from the Ultimate Gun Pack, converted from OBJ",
+   "author": "Quaternius",
+   "source": "https://quaternius.itch.io/50-lowpoly-guns",
+   "licence": "CC0",
+   "bytes": 92792
+  },
+  {
+   "path": "assets/models/utility_box_02/textures/utility_box_02_arm_1k.jpg",
+   "what": "Utility Box 02 (1K glTF) - utility_box_02_arm_1k.jpg",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/utility_box_02",
+   "licence": "CC0",
+   "bytes": 720694
+  },
+  {
+   "path": "assets/models/utility_box_02/textures/utility_box_02_diff_1k.jpg",
+   "what": "Utility Box 02 (1K glTF) - utility_box_02_diff_1k.jpg",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/utility_box_02",
+   "licence": "CC0",
+   "bytes": 553096
+  },
+  {
+   "path": "assets/models/utility_box_02/textures/utility_box_02_nor_gl_1k.jpg",
+   "what": "Utility Box 02 (1K glTF) - utility_box_02_nor_gl_1k.jpg",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/utility_box_02",
+   "licence": "CC0",
+   "bytes": 552902
+  },
+  {
+   "path": "assets/models/utility_box_02/utility_box_02.bin",
+   "what": "Utility Box 02 (1K glTF) - utility_box_02.bin",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/utility_box_02",
+   "licence": "CC0",
+   "bytes": 199784
+  },
+  {
+   "path": "assets/models/utility_box_02/utility_box_02_1k.gltf",
+   "what": "Utility Box 02 (1K glTF) - utility_box_02_1k.gltf",
+   "author": "James Ray Cock (Poly Haven)",
+   "source": "https://polyhaven.com/a/utility_box_02",
+   "licence": "CC0",
+   "bytes": 2764
+  },
+  {
+   "path": "assets/models/wooden_crate_02/textures/wooden_crate_02_arm_1k.jpg",
+   "what": "Wooden Crate 02 (1K glTF) - wooden_crate_02_arm_1k.jpg",
+   "author": "James Ray Cock & Jurita Burger (Poly Haven)",
+   "source": "https://polyhaven.com/a/wooden_crate_02",
+   "licence": "CC0",
+   "bytes": 819577
+  },
+  {
+   "path": "assets/models/wooden_crate_02/textures/wooden_crate_02_diff_1k.jpg",
+   "what": "Wooden Crate 02 (1K glTF) - wooden_crate_02_diff_1k.jpg",
+   "author": "James Ray Cock & Jurita Burger (Poly Haven)",
+   "source": "https://polyhaven.com/a/wooden_crate_02",
+   "licence": "CC0",
+   "bytes": 716110
+  },
+  {
+   "path": "assets/models/wooden_crate_02/textures/wooden_crate_02_nor_gl_1k.jpg",
+   "what": "Wooden Crate 02 (1K glTF) - wooden_crate_02_nor_gl_1k.jpg",
+   "author": "James Ray Cock & Jurita Burger (Poly Haven)",
+   "source": "https://polyhaven.com/a/wooden_crate_02",
+   "licence": "CC0",
+   "bytes": 546319
+  },
+  {
+   "path": "assets/models/wooden_crate_02/wooden_crate_02.bin",
+   "what": "Wooden Crate 02 (1K glTF) - wooden_crate_02.bin",
+   "author": "James Ray Cock & Jurita Burger (Poly Haven)",
+   "source": "https://polyhaven.com/a/wooden_crate_02",
+   "licence": "CC0",
+   "bytes": 150064
+  },
+  {
+   "path": "assets/models/wooden_crate_02/wooden_crate_02_1k.gltf",
+   "what": "Wooden Crate 02 (1K glTF) - wooden_crate_02_1k.gltf",
+   "author": "James Ray Cock & Jurita Burger (Poly Haven)",
+   "source": "https://polyhaven.com/a/wooden_crate_02",
+   "licence": "CC0",
+   "bytes": 4150
+  },
+  {
+   "path": "assets/textures/Asphalt015/Asphalt015_1K-JPG_Color.jpg",
+   "what": "Asphalt 015 texture, 1K - Asphalt015_1K-JPG_Color.jpg",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/view?id=Asphalt015",
+   "licence": "CC0",
+   "bytes": 1475594
+  },
+  {
+   "path": "assets/textures/Asphalt015/Asphalt015_1K-JPG_NormalGL.jpg",
+   "what": "Asphalt 015 texture, 1K - Asphalt015_1K-JPG_NormalGL.jpg",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/view?id=Asphalt015",
+   "licence": "CC0",
+   "bytes": 2178389
+  },
+  {
+   "path": "assets/textures/Asphalt015/Asphalt015_1K-JPG_Roughness.jpg",
+   "what": "Asphalt 015 texture, 1K - Asphalt015_1K-JPG_Roughness.jpg",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/view?id=Asphalt015",
+   "licence": "CC0",
+   "bytes": 650880
+  },
+  {
+   "path": "assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg",
+   "what": "Corrugated Steel 005 texture, 1K - CorrugatedSteel005_1K-JPG_Color.jpg",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/view?id=CorrugatedSteel005",
+   "licence": "CC0",
+   "bytes": 1039858
+  },
+  {
+   "path": "assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_NormalGL.jpg",
+   "what": "Corrugated Steel 005 texture, 1K - CorrugatedSteel005_1K-JPG_NormalGL.jpg",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/view?id=CorrugatedSteel005",
+   "licence": "CC0",
+   "bytes": 999551
+  },
+  {
+   "path": "assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Roughness.jpg",
+   "what": "Corrugated Steel 005 texture, 1K - CorrugatedSteel005_1K-JPG_Roughness.jpg",
+   "author": "ambientCG",
+   "source": "https://ambientcg.com/view?id=CorrugatedSteel005",
+   "licence": "CC0",
+   "bytes": 638135
+  },
+  {
+   "path": "assets/textures/damaged_concrete_floor/damaged_concrete_floor_diff_1k.jpg",
+   "what": "Damaged Concrete Floor texture, 1K (4.5m wide) - damaged_concrete_floor_diff_1k.jpg",
+   "author": "Rob Tuytel (Poly Haven)",
+   "source": "https://polyhaven.com/a/damaged_concrete_floor",
+   "licence": "CC0",
+   "bytes": 615238
+  },
+  {
+   "path": "assets/textures/damaged_concrete_floor/damaged_concrete_floor_nor_gl_1k.jpg",
+   "what": "Damaged Concrete Floor texture, 1K (4.5m wide) - damaged_concrete_floor_nor_gl_1k.jpg",
+   "author": "Rob Tuytel (Poly Haven)",
+   "source": "https://polyhaven.com/a/damaged_concrete_floor",
+   "licence": "CC0",
+   "bytes": 596012
+  },
+  {
+   "path": "assets/textures/damaged_concrete_floor/damaged_concrete_floor_rough_1k.jpg",
+   "what": "Damaged Concrete Floor texture, 1K (4.5m wide) - damaged_concrete_floor_rough_1k.jpg",
+   "author": "Rob Tuytel (Poly Haven)",
+   "source": "https://polyhaven.com/a/damaged_concrete_floor",
+   "licence": "CC0",
+   "bytes": 586613
+  },
+  {
+   "path": "assets/textures/metal_grate_rusty/metal_grate_rusty_diff_1k.jpg",
+   "what": "Metal Grate Rusty texture, 1K (0.5m wide) - metal_grate_rusty_diff_1k.jpg",
+   "author": "Rob Tuytel & Dimitrios Savva (Poly Haven)",
+   "source": "https://polyhaven.com/a/metal_grate_rusty",
+   "licence": "CC0",
+   "bytes": 929481
+  },
+  {
+   "path": "assets/textures/metal_grate_rusty/metal_grate_rusty_nor_gl_1k.jpg",
+   "what": "Metal Grate Rusty texture, 1K (0.5m wide) - metal_grate_rusty_nor_gl_1k.jpg",
+   "author": "Rob Tuytel & Dimitrios Savva (Poly Haven)",
+   "source": "https://polyhaven.com/a/metal_grate_rusty",
+   "licence": "CC0",
+   "bytes": 878053
+  },
+  {
+   "path": "assets/textures/metal_grate_rusty/metal_grate_rusty_rough_1k.jpg",
+   "what": "Metal Grate Rusty texture, 1K (0.5m wide) - metal_grate_rusty_rough_1k.jpg",
+   "author": "Rob Tuytel & Dimitrios Savva (Poly Haven)",
+   "source": "https://polyhaven.com/a/metal_grate_rusty",
+   "licence": "CC0",
+   "bytes": 847824
+  },
+  {
+   "path": "assets/textures/painted_concrete_02/painted_concrete_02_diff_1k.jpg",
+   "what": "Painted Concrete 02 texture, 1K (4m wide) - painted_concrete_02_diff_1k.jpg",
+   "author": "Rob Tuytel (Poly Haven)",
+   "source": "https://polyhaven.com/a/painted_concrete_02",
+   "licence": "CC0",
+   "bytes": 464745
+  },
+  {
+   "path": "assets/textures/painted_concrete_02/painted_concrete_02_nor_gl_1k.jpg",
+   "what": "Painted Concrete 02 texture, 1K (4m wide) - painted_concrete_02_nor_gl_1k.jpg",
+   "author": "Rob Tuytel (Poly Haven)",
+   "source": "https://polyhaven.com/a/painted_concrete_02",
+   "licence": "CC0",
+   "bytes": 714481
+  },
+  {
+   "path": "assets/textures/painted_concrete_02/painted_concrete_02_rough_1k.jpg",
+   "what": "Painted Concrete 02 texture, 1K (4m wide) - painted_concrete_02_rough_1k.jpg",
+   "author": "Rob Tuytel (Poly Haven)",
+   "source": "https://polyhaven.com/a/painted_concrete_02",
+   "licence": "CC0",
+   "bytes": 621110
+  }
+ ]
+}
