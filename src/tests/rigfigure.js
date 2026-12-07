@@ -23,7 +23,7 @@
  *     capsule where a run without the figure leaves it, and the fixed step
  *     alone never advances the mixer.
  *
- * `real` is set and `classic` handed back in a `finally`, the rig detached and
+ * `real` is set and the look it found handed back in a `finally`, the rig detached and
  * disposed, the procedural children and handles read back (F2: a check may
  * leave anything behind except presentation).
  *
@@ -40,7 +40,7 @@ import { CONFIG } from '../config.js';
 import { SHADE_STATE } from '../entities/agent.js';
 import { createRigFigure } from '../entities/rigfigure.js';
 import { attachShadeRig } from '../entities/shaderig.js';
-import { setLook } from '../look.js';
+import { look, setLook } from '../look.js';
 import { createToonGradient } from '../view.js';
 import { findVaultRun, press } from './feel.js';
 import { buildSyntheticFigure, clipAngle, angleOf } from './syntheticrig.js';
@@ -82,6 +82,9 @@ export function register(debugTools) {
       h.input.clearAll();
       const problems = [];
       const notes = [];
+      const was = look();
+      // The procedural figure is what `proc` snapshots, so take it in classic whatever page this is.
+      setLook('classic');
       const shade = h.shade;
       const d = h.detection;
       const gradientMap = createToonGradient(CONFIG.render.toonSteps);
@@ -276,6 +279,7 @@ export function register(debugTools) {
         synthetic.geometry.dispose();
         synthetic.material.dispose();
         h.input.clearAll();
+        setLook(was);
       }
       return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : notes.join('; ') };
     },

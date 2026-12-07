@@ -110,7 +110,7 @@
  */
 
 import { moduleText } from './moduletexts.js';
-import { MIN_WINDOW_SECONDS, readDeviceClock, readUnfedShape, readCoverage, readUnfedFloor, UNFED_FLOOR_SECONDS, CLOCK_CASES, COVERAGE_CASES } from './deviceclock.js';
+import { MIN_WINDOW_SECONDS, readDeviceClock, readUnfedShape, readCoverage, readUnfedFloor, UNFED_FLOOR_SECONDS, CLOCK_CASES, COVERAGE_CASES, RUN_CASES, runOf } from './deviceclock.js';
 
 /**
  * The second check's subject (H65): the three registrations the window above
@@ -184,11 +184,24 @@ export function register(debugTools) {
       if (report.state !== 'running') {
         problems.push(`the device context is "${report.state}", want "running"`);
       }
+      const pageRuns = h.debugState.pageRuns || [];
+      const thisRun = pageRuns.length ? pageRuns[pageRuns.length - 1].index : null;
+      let inThisRun = 0;
       for (const entry of report.transitions.slice(1)) {
         if (entry.state === 'running') continue;
         if (entry.state === 'closed' && report.closeRequested) continue;
         const why = UNASKED[entry.state] || `the device context entered "${entry.state}"`;
-        problems.push(`${entry.atMs}ms after the unlock: ${why}`);
+        // The journal says which run; whether a transient event should go green
+        // is D73's call and unchanged - a suspended device is red in every run.
+        const run = runOf(entry.atMs, report.openedAtMs, pageRuns);
+        if (run.where === 'in' && run.run === thisRun) inThisRun++;
+        problems.push(`${entry.atMs}ms after the unlock, ${run.say}: ${why}`);
+      }
+      for (const probe of RUN_CASES) {
+        const answer = runOf(probe.atMs, probe.opened, probe.runs).say;
+        if (answer !== probe.say) {
+          problems.push(`runOf(${probe.atMs}, ${probe.opened}, ${probe.runs.length} runs) answered "${answer}", want "${probe.say}": ${probe.why}`);
+        }
       }
 
       // 4. The clock: the sign asserted, the size reported (H50, D74). The
@@ -294,6 +307,7 @@ export function register(debugTools) {
           + `${covered.blind === null ? '' : `, ${covered.resolves ? 'which resolves it' : 'no floor on the pair either (H66)'}`}`
         : 'no stretch reported';
       const account = `${report.opened} device${report.opened === 1 ? '' : 's'} at ${report.sampleRate}Hz, ${latency}; ${states}`
+        + `; ${thisRun === null ? 'no run on record' : inThisRun === 0 ? `no unasked transition in run ${thisRun}` : `${inThisRun} transition${inThisRun === 1 ? '' : 's'} in run ${thisRun}`}, ${RUN_CASES.length} attribution cases`
         + `; unfed ${lost.toFixed(1)}s of ${wallSeconds.toFixed(1)}s, fed ${fed === null ? 'n/a' : fed.toFixed(4)}`
         + `${measured ? '' : `, window under ${MIN_WINDOW_SECONDS}s`}, no floor on fed (D74), ${UNFED_FLOOR_SECONDS}s on one stretch (H92)`
         + `; ${worst}`

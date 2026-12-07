@@ -202,6 +202,8 @@ export function createPost(renderer) {
   });
 
   let frames = 0;
+  // A pixel check's hold on the grain's frame: null while the game plays.
+  let heldGrain = null;
   const pass = (mat, to) => {
     quad.material = mat;
     renderer.setRenderTarget(to);
@@ -240,6 +242,18 @@ export function createPost(renderer) {
 
   const post = {
     uniforms,
+    /**
+     * Freeze the grade's grain at one frame, so two grabs of an unchanged scene
+     * read the same bytes under the real look. The suite holds it around every
+     * check; the game in play never does. A check that needs the grain moving
+     * calls `releaseGrain()` and holds again when done.
+     */
+    holdGrain(frame = 0) {
+      heldGrain = frame & 1023;
+    },
+    releaseGrain() {
+      heldGrain = null;
+    },
     /** The last frame's passes, for the checks: 0 when off. */
     passes: 0,
     /** The targets' sizes, for the checks: the scene's full, the blur's half. */
@@ -338,7 +352,7 @@ export function createPost(renderer) {
         uniforms.composite.tBloom.value = from.texture;
         // The grain's frame: wraps well inside a float's exact integers.
         frames = (frames + 1) & 1023;
-        uniforms.composite.gradeFrame.value = frames;
+        uniforms.composite.gradeFrame.value = heldGrain === null ? frames : heldGrain;
         pass(goggles ? nightMaterial : compositeMaterial, null);
 
         silhouettes(world, camera);

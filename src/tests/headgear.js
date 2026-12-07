@@ -45,7 +45,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
-import { setLook } from '../look.js';
+import { look, setLook } from '../look.js';
 
 const DT = 1 / 60;
 /** Frames a pose is held before it is read: the clip's crossfade is 12. */
@@ -184,6 +184,7 @@ export function register(debugTools) {
     run: async (h) => {
       const problems = [];
       const notes = [];
+      const was = look();
       try {
         const S = CONFIG.look.realShade;
         const W = CONFIG.look.realWarden;
@@ -200,6 +201,7 @@ export function register(debugTools) {
         setLook('classic');
         h.input.clearAll();
         h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: false, objective: false });
+        setLook(was);
       }
       return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : notes.join('; ') };
     },

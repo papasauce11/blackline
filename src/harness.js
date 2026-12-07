@@ -9,6 +9,7 @@
 
 import { CONFIG, SETTINGS } from './config.js';
 import { holdQuality, releaseQuality } from './quality.js';
+import { look } from './look.js';
 
 /**
  * @param {Record<string, () => any>} live one getter per engine object, so
@@ -32,6 +33,24 @@ export function createHarness(live, root) {
       const n = Math.min(Math.max(0, Math.floor(count)), CONFIG.debug.autoTestMaxFrames);
       for (let i = 0; i < n; i++) fixedStep(CONFIG.time.fixedDt);
       return n;
+    },
+
+    /**
+     * The runner's bracket round one check: holds the grade's grain still (a
+     * byte-identity pixel read must not see the frame counter move) and notes
+     * the look the check found. The function it returns releases the grain and
+     * answers null, or a detail when the check left a different look behind -
+     * a check that does so hands every later one the wrong page.
+     */
+    beginCheck() {
+      const found = look();
+      const post = live.post && live.post();
+      if (post && post.holdGrain) post.holdGrain(0);
+      return () => {
+        const after = live.post && live.post();
+        if (after && after.releaseGrain) after.releaseGrain();
+        return look() === found ? null : `left the look "${look()}", found "${found}"`;
+      };
     },
 
     /**

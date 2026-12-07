@@ -301,6 +301,14 @@ export const CENSUS = [
     note: 'R1c. Each pose\'s clause is the headgear\'s world position against the head bone\'s seat carried to the world by the same bone (`bone.localToWorld`), in one frame: the gear is a child of that bone, so whatever the chase has done to the mesh it has done to both, and the gap is the gear\'s seat error however far the chase has got',
   },
   {
+    module: 'realragdoll.js',
+    reach: 'none',
+    proof: 'sameframe',
+    frames: '1, before the fall',
+    reads: /bone\.getWorldPosition\(new THREE\.Vector3\(\)\)/,
+    note: 'R13. The only position read is clause (e)\'s side test: each mapped bone and its limb group, both children of the same mesh, read in one frame before the ragdoll starts and compared by the sign of x in the mesh\'s frame, so whatever the chase has done to the mesh it has done to both. The turn clauses read world orientations (quaternions), not positions; the `mesh.position` uses are the save and restore around the fall, not reads of a drawn body',
+  },
+  {
     module: 'crouchfeet.js',
     reach: 'held',
     how: 'waits',

@@ -10,8 +10,8 @@
  *
  * The look switches at runtime as well, through `setLook`, because a Block R
  * check has to assert the real look inside the one suite page and then hand
- * that page back in `classic` (F2: a check may leave anything behind except
- * presentation). So everything a Block R job draws subscribes with `onLook`
+ * that page back in the look it found (F2: a check may leave anything behind
+ * except presentation; the runner fails one that does not). So everything a Block R job draws subscribes with `onLook`
  * and puts itself on and takes itself off when called - nothing reads the
  * look once at build time and keeps it.
  *

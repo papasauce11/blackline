@@ -140,9 +140,10 @@ export function lookTexturesSettled() {
  * @param {string} root.mapId which map's rows (`CONFIG.lookTextures.maps[mapId]`)
  * @param {object} root.materials the map's material cache (mapbake.js `entries()`)
  * @param {object} root.finishes the map's finish set (`map.finishes`), or null
+ * @param {THREE.Object3D} [root.root] the map's group, for the boxes `CONFIG.lookTextures.dim` names
  * @returns {{ apply: (real: boolean) => void, dispose: () => void, pending: Promise<void> }}
  */
-export function installMapTextures({ renderer, mapId, materials, finishes }) {
+export function installMapTextures({ renderer, mapId, materials, finishes, root }) {
   const paths = pathsFor(mapId);
   const loaded = new Map();
   const dressed = new Map();
@@ -186,6 +187,26 @@ export function installMapTextures({ renderer, mapId, materials, finishes }) {
     });
   };
 
+  // R14: the boxes `T.dim` darkens, each on a clone of its own materials (the
+  // cache's are shared by every box of the colour), the originals kept to give back.
+  const dimmed = new Map();
+  const dim = (on) => {
+    for (const [tag, scale] of Object.entries((T.dim && T.dim[mapId]) || {})) {
+      const mesh = root && root.getObjectByName(tag);
+      if (!mesh) continue;
+      if (!on) {
+        if (dimmed.has(mesh)) mesh.material = dimmed.get(mesh).was;
+        continue;
+      }
+      if (!dimmed.has(mesh)) dimmed.set(mesh, { was: mesh.material, made: null });
+      const entry = dimmed.get(mesh);
+      // Cloned after the dressing, so the clone wears the photograph and the gained colour.
+      const one = (m) => { const clone = m.clone(); clone.color.multiplyScalar(scale); return clone; };
+      if (!entry.made) entry.made = Array.isArray(entry.was) ? entry.was.map(one) : one(entry.was);
+      mesh.material = entry.made;
+    }
+  };
+
   let on = false;
   let want = lookIsReal();
 
@@ -209,11 +230,13 @@ export function installMapTextures({ renderer, mapId, materials, finishes }) {
       material.color.setRGB(r, g, b);
       material.needsUpdate = true;
     }
+    dim(true);
   };
 
   const toClassic = () => {
     if (!on) return;
     on = false;
+    dim(false);
     for (const [material, was] of dressed) {
       material.map = was.map;
       material.normalMap = was.normalMap;

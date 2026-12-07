@@ -378,6 +378,15 @@ export const CONFIG = {
      * the fog's own colour - felt, with the far side of a room still read.
      * `keyScale`, `hemisphereScale` and `fillScale` multiply the map's own
      * intensities, so the rig's balance (`maps/*data.js`) stays the map's.
+     *
+     * D141 option 2 (R14): lighter, the plant's shot frames (the mean of the
+     * five eyes of `npm run shot`) from 24.1 to about 33 of 255, which is
+     * D141's 30-35, and the stand eye of the R3 check from 10.35 to 22.2, from
+     * the fill alone - the key, the exposure and the grade's lift are the hard
+     * edge and the dark, and stay. The map's own ambient is small beside its
+     * lamps (a 0.25 hemisphere and a 0.21 fill against lamps of 26), so the
+     * scales are large, and the lift is not proportional to them (4.5 and 6.0
+     * gave only 27.2): 0.45 and 0.6 became 12 and 16.
      */
     plant: {
       fogColor: 0x141a18,
@@ -385,8 +394,8 @@ export const CONFIG = {
       background: 0x141a18,
       keyColor: 0xa4bdb0,
       keyScale: 1.25,
-      hemisphereScale: 0.45,
-      fillScale: 0.6,
+      hemisphereScale: 12,
+      fillScale: 16,
     },
     /** The yard: moonlight, blue-white and hard; the sky's fill is cut harder because the masts, not the sky, are what light a site. */
     yard: {
@@ -473,6 +482,17 @@ export const CONFIG = {
      */
     tint: 0.35,
     maxGain: 16,
+    /**
+     * R14, a styling detail (the lead's, provisional): a box's colour scaled
+     * under `real`, by map and tag, for the one surface a vent mouth is read
+     * against. The plant's north duct opens off the top of the route crate
+     * `stack-hall-mid`, so that crate is the mouth's whole surround; at D141's
+     * lighter fill its photograph-gained yellow reads 130 where classic's is 65,
+     * and the duct (214) sits 0.24 from it. 0.12 brings the surround to 89 and the
+     * duct to 0.41, the crate a dark olive that still reads as a lit route stage
+     * by its own emissive. Classic is untouched (the crate's materials are put back).
+     */
+    dim: { plant: { 'stack-hall-mid': 0.12 } },
     /** Anisotropic filtering asked for, clamped to the GPU's: a floor seen at a grazing angle. */
     anisotropy: 8,
   },
@@ -503,6 +523,14 @@ export const CONFIG = {
       heading: 800,
       body: 500,
     },
+    /**
+     * The ragdoll's limbs on the rigged figures' bones (R13): which bone of the mannequin trails
+     * for each procedural limb group `ragdolllimbs.js` writes. The Shade's; the Warden's own map is
+     * `realWarden.ragdollBones`. The side is read off the file, not the name: the model faces +Z, so its
+     * `_l` bones sit at +x, and the rig's half turn onto the mesh's -Z puts them at the mesh's
+     * -x, which is where the procedural `armL` and `legL` hang.
+     */
+    ragdollBones: { head: 'Head', armL: 'upperarm_l', armR: 'upperarm_r', legL: 'thigh_l', legR: 'thigh_r' },
     realShade: {
       /**
        * The manifest path of the rigged model, or null: with null nothing
@@ -683,6 +711,12 @@ export const CONFIG = {
        * R2a's check poses); the file's rifle sits by `rifle` below.
        */
       handBone: 'hand_r',
+      /**
+       * The ragdoll's limbs on his bones (R13), sides crossed: his file (the male mannequin) faces the
+       * mesh's -Z as it is, and its `_l` bones hang at +x, so the bone that sits where the procedural
+       * `armL` and `legL` do (-x) is the `_r` one. A map by name would turn the opposite limb.
+       */
+      ragdollBones: { head: 'Head', armL: 'upperarm_r', armR: 'upperarm_l', legL: 'thigh_r', legR: 'thigh_l' },
       rifleOffset: { x: 0, y: 0, z: 0 },
       rifleRotation: { x: 0, y: Math.PI / 2, z: 0 },
       /**

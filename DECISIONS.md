@@ -215,7 +215,32 @@ Josh, in his second session of 2026-12-06, answered three of D139's open questio
 
 ---
 
+### D145 — Josh's evening sitting: five hours with the team doubled, a temporary override of D81 (2026-12-07)
+Josh, 17:57 local: *"Go for the next 5 hours. Use double the team members."* Asked whether the lead may hold some jobs back past the verify rather than force six in at once: *"Yes - I'm trying to max out usage.."* (17:59).
+**decided:** for this sitting only (2026-12-07 17:57 to about 22:57 local), up to **six jobs in parallel and ten agents at once**, the lead included, in place of D81's three and five. Everything else stands: the lead designs and reviews and never probes; builders in their own worktrees; a runner proves each job and smokes each landing at its merged tip on both maps, plain and real (P30); one full verify per batch, with the landing freeze; nothing reaches `phases-14-45` on `origin` without a green verify; RUN-LOG.md; the closing checklist with both routines enabled. Jobs that cannot be proved and landed before the verify starts stay on their `job/` branches for the next run. D81 returns at the sitting's close.
+
+### D146 — The real look becomes the default, toward a believable mix of real and fiction; and R12's new climb frames are accepted (2026-12-07)
+Asked by the coordinator whether the real look should become the default and whether the new climb hang frames were OK, Josh, 17:59 local: *"Yes it should be a healthy mix of real and fiction. It doesn't need to be simulation, but should feel believable and immersive."*
+**decided:** (1) **D143 stands and is reaffirmed:** `real` becomes the default (R10), still only after R10b's list is worked and a green full verify. The direction for every Block R call from here: **believable and immersive, a mix of real and fiction, not a simulation.** So a check's rule that keeps the game legible (lit pools against dark gaps, a vent's mouth, a silhouette) is kept in the real look and the look is fixed to meet it, rather than the rule bent to the look. (2) **R12's new hang, grab and pull-up frames (`job/R12` `ffd0849`, the wall fix) are accepted**, so R12 lands on its proof and break (RUN-LOG has its brief).
+
 ## Provisional — done as recommended, override any time
+
+### D144 — the plant's north duct is read against a crate darkened in the real look, not against a darkened duct (2026-12-07, the 17:00 run)
+Taken by the lead; a styling detail, not Josh's ground to decide but his to
+overrule — he has R14's frames. **Why it came up:** D141's lighter fill lifted
+the route crate `stack-hall-mid`, which is the whole surround of the plant's
+north duct mouth, from 65 to 130 of 255, and `every-vent-mouth-reads-by-contrast-from-its-approach`
+asks 0.25 of a mouth against its approach. The mouth fell to 0.24. **Options
+measured:** darken the duct (scales 0.35 / 0.30 / 0.25 give the (from)
+approach 0.03 / 0.01 / 0.07 — it needs about 0.1, which drops the (to)
+approach to about 0.21: no scale passes both); cut the fill back (the mouth
+has no room on a real page even at the old fill, and D141's 30-35 would go);
+lower the floor (never — the floor is the rule). **Taken:** the crate alone,
+scaled 0.12 under `real` (`CONFIG.lookTextures.dim`), classic untouched. The
+mouth reads 0.41 and the other eight are unchanged. The crate becomes a dark
+olive that still reads as a lit route stage by its own emissive, which is what
+a player needs from it. One config line if Josh wants it back.
+decided: — (the lead's, provisional; override any time)
 
 ### D132 — K16c holds the advance at a sharp bend whose cut is blocked, because no angle tells the failing bend from the rest (2026-12-04, Josh's session)
 Taken by the lead; not Josh's ground (it changes where the AI walks, not a feel he set). **Measured first**, as the entry and P22 asked, over clause (d)'s own stands driven with the stock follower: almost every bend of 20 degrees or more strays 0.26-0.39m because the body cuts the 0.9m arrive radius at 2.5-3 m/s, and none of them is late or pins, except **one** - the plant's 55-degree bend at (17.25, 5.25), 9.15s against 8.5s with 2 stuck re-paths. Speed and heading error at the advance are the same for it as for the bends that pass, and an angle alone would touch 58 plant and 104 yard bends to fix one. **What sets it apart is that the straight line from the body to the next point runs into the wall** when the follower moves on. So the follower keeps aiming at the corner while that chord is blocked **and** the bend is sharper than `bendHoldDegrees` 50, and advances once the chord clears or the body is within `bendReachRadius` 0.3m (both PROVISIONAL). The angle only trims the held set (4 plant bends, 44 yard); the blocked chord does the fixing. In the prototype: 200/200 plant and 337/337 yard, 0 stuck re-paths, the failing leg 3.27s. Not P22's refused global gate change and not P20's refused planner slack. It moves the Warden's end in `plant.json` by 1.02m (a 130-degree bend held at step 0), so that fixture is re-recorded under P23, and the yard's does not move. **K16b's open seam** (`followMovingSpeed` 0.3 inside the 0.14-0.31 m/s wall-shuffle band) is moot for these stands - the shuffle only exists after a pin, and with the hold no leg pins - but there is still no test of "moving" that is not a speed. Overrule: a different angle, or no angle (the plain blocked-chord hold also fixes both maps, holding 6 plant and 76 yard bends).
@@ -4013,7 +4038,7 @@ default for every player, and the old figures are deleted two runs later (R11).
 **Recommendation:** 1, if nothing in a round makes you wince; every item in 3
 is a one-line change either side of the flip.
 
-**decided:**
+**decided:** **1, flip it as it plays now** (Josh, 2026-12-07 08:08: "Go with your recommendations on those"). The lead's provisional calls listed above go with it, each still a one-line change either side of the flip. R10 is unblocked on Josh's side; it still waits on R10b's list and is split on it (QUEUE).
 
 ### D141 — How dark is the real look meant to be? **Styling (D84), and nothing is waiting on it**
 R3 landed the fog, the filmic curve and the grade behind `?look=real`, and R3b
@@ -4051,7 +4076,7 @@ none of the mood. But this is yours, and 1 is a perfectly defensible game.
 with **`?look=real`** on the end of the URL, against the same page without it.
 Say a number, or say lighter / darker / fine as is, and the next run sets it.
 
-decided:
+decided: **2, lift the floor a little: the real plant at about 30-35 mean luma** (Josh, 2026-12-07 08:08: "Go with your recommendations on those"). Built as R14 (QUEUE, Block R).
 
 
 ### D112 — I6's round sounds: what does a round starting and ending sound like?
@@ -5930,6 +5955,54 @@ at 04:50 says so rather than waiting on it.
 **Not Josh's** (D84): verify policy. The rule it leaves: a session's length
 does not earn a second verify; a ninth job does.
 
+## P30 - Seven working rules for the org: neighbour checks, a smoke per landing, a lead who never probes, RUN-LOG.md, proven jobs on their own branches, a closing checklist, and when the PM is called (2026-12-06, Josh; written by the lead on 2026-12-07)
+
+Josh, 2026-12-06, after asking how the team could work better, said yes to all
+seven ("add all suggestions"). They bind every lead, the routine's and a human session's alike. Where
+an earlier P says otherwise, this one wins; P29 (1)'s "pushed as it lands" is
+replaced by clause 5.
+
+1. **Neighbour check.** After a job proves, the runner also runs the checks of
+   every job that touched the same files or systems (`git log --format=%s --
+   <the job's files>` names them; the census set covers movement, collision,
+   geometry and AI). The brief names the neighbours; a red there is the job's.
+2. **A smoke on each landing, the full verify once a run.** When a job is
+   merged into `phases-14-45`, the runner runs a smoke at the merged tip:
+   `--runs 1 --map plant --map yard --subset "^(<census set>|<the job's
+   check>|<its neighbours>)"`. The full two-run verify stays once a run (P2),
+   under 120 minutes (P28). **Plant and yard as two parallel runners: not
+   taken.** H11 measured it: software GL is all-core, so a second runner
+   doubled the plant run (2,215,508 ms against 1,105,958 ms) and made every
+   timing a number about a busy machine. One suite at a time stands.
+3. **The lead designs and reviews; the runner probes.** Every `npm run probe`,
+   subset, smoke and verify the lead needs goes through the `blackline-runner`.
+   The lead reads its summary and the reds verbatim, never the raw report. (A
+   builder measuring a floor while it builds, with the suite idle, is
+   unchanged.)
+4. **RUN-LOG.md** at the repo root is the handoff note: one line per dispatch
+   and per result, with the time, the job, the agent, the worktree or commit,
+   and the verdict. A lead that picks up a run reads it first and finishes
+   what it shows unfinished; a lead that stops leaves it current. It holds
+   one run: the next run's lead replaces its body after reading it.
+5. **A proven job is pushed to its own branch at once; live gets it only after
+   the full verify.** The branch is `job/<id>` (`git push origin
+   <hash>:refs/heads/job/<id>`). `phases-14-45` deploys the live game, so it is
+   pushed only by the `Record batch` commit of a green verify (the run's, or
+   a gate that verifies an earlier batch), never by a job. A batch the budget
+   leaves unverified (P2's `## UNVERIFIED BATCH`) stays in the local tree and
+   on its job branches until the next gate verifies it; a `BROKEN BASE`, audit
+   or record-only commit is pushed only when the branch holds no unverified
+   job. The
+   job branches are deleted on the remote once their batch is verified.
+6. **The lead's closing checklist**, in order, before any summary: re-enable
+   every scheduled task the session paused; push (clause 5); update QUEUE.md;
+   update RUN-LOG.md; remove the verified batch's worktrees and branches (P2).
+7. **When the PM is called** - only for: the verify count or schedule of a run
+   or sitting; a reorder of QUEUE.md; two rules that conflict; plus what the
+   PM's role file already names (which of two viable designs, split / park /
+   abandon, a problem tried twice and failed). Never for a pick, a spec, a
+   review or code; never for Josh's ground (D84).
+
 ## P31 - R10 waits on Josh's word after he has played the real look; its test groundwork goes first as R10a, then R12 and R13 behind the switch (2026-12-07, the PM)
 
 Called by the lead at about 02:10 in Josh's second session, with the sitting's
@@ -5961,3 +6034,32 @@ before it is taken (D79). After that, the hygiene queue in its order.
 **Unchanged:** J5a's pin (P26: 2026-12-13 or R10's verify); K18 parked; K17
 parked until R9's numbers have Josh's word. **Not Josh's:** all of this but the
 flip itself.
+
+**Amended 02:30 the same night (the PM):** "proves and lands" reads "lands".
+With the verify over and the machine idle until 05:00, the runner may prove
+`job/R10a`, `job/H145`, `job/R12` and `job/R13` tonight, each in its own
+worktree, one subset at a time: the job's check, its neighbours and the census
+set on both maps, plain and with `--query look=real`, and its break. P29's
+condition 3 bars a browser only during the verify, and its freeze is on
+landing. Nothing lands on `phases-14-45` tonight; the Record batch is
+committed first; proving stops at 04:40. The 17:00 run still smokes each job
+at the merged tip (P30.2) and its verify covers them (P2). A red is fixed on
+the branch, and no bound is widened to pass - R12's hands reach the lip.
+
+**Second amendment, 04:05 the same night (the PM), on R12's clause (c):** (c) asserts the IK's own state on landing (weight 0, `held()` 0, lift 0, every bone it wrote given back at the frame the weight reached 0) **and** every arm bone within **1e-2 rad** of the playing clip's track, not 1e-6. An idle real Shade that never climbed reads 6.2e-4 rad off her own track, and the landing trace reads the same 2-8e-4 on random bones after the weight is 0, so the floor is the reading's and not the IK's. A new check's first-draft bound set from a measurement is not what the first amendment forbids, which is a bound moved to hide a miss. **Condition:** the clause's break (the IK writing after landing while reporting weight 0) must read at least 5e-2 rad on an arm bone; if it does not, (c) ships with the IK-state half alone and the entry says so. The floor's cause is one QUEUE line (H174), not a job (P28).
+
+## P32 - A sitting whose only landed job gives a player nothing takes no verify of its own: it batches under UNVERIFIED BATCH and the next routine's gate verifies it (2026-12-07, the PM)
+
+Called by the lead at 13:47 UTC in Josh's morning session (ends about 16:05 UTC; the 17:00 routine enabled), with R10a landed and smoked, R14 built and unproved, R13 one clause open, R12 held, R10b unblocked. **(B), not (A):** no full verify this morning. **Why:** a verify is 103 of the 135 minutes left and holds the machine (D108) for R10a alone, which is test plumbing; the routine's P2 gate runs at 22:00 UTC either way and under (B) covers three to four jobs instead of one; R10b is the critical path to D143's flip and R14 is D141, and both move forward a run; every job in the batch is behind `?look=real`, so a late go-live costs a default player nothing.
+
+**Conditions.** (1) Machine order: R14's shot-frame measurement by 14:20 UTC; if it reads 30-35, prove, smoke and land R14, then R10b by 14:35; if not, R10b at once, the retune by reading and writing only, and one more R14 slot after R10b. (2) R10b stops at 15:40 UTC; an unfinished yard map goes to the routine. (3) Last landing 15:50 UTC, only proved, neighbour-checked and smoked on both pages at the merged tip (P30.1, P30.2); anything later stays on its branch. (4) R13 and R12 take machine time only in the gaps; R12 also needs Josh's word on new hang frames; the batch is at most four jobs. (5) The sitting closes by 16:05 UTC with the batch under `## UNVERIFIED BATCH`, each job with its commit and smoke, nothing live (P30.5), RUN-LOG telling the routine its gate covers the batch. (6) The routine's gate runs first and nothing lands before it reports. Green: the batch goes live and the run goes to R10's split. Red: attribute by the landing smokes, revert the attributed job to its branch, spend the run on that fix, no second full verify that run (P2); the remainder stays unverified until the next run's gate. Red unattributed after one bisect by subset: revert all but R10a and call the PM.
+
+**The general rule:** a human sitting takes its own verify only when it has landed something a default player sees or when no routine gate follows within twelve hours; otherwise it batches.
+
+## P33 - A sitting that has the time verifies its own batch: Josh's extended sitting runs the one full verify over R10a, H145, R13 (and R14 if smoked by 19:30 UTC) and pushes on green, so the 17:00 run finds a verified tip (2026-12-07, the PM)
+
+Called by the lead at 15:59 UTC after Josh's "keep going..." (15:57) extended the morning sitting past P32's 16:05 close; the routine fires at about 22:09 UTC. **Yes.** **Why:** P32 batched because a verify was 103 of the 135 minutes left and covered R10a alone; now about 370 minutes remain and the batch is three or four jobs. It is the same one verify over the batch (P2), earlier. A verified tip frees the routine's hour (D79) for R10b / R10's split and R12 instead of a 105-minute gate, and Josh's work is live about five hours sooner. A red here falls back to P32 (6) at no cost.
+
+**Conditions.** (1) The verify starts as soon as R14 is landed and smoked, and no later than 19:45 UTC. (2) R14 joins only if by 19:30 UTC it is proved, neighbour-checked and smoked on both pages at the merged tip (P30.1, P30.2), with the shadow-edge and `vent-low-north` checks green on a real page and no floor moved; otherwise it stays on `job/R14` and the verify goes without it. (3) R10b's diagnosis has the machine until the verify starts, then reading and writing only (D108); R10b does not land this sitting. (4) The tip is frozen from the verify's start to the push; only record commits go on top. (5) Green: `Record batch`, push `phases-14-45`, delete the verified job branches on `origin`, remove their worktrees, and a RUN-LOG line naming the verified commit so the routine's gate skips and the run starts at R10b. (6) Red: attribute by the landing smokes, revert the attributed job to its branch, no second verify this sitting (P2), nothing pushed; the remainder stays under `## UNVERIFIED BATCH` and the routine's gate runs first as P32 (6) says. (7) Not started by 19:45, or not reported by 21:50 UTC: kill it; the batch stays unverified for the routine's gate and RUN-LOG says so. (8) The sitting is closed (P30.6) by 21:55 UTC, both routines enabled.
+
+**The general rule, amending P32's:** a human sitting takes its own verify when it has landed something a default player sees, or when no routine gate follows within twelve hours, or when it can start the verify early enough to report, record and push at least thirty minutes before the next routine fires. Otherwise it batches. Either way it is one verify per batch.

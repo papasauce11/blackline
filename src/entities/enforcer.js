@@ -129,6 +129,8 @@ export class Warden {
   reset(spawn) {
     this.ragdolled = false;
     this.mesh.rotation.set(0, 0, 0);
+    // A body that is back is no ragdoll's (R13): the rig's death pose is read off this.
+    delete this.mesh.userData.ragdoll;
     this.mesh.visible = !this._firstPerson;
     this.position.set(spawn.position.x, spawn.position.y + this.half.y + 0.02, spawn.position.z);
     this.velocity.set(0, 0, 0);

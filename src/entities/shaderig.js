@@ -182,6 +182,7 @@ export function attachShadeRig(shade, figure) {
     detach() {
       unsubscribe();
       apply('classic');
+      handle.detached = true;
       figure.root.scale.y = 1;
       if (shade._rig === handle) shade._rig = null;
       figure.dispose();
@@ -200,7 +201,12 @@ export function attachShadeRig(shade, figure) {
 export async function watchShadeRig(shade, gradientMap) {
   if (!R.model) return;
   let pending = null;
+  let mine = null;
   const attach = () => {
+    // A check's synthetic rig overwrites `shade._rig` and nulls it on detach, with the boot
+    // rig still subscribed and hiding the procedural children: a second attach then
+    // records them hidden and its classic "restore" hides them for good. Put ours back.
+    if (mine && !mine.detached) { shade._rig ??= mine; return pending; }
     if (shade._rig || pending) return pending;
     // The body and its clips are two files: the clips are bound by bone name.
     pending = Promise.all([cloneModel(R.model), R.clips ? loadModel(R.clips) : null]).then(([body, clips]) => {
@@ -209,7 +215,7 @@ export async function watchShadeRig(shade, gradientMap) {
         clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, flinchFade: R.flinchFade, gradientMap, locomotion: R.locomotion,
       });
       wearHeadgear(figure, buildHood, R.headgear);
-      attachShadeRig(shade, figure);
+      mine = attachShadeRig(shade, figure);
     }).finally(() => { pending = null; shade._rigPending = null; });
     shade._rigPending = pending;
     return pending;

@@ -32,7 +32,7 @@
  */
 
 import { CONFIG } from '../config.js';
-import { setLook } from '../look.js';
+import { look, setLook } from '../look.js';
 import { findVaultRun } from './feel.js';
 
 const S = CONFIG.shade;
@@ -113,8 +113,8 @@ function release(h, run) {
   return { steps, slid };
 }
 
-function script(h, run, look) {
-  setLook(look);
+function script(h, run, which) {
+  setLook(which);
   return {
     sprint: speedUp(h, run, ['KeyW', 'ShiftLeft'], S.sprintSpeed),
     walk: speedUp(h, run, ['KeyW'], S.walkSpeed),
@@ -136,6 +136,7 @@ export function register(debugTools) {
       h.input.clearAll();
       const problems = [];
       const notes = [];
+      const was = look();
       try {
         // Each script covers up to ~3m; a 6m straight run at a ledge face is the clear floor the other movement checks use.
         const run = findVaultRun(h, 6, 'vault');
@@ -170,7 +171,7 @@ export function register(debugTools) {
           if (got < 0 || Math.abs(got - want) > ONE_STEP) problems.push(`(d) classic ${name} took ${secs(got)}s, the groundAccel ${S.groundAccel} / groundFriction ${S.groundFriction} arithmetic says ${secs(want)}s`);
         }
       } finally {
-        setLook('classic');
+        setLook(was);
         h.input.clearAll();
       }
       return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : notes.join('; ') };

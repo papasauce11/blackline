@@ -21,7 +21,7 @@
  * (g) the capsule after a scripted run is the same with the rig and without;
  * (h) `classic` puts the procedural figure back exactly, as R1a's check does.
  *
- * `classic` is handed back in a `finally`, and a rig this check attached is
+ * The look it found is handed back in a `finally`, and a rig this check attached is
  * detached with it (one it found already on the Shade is left there).
  *
  * **The breaks to make:** `figure.root.scale.y = 1 / (who.mesh.scale.y || 1)`
@@ -34,7 +34,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { loadModel } from '../assets.js';
-import { setLook } from '../look.js';
+import { look, setLook } from '../look.js';
 import { findVaultRun, press } from './feel.js';
 
 const R = CONFIG.look.realShade;
@@ -128,6 +128,7 @@ export function register(debugTools) {
       const problems = [];
       const notes = [];
       const shade = h.shade;
+      const was = look();
       setLook('classic');
       const found = shade._rig;
       const proc = {
@@ -142,12 +143,15 @@ export function register(debugTools) {
 
         // The attach on a runtime switch: the files load, then the figure is on the Shade.
         setLook('real');
+        // Only an attach this check waited for is its own to detach: on a real page the boot
+        // rig is put back on the Shade by the switch, with nothing pending, and stays.
+        const loaded = Boolean(shade._rigPending);
         if (shade._rigPending) {
           try { await shade._rigPending; } catch (error) { problems.push(`the attach threw: ${error?.message ?? error}`); }
         }
         const handle = shade._rig;
         if (!handle) return { pass: false, detail: `the real look did not attach a figure (${R.model ? 'the attach did not complete' : 'realShade.model is null'}); ${problems.join('; ')}` };
-        created = !found;
+        created = !found && loaded;
         const figure = handle.figure;
 
         // (a) Every name in the map is a clip of the clips file.
@@ -297,6 +301,7 @@ export function register(debugTools) {
         problems.push(...restoredProblems(shade, proc, 'after'));
         if (created && shade._rig) problems.push('the rig handle is still on the Shade');
         h.input.clearAll();
+        setLook(was);
       }
       return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : notes.join('; ') };
     },

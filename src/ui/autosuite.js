@@ -307,6 +307,10 @@ export class AutoSuite {
       console.warn('[AUTO] suite already running');
       return null;
     }
+    // Which run of the page this is, for a journal that spans all of them
+    // (H98): a check can only see the page, so the page keeps the boundaries.
+    const pageRun = { index: (this.state.pageRuns ||= []).length + 1, startedAtMs: performance.now(), endedAtMs: null };
+    this.state.pageRuns.push(pageRun);
     const { tests, notForMap } = this.applicable(options.subset || this.tests);
     const mapId = this.harness.map ? this.harness.map.id : '?';
     const label = options.label || 'AUTO SUITE';
@@ -351,6 +355,7 @@ export class AutoSuite {
 
     this.beat({ label, map: mapId, total: tests.length, done: results.length, inFlight: null, phase: 'done' });
     this.running = false;
+    pageRun.endedAtMs = performance.now();
     return { passed, failed, results, contextLosses, pipelineWaitMs, map: mapId, notForMap };
   }
 
@@ -508,6 +513,7 @@ export class AutoSuite {
     const started = performance.now();
     const drewBefore = this._draws();
     if (typeof this.harness.resetPresentation === 'function') this.harness.resetPresentation();
+    const endCheck = typeof this.harness.beginCheck === 'function' ? this.harness.beginCheck() : null;
     try {
       result = await test.run(this.harness);
       if (!result || typeof result.pass !== 'boolean') {
@@ -516,6 +522,9 @@ export class AutoSuite {
     } catch (error) {
       result = { pass: false, detail: `threw: ${error && error.message}` };
     }
+    // The look a check found is the look it leaves (R10a); the grain is let go either way.
+    const leftLook = endCheck ? endCheck() : null;
+    if (leftLook) result = { ...result, pass: false, detail: `${leftLook}; ${result.detail}` };
     const drewAfter = this._draws();
     const draws = {
       total: drewAfter.total - drewBefore.total,
