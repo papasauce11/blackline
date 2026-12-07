@@ -485,6 +485,24 @@ export const CONFIG = {
   // (entities/rigfigure.js, entities/shaderig.js).
   // -------------------------------------------------------------------------
   look: {
+    /**
+     * The one font (R7, D142 point 3): Big Shoulders Stencil, a variable TTF
+     * (wght 100-900, opsz), loaded as a FontFace under `real` only. The stack
+     * keeps classic's monospace behind it, so a face that fails to load, or a
+     * glyph it lacks (the menu's arrows), falls to what the page drew before.
+     * The weights are per role because the face is condensed: a stencil at 300
+     * breaks its bridges up at 10-11px, so the small labels and body text sit
+     * at `body` (500, the lightest that reads at that size) and only the
+     * headings and the big numerals - the title, the timer, the ammo, the
+     * countdown - take `heading` (800), where the size can carry the weight.
+     */
+    font: {
+      path: 'assets/fonts/BigShouldersStencil.ttf',
+      family: 'Big Shoulders Stencil',
+      fallback: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+      heading: 800,
+      body: 500,
+    },
     realShade: {
       /**
        * The manifest path of the rigged model, or null: with null nothing

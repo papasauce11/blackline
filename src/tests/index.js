@@ -87,6 +87,7 @@ import { register as registerLook } from './look.js';
 import { register as registerLookAtmosphere } from './lookatmos.js';
 import { register as registerMapProps } from './mapprops.js';
 import { register as registerMapTextures } from './maptextures.js';
+import { register as registerLookFont } from './lookfont.js';
 import { register as registerPoseEye } from './poseeye.js';
 import { register as registerStrikeRepeat } from './strikerepeat.js';
 import { register as registerMaterials } from './materials.js';
@@ -476,4 +477,6 @@ export function registerAutoTests(debugTools) {
   registerMapProps(debugTools);
   // R4, R5: under the real look each finish the map uses wears its CC0 colour and normal map at the metres a tile it names, a patch of the ground reads busier than the grime, and classic gives back every material value and the same pixels; it renders a few frames of its own and ends in classic.
   registerMapTextures(debugTools);
+  // R7: the real look sets the HUD and the menus in Big Shoulders Stencil (the face loaded from its manifest path alone, no listed element overflowing) and classic gives every family and weight back; it draws no frame and ends in classic.
+  registerLookFont(debugTools);
 }

@@ -38,6 +38,7 @@ import { installQuality } from './quality.js';
 import { installLookAtmosphere } from './lookatmos.js';
 import { installLookProps } from './mapprops.js';
 import { installMapTextures } from './maptextures.js';
+import { installLookFont } from './ui/lookfont.js';
 import { saveSettings } from './settingsstore.js';
 import { loadBindings } from './bindingstore.js';
 import { wireMatchEvents } from './wiring.js';
@@ -341,6 +342,8 @@ export async function bootWorld({
   map.lookProps = installLookProps({ map });
   // R4, R5: the real look's CC0 surfaces on the map's finishes, put on and taken off by `look.js` the same way.
   installMapTextures({ renderer, mapId, materials: map.materials, finishes: map.finishes });
+  // R7: the real look's one font on the HUD and the menus; the face is fetched only when `real` is on.
+  installLookFont();
 
   const debugTools = new DebugTools({ input, emitter, debugState, harness });
   registerAssertions(debugTools, harness);

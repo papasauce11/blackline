@@ -146,6 +146,25 @@ export async function cloneModel(path) {
 }
 
 /**
+ * A font, as a FontFace added to `document.fonts` (R7). Fetched when first
+ * asked - the classic page asks for none - and the promise is cached, so the
+ * face is one request however often the look is switched. The face declares
+ * the variable font's whole `wght` range, or the browser would clamp every
+ * weight to the one the file's default names.
+ * @param {string} path a manifest path
+ * @param {string} family the CSS family name to register it under
+ * @returns {Promise<FontFace>}
+ */
+export function loadFont(path, family) {
+  return cached(path, async () => {
+    const face = new FontFace(family, `url(${path})`, { weight: '100 900' });
+    await face.load();
+    document.fonts.add(face);
+    return face;
+  });
+}
+
+/**
  * Load a list of manifest paths: `.glb`/`.gltf` as models, anything else as
  * a texture.
  * @param {string[]} paths
