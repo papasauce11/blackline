@@ -277,6 +277,14 @@ export const CENSUS = [
     note: 'R8. Reads the camera rig, the drawn body and the capsule after every `updateVisual` of a run at a face, and the clause is the camera\'s step beyond the capsule\'s in the frame - the lag is the quantity, as poseeye.js has it, and a move that snapped it would read the whole of the lag in one frame. Held by the classic number in the same detail, which must be over the bound, so a tree that snapped nothing in classic would fail it. The frames are run at 1/60 and 1/30 wall delta, two fixed steps to a 1/30 frame',
   },
   {
+    module: 'realshade.js',
+    reach: 'none',
+    proof: 'sameframe',
+    frames: '1',
+    reads: /bind\.min\.y - shade\.mesh\.position\.y/,
+    note: 'R1b. The feet clause is the rigged figure\'s skinned bounds less the mesh root\'s height, in one frame before anything has ticked: the rig is a child of the mesh, so whatever the chase has done to the mesh it has done to the bounds, and the difference is the feet\'s offset from the root however far the chase has got. The turn clauses read world headings (quaternions), not positions',
+  },
+  {
     module: 'crouchfeet.js',
     reach: 'held',
     how: 'waits',

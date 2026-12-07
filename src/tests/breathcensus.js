@@ -87,7 +87,6 @@ import { poseProxies, classify, criterionProblems, PROXY_HOME } from './posecrit
 import { countByWord, addsUp, REACHES } from './censustally.js';
 
 const SELF = 'every-check-that-poses-a-body-declares-what-the-breath-and-the-gait-do-to-it';
-
 /**
  * The modules that drive `updateVisual` to prove things ABOUT an ease rather
  * than to read a clause off a posed body, and are excluded from the census for
@@ -226,6 +225,7 @@ const POSED = [
   { module: 'rigfigure.js', reach: 'none', proof: 'root', note: 'R1a. Drives the Shade through its states in the real look and reads the RIGGED figure\'s clip, `hand_r` rotation and mixer weights, the capsule\'s position, and the figure\'s own materials: the breath and the gait are written on the procedural limb groups, which the look hides, and not on a bone of the rig, so neither phase has a pose to move in anything it reads' },
   { module: 'wardenrig.js', reach: 'none', proof: 'root', note: 'R2a. The same driver on the WARDEN, on the same synthetic figure: drives her through her states in the real look and reads the active clip, the rotation of `hand_r`, the rig rifle muzzle in the world, the capsule position and the materials the figure owns. The breath and the gait are written on the procedural limb groups, which the look hides, and the rig root is their sibling under `warden.mesh` rather than their child, so neither phase reaches a bone of the rig or the rifle hung off one - the `root` proof, as rigfigure.js has it' },
   { module: 'wardenreal.js', reach: 'none', proof: 'root', note: 'R2b. The same attach on the Warden\'s REAL files (Quaternius\'s body, clips and rifle): drives her through patrol, chase and the sights in the real look and reads the active clip and its playback rate, the figure\'s skinned bounds, the manifest rifle\'s vertices through their world matrices, the muzzle and the flash in the world, the capsule position and the materials the figure owns. As in R2a, the breath and the gait are written on the procedural limb groups the look hides, and the rig root is their sibling under `warden.mesh`, so neither phase reaches a bone of the rig or the rifle hung off one - the `root` proof' },
+  { module: 'realshade.js', reach: 'none', proof: 'root', note: 'R1b. The attach on the Shade\'s REAL files (Quaternius\'s mannequin and clips): drives her through idle, walk, sprint, crouch and crouch-walk and a sideways, a backward and a standing run in the real look, and reads the active clip and its playback rate, the figure\'s skinned bounds, the rig root\'s world heading and world scale, and the capsule. The breath and the gait are written on the procedural limb groups, which the look hides, and not on a bone of the rig, so nothing it reads carries them.' },
   {
     module: 'crouchfeet.js',
     reach: 'none',
