@@ -159,7 +159,7 @@ export function register(debugTools) {
             : `family "${F.family}" (fallback ${F.fallback.split(',')[0]}); ${present.length} elements first-family stencil in real, ${F.heading} on the big ones and ${F.body} on the rest, ${measured} boxes none overflowing, all back to classic's own family and weight; the only font request was ${F.path}: ${listedNames}`,
         };
       } finally {
-        // F2: leave nothing but a clean presentation: classic, the menu and the HUD as found.
+        // F2: leave nothing but a clean presentation: the look, the menu and the HUD as found.
         setLook(was);
         if (menuWasOpen) menu.show(menuPage); else menu.hide();
         hud.setVisible(hudWasVisible);

@@ -21,7 +21,7 @@
  * (g) the capsule after a scripted run is the same with the rig and without;
  * (h) `classic` puts the procedural figure back exactly, as R1a's check does.
  *
- * `classic` is handed back in a `finally`, and a rig this check attached is
+ * The look it found is handed back in a `finally`, and a rig this check attached is
  * detached with it (one it found already on the Shade is left there).
  *
  * **The breaks to make:** `figure.root.scale.y = 1 / (who.mesh.scale.y || 1)`
@@ -34,7 +34,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { loadModel } from '../assets.js';
-import { setLook } from '../look.js';
+import { look, setLook } from '../look.js';
 import { findVaultRun, press } from './feel.js';
 
 const R = CONFIG.look.realShade;
@@ -128,6 +128,7 @@ export function register(debugTools) {
       const problems = [];
       const notes = [];
       const shade = h.shade;
+      const was = look();
       setLook('classic');
       const found = shade._rig;
       const proc = {
@@ -297,6 +298,7 @@ export function register(debugTools) {
         problems.push(...restoredProblems(shade, proc, 'after'));
         if (created && shade._rig) problems.push('the rig handle is still on the Shade');
         h.input.clearAll();
+        setLook(was);
       }
       return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : notes.join('; ') };
     },

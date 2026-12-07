@@ -29,7 +29,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { SHADE_STATE } from '../entities/agent.js';
-import { setLook } from '../look.js';
+import { look, setLook } from '../look.js';
 import { findVaultRun, press, MOVE_STATES } from './feel.js';
 
 const S = CONFIG.shade;
@@ -147,6 +147,7 @@ export function register(debugTools) {
       h.input.clearAll();
       const problems = [];
       const notes = [];
+      const was = look();
       try {
         for (const kind of ['vault', 'mantle']) {
           const run = findVaultRun(h, 6, kind);
@@ -174,7 +175,7 @@ export function register(debugTools) {
         const c = Object.entries(RATES).map(([name, rate]) => `${name} ${boomRecovery(h, rate).seconds.toFixed(2)}s`);
         notes.push(`classic ${c.join(', ')}`);
       } finally {
-        setLook('classic');
+        setLook(was);
         h.input.clearAll();
       }
       return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : notes.join('; ') };

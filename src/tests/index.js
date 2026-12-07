@@ -245,15 +245,15 @@ export function registerAutoTests(debugTools) {
   registerSiteTint(debugTools);
   registerPost(debugTools);
   registerFigure(debugTools);
-  // R1a: the rigged figure on a synthetic skeleton; it sets the real look, drives the Shade and updates the visual, draws no frame, and hands classic back.
+  // R1a: the rigged figure on a synthetic skeleton; it sets the real look, drives the Shade and updates the visual, draws no frame, and hands the look back.
   registerRigFigure(debugTools);
-  // R2a: the same figure on the Warden: her clips, the rifle on the hand bone, the flash at its muzzle; sets real, updates the visual, draws no frame, hands classic back.
+  // R2a: the same figure on the Warden: her clips, the rifle on the hand bone, the flash at its muzzle; sets real, updates the visual, draws no frame, hands the look back.
   registerWardenRig(debugTools);
-  // R1b: the real Quaternius body on the Shade; it sets real, awaits the attach, drives her, updates the visual, draws no frame, and hands classic back.
+  // R1b: the real Quaternius body on the Shade; it sets real, awaits the attach, drives her, updates the visual, draws no frame, and hands the look back.
   registerRealShade(debugTools);
-  // R2b: the Warden on the real files: the body's height, the clips at her speed, the manifest rifle in the hand bone, the flash at its barrel tip; sets real, awaits the load, updates the visual, draws no frame, hands classic back.
+  // R2b: the Warden on the real files: the body's height, the clips at her speed, the manifest rifle in the hand bone, the flash at its barrel tip; sets real, awaits the load, updates the visual, draws no frame, hands the look back.
   registerWardenReal(debugTools);
-  // R1c: the hood and the helmet on the real figures' Head bones, in their own material and hull; sets real, awaits the attach, ticks the rig, draws no frame, hands classic back.
+  // R1c: the hood and the helmet on the real figures' Head bones, in their own material and hull; sets real, awaits the attach, ticks the rig, draws no frame, hands the look back.
   registerHeadgear(debugTools);
   registerRealActs(debugTools);
   // Beside it: the same hood over the same neck, at every phase of the

@@ -44,7 +44,7 @@ import { WARDEN_STATE } from '../entities/enforcer.js';
 import { createRigFigure } from '../entities/rigfigure.js';
 import { attachWardenRig, wardenClipState } from '../entities/wardenrig.js';
 import { WARDEN_FIGURE } from '../entities/wardenmesh.js';
-import { setLook } from '../look.js';
+import { look, setLook } from '../look.js';
 import { createToonGradient } from '../view.js';
 import { clearLane } from './lanes.js';
 import { buildSyntheticFigure, clipAngle, angleOf } from './syntheticrig.js';
@@ -121,6 +121,9 @@ export function register(debugTools) {
       h.input.clearAll();
       const problems = [];
       const notes = [];
+      const was = look();
+      // `proc` is the procedural Warden, so snapshot it in classic whatever page this is.
+      setLook('classic');
       const warden = h.warden;
       const dust = h.effects.dust;
       const light = dust.muzzleLight;
@@ -287,6 +290,7 @@ export function register(debugTools) {
         synthetic.material.dispose();
         h.input.clearAll();
         h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: false, objective: false });
+        setLook(was);
       }
       return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : notes.join('; ') };
     },

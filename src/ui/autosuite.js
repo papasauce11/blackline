@@ -508,6 +508,7 @@ export class AutoSuite {
     const started = performance.now();
     const drewBefore = this._draws();
     if (typeof this.harness.resetPresentation === 'function') this.harness.resetPresentation();
+    const endCheck = typeof this.harness.beginCheck === 'function' ? this.harness.beginCheck() : null;
     try {
       result = await test.run(this.harness);
       if (!result || typeof result.pass !== 'boolean') {
@@ -516,6 +517,9 @@ export class AutoSuite {
     } catch (error) {
       result = { pass: false, detail: `threw: ${error && error.message}` };
     }
+    // The look a check found is the look it leaves (R10a); the grain is let go either way.
+    const leftLook = endCheck ? endCheck() : null;
+    if (leftLook) result = { ...result, pass: false, detail: `${leftLook}; ${result.detail}` };
     const drewAfter = this._draws();
     const draws = {
       total: drewAfter.total - drewBefore.total,

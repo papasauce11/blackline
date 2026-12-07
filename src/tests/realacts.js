@@ -49,7 +49,7 @@
 
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
-import { setLook } from '../look.js';
+import { look, setLook } from '../look.js';
 import { CHARGE } from '../systems/objective.js';
 import { spotOffTheRing } from './plantspots.js';
 import { press } from './feel.js';
@@ -283,6 +283,7 @@ export function register(debugTools) {
     run: async (h) => {
       const problems = [];
       const notes = [];
+      const was = look();
       try {
         setLook('classic');
         const classic = { shade: shadeScript(h, null, problems, notes), warden: wardenScript(h, null, problems, notes), defuse: defuseScript(h, null, problems, notes) };
@@ -305,7 +306,7 @@ export function register(debugTools) {
             : [];
           for (const key of ['x', 'y', 'z']) reads.push([key, classic[actor][key], real[actor][key]]);
           if (actor === 'shade') reads.push(['yaw', classic.shade.yaw, real.shade.yaw]);
-          for (const [key, was, now] of reads) if (Math.abs(was - now) > SAME) problems.push(`(f) the ${actor}'s ${key} is ${now} in real and ${was} in classic`);
+          for (const [key, base, now] of reads) if (Math.abs(base - now) > SAME) problems.push(`(f) the ${actor}'s ${key} is ${now} in real and ${base} in classic`);
         }
         notes.push(`Warden's yaw after the round differs from classic by ${Math.abs(classic.warden.yaw - real.warden.yaw).toExponential(1)}rad (recoil; not judged)`);
       } finally {
@@ -315,6 +316,7 @@ export function register(debugTools) {
         // (g) planted a charge at the Warden's feet; initMatch keeps the objective's round, so every later
         // check's Warden would read as defusing. A fresh round has no charge, no progress, no retain clock.
         if (h.objective) h.objective.resetRound(1);
+        setLook(was);
       }
       return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : `${notes.join('; ')}; both capsules (x, y, z, yaw) within ${SAME} of classic's` };
     },
