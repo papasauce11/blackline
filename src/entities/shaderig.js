@@ -34,13 +34,19 @@
  * R1c: the hood goes on the figure's `Head` bone as the file attaches
  * (`wearHeadgear`), under the rig's root, so it comes and goes with the rig.
  *
- * Layering (Section 3.1): config, look, assets, rigfigure.
+ * R12: through the grab, the hang and the pull-up her hands go on the lip (`rigreach.js`).
+ * The arms are solved after the mixer's pose is written, but in `fit`, once the mesh is
+ * placed: `tick` runs before `updateVisual` moves the mesh, and a solve against last
+ * frame's body would be a frame behind a body that is climbing.
+ *
+ * Layering (Section 3.1): config, look, assets, rigfigure, rigreach.
  */
 
 import { CONFIG } from '../config.js';
 import { look, lookIsReal, onLook } from '../look.js';
 import { REAL_LOOK_ASSETS, cloneModel, loadModel } from '../assets.js';
 import { createRigFigure } from './rigfigure.js';
+import { createReach } from './rigreach.js';
 import { wearHeadgear } from './headgear.js';
 import { buildHood } from './agentmesh.js';
 import { SHADE_STATE } from './agentstate.js';
@@ -98,6 +104,10 @@ export function attachShadeRig(shade, figure) {
   let lastX = shade.position.x;
   let lastZ = shade.position.z;
   let holding = false;
+  // The hands' ledge. A pull-up clears `_hangLedge` the moment it commits, so the one
+  // the hang held is kept until the climb is over.
+  const reach = createReach(figure);
+  let gripped = null;
   const apply = (name) => {
     const real = name === 'real';
     for (const { child, visible } of children) child.visible = real ? false : visible;
@@ -115,6 +125,7 @@ export function attachShadeRig(shade, figure) {
 
   const handle = {
     figure,
+    reach,
     tick(wallDt, who) {
       if (!lookIsReal()) { lastYaw = who.yaw; lastX = who.position.x; lastZ = who.position.z; return; }
       const air = who.state === SHADE_STATE.AIR;
@@ -150,6 +161,11 @@ export function attachShadeRig(shade, figure) {
       turn = wrap(turn + (Math.abs(rate) > Math.abs(gap) ? gap : rate));
       figure.root.rotation.y = R.turn.facing + turn;
       figure.update(wallDt);
+      const climbing = who.state === SHADE_STATE.GRAB || who.state === SHADE_STATE.HANG || who.state === SHADE_STATE.PULLUP;
+      gripped = climbing ? (who._hangLedge ?? gripped) : null;
+      // The hands let go over the last share of the pull-up, as the body clears the lip.
+      const left = who.state === SHADE_STATE.PULLUP && who._move ? 1 - who._move.timer / who._move.duration : 1;
+      reach.tick(wallDt, gripped, left / R.reach.release);
     },
     /** A hit lands on her: the flinch clip, once, over whatever plays. */
     flinch() {
@@ -163,6 +179,7 @@ export function attachShadeRig(shade, figure) {
     fit(who) {
       if (!lookIsReal()) return;
       figure.root.scale.y = 1 / (who.mesh.scale.y || 1);
+      reach.apply();
     },
     detach() {
       unsubscribe();

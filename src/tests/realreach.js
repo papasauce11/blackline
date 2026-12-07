@@ -1,0 +1,226 @@
+/**
+ * BLACKLINE - tests/realreach.js
+ *
+ * AUTO suite (R12, D139, P27): in the real look the Shade's hands are on the
+ * lip. The free clip pack has no climbing (`grab`, `hang` and `pullup` all play
+ * the 1m stand-in), so without `rigreach.js` her hands are wherever that clip
+ * leaves them, a metre from the edge her capsule hangs from. The check finds a
+ * hangable ground-level lip (the same search `hang.js` and `climbpress.js`
+ * make), tap-climbs it the way a player does - forward held, Space tapped for
+ * the grab, Space pressed again for the pull-up - one fixed step at a time with
+ * `updateVisual` after each (the call a rendered frame makes: it ticks the rig,
+ * places the mesh and then solves the arms), and reads:
+ *
+ * (a) at the last frame of the grab, in the hang (`SETTLE` frames on) and at
+ *     the pull-up's midpoint (the move's own clock at one half), each palm -
+ *     the hand bone moved `CONFIG.look.realShade.reach.palm` of the way to the
+ *     middle knuckle - is within `PALM_WITHIN` of the lip point plus `inset`
+ *     onto the top and `spread` along the edge, the left hand on the body's left
+ *     as it faces the wall; and the mannequin's `_l` shoulder is on that side;
+ * (b) neither elbow is inside the wall: one below the lip is no further along
+ *     the wall's direction than the face's plane (`ELBOW_SLACK` of play);
+ * (c) back on the ground after the climb the IK weight is 0, and the arm bones
+ *     are the clip's pose: stepping the mixer by nothing rewrites them from the
+ *     clip and moves none by more than `ARM_SAME` radians;
+ * (d) the look the check found is the look it leaves, and the capsule ends the
+ *     climb where classic leaves it (the IK is presentation: no body number moves).
+ *
+ * The distances are printed, not only judged. If the mannequin's arms cannot
+ * reach the lip at a full hang, (a) reports the residual: moving the body to
+ * meet it is a feel call (R12), not this check's. On a map with no hangable
+ * lip it says so and proves what it can: the weight is 0 and the arms are the
+ * clip's at rest.
+ *
+ * `PALM_WITHIN` is 0.15m, `hang.js`'s `GLOVE_ON_LIP`, and the hand is 0.13m
+ * long. The arm lengths, the pole and the ease are all in the config's `reach`
+ * block; nothing here copies them.
+ *
+ * **The break to make:** `if (weight <= 0 || !ledge) return;` in
+ * `rigreach.js` with `if (true) return;` reds (a) (the hands stay where the
+ * stand-in clip puts them); (c) and (d) cannot move, since nothing is written
+ * and the capsule is untouched. (b) then reads the clip's own elbows, which
+ * nobody has measured: it is the clause to watch when the break is made.
+ *
+ * It drives `updateVisual`, so the censuses name it: `breathcensus.js` (the
+ * `root` proof, as `rigfigure.js`: the breath and the gait are written on the
+ * procedural limb groups, which the real look hides, and never on a bone of the
+ * rig) and `positionreads.js` (`sameframe`: the palms are solved in the world
+ * against the lip, so the chase's lag is in both sides of every clause).
+ * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
+ */
+
+import * as THREE from 'three';
+import { CONFIG } from '../config.js';
+import { look, setLook } from '../look.js';
+import { SHADE_STATE } from '../entities/agent.js';
+import { findGroundLedge } from './climbpress.js';
+
+const S = CONFIG.shade;
+const K = CONFIG.look.realShade.reach;
+const DT = 1 / 60;
+/** (a) metres a palm may stand off its target: `hang.js`'s `GLOVE_ON_LIP`, against a hand 0.13m long. */
+const PALM_WITHIN = 0.15;
+/** (b) metres an elbow below the lip may be past the face's plane. */
+const ELBOW_SLACK = 0.02;
+/** Frames a hang is held before it is read: past the position chase's 45 (the weight is up in 5, the pose blend in 12). */
+const SETTLE = 60;
+/** Frames on the ground after the climb before (c): the weight falls in 5. */
+const LAND = 30;
+/** (c) radians an arm bone may differ from the clip's. */
+const ARM_SAME = 1e-6;
+/** (d) the most a capsule number may differ from classic's. */
+const SAME = 1e-9;
+
+const LEFT = ['upperarm_l', 'lowerarm_l', 'hand_l'];
+const ARMS = [...LEFT, 'upperarm_r', 'lowerarm_r', 'hand_r'];
+
+/** One fixed step, then the frame a player would see. */
+function frame(h, shade) {
+  h.stepFrames(1);
+  h.input.clearEdges();
+  shade.updateVisual(DT);
+}
+
+const world = (bone) => bone.getWorldPosition(new THREE.Vector3());
+
+/** Palm points, elbows and the side evidence, from the bones as they stand. */
+function read(rig, shade, ledge) {
+  shade.mesh.updateMatrixWorld(true);
+  const figure = rig.figure;
+  const dir = new THREE.Vector3(ledge.dirX, 0, ledge.dirZ);
+  // The body's left as it faces the wall: up x dir.
+  const left = new THREE.Vector3(ledge.dirZ, 0, -ledge.dirX);
+  const lip = new THREE.Vector3(ledge.hitX, ledge.topY, ledge.hitZ).addScaledVector(dir, K.inset);
+  const out = { weight: rig.reach.weight(), hands: {}, elbows: {} };
+  for (const side of ['l', 'r']) {
+    const hand = world(figure.bone(`hand_${side}`));
+    const palm = hand.clone().add(world(figure.bone(`middle_01_${side}`)).sub(hand).multiplyScalar(K.palm));
+    const target = lip.clone().addScaledVector(left, (side === 'l' ? 1 : -1) * K.spread);
+    out.hands[side] = palm.distanceTo(target);
+    const elbow = world(figure.bone(`lowerarm_${side}`));
+    out.elbows[side] = elbow.y < ledge.topY ? elbow.clone().sub(new THREE.Vector3(ledge.hitX, 0, ledge.hitZ)).dot(dir) : -Infinity;
+  }
+  out.leftOnLeft = world(figure.bone('upperarm_l')).sub(world(figure.bone('upperarm_r'))).dot(left) > 0;
+  return out;
+}
+
+/**
+ * Tap-climb the lip at `spot`: reach, hang for `SETTLE` frames, pull up, land.
+ * With a `rig` the three poses are read as they pass; without one (classic) only
+ * the capsule is followed.
+ */
+function climb(h, rig, spot) {
+  const shade = h.shade;
+  const result = { reads: {}, ledge: null, states: new Set(), feet: NaN };
+  shade.reset({ position: { x: spot.x, y: CONFIG.map.groundY, z: spot.z }, yaw: spot.yaw });
+  h.stepFrames(2);
+  h.input.clearAll();
+  h.input.heldCodes.add('KeyW');
+  let hung = 0;
+  let pressed = false;
+  let tapping = false;
+  let landed = 0;
+  for (let i = 0; i < 400; i++) {
+    if (i === 5) { h.input.heldCodes.add('Space'); h.input.pressedCodes.add('Space'); tapping = true; }
+    frame(h, shade);
+    // A tap: down for the one step, up after it.
+    if (tapping) { h.input.heldCodes.delete('Space'); tapping = false; }
+    result.states.add(shade.state);
+    if (shade.state === SHADE_STATE.GRAB) {
+      result.ledge ??= { ...shade._hangLedge };
+      // Overwritten every frame of the grab: what is left is its last.
+      if (rig) result.reads.grab = read(rig, shade, result.ledge);
+    } else if (shade.state === SHADE_STATE.HANG) {
+      if (hung === 0) h.input.clearAll();
+      hung++;
+      if (hung === SETTLE) {
+        if (rig) result.reads.hang = read(rig, shade, result.ledge);
+        result.feet = shade.feetY;
+        h.input.heldCodes.add('Space');
+        h.input.pressedCodes.add('Space');
+        pressed = true;
+        tapping = true;
+      }
+    } else if (shade.state === SHADE_STATE.PULLUP) {
+      const move = shade._move;
+      if (rig && !result.reads.pullup && move && move.timer / move.duration >= 0.5) result.reads.pullup = read(rig, shade, result.ledge);
+    } else if (pressed && shade.state === SHADE_STATE.GROUND && ++landed >= LAND) break;
+  }
+  h.input.clearAll();
+  result.end = { x: shade.position.x, y: shade.position.y, z: shade.position.z };
+  return result;
+}
+
+/** (c): the arm bones as the mixer's clip leaves them, against as they are now. Returns the worst angle. */
+function armsAgainstClip(rig) {
+  const bones = ARMS.map((name) => rig.figure.bone(name));
+  const now = bones.map((bone) => bone.quaternion.clone());
+  rig.figure.update(0);
+  return Math.max(...bones.map((bone, i) => now[i].angleTo(bone.quaternion)));
+}
+
+export function register(debugTools) {
+  debugTools.registerAutoTest({
+    id: 'the-real-shades-hands-are-on-the-lip-through-grab-hang-and-pull-up',
+    spec: 'R12 / D139',
+    name: 'In the real look the Shade\'s palms are on the lip at the end of the grab, in the hang and at the pull-up\'s midpoint, her elbows are not in the wall, and back on the ground the IK has let go and the arms are the clip\'s',
+    run: async (h) => {
+      const was = look();
+      const problems = [];
+      const notes = [];
+      try {
+        h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: false, objective: false });
+        h.menu.hide();
+        const shade = h.shade;
+        setLook('classic');
+        const spot = findGroundLedge(h, S.standHeight * S.hangMinHeightRatio, S.reach.standing + S.reach.jumpBonus, { hangable: true });
+        const classic = spot ? climb(h, null, spot) : null;
+        setLook('real');
+        if (shade._rigPending) await shade._rigPending;
+        const rig = shade._rig;
+        if (!rig) return { pass: false, detail: 'the Shade has no rig after the switch to real' };
+
+        if (!spot) {
+          // Nothing to hang from on this map: the ground state is all there is to read.
+          for (let i = 0; i < LAND; i++) frame(h, shade);
+          const worst = armsAgainstClip(rig);
+          if (rig.reach.weight() !== 0) problems.push(`standing, the IK weight is ${rig.reach.weight()}, want 0`);
+          if (worst > ARM_SAME) problems.push(`standing, an arm bone is ${worst.toExponential(1)}rad off the clip's pose, want under ${ARM_SAME}`);
+          return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : 'this map has no hangable ground-level lip, so only the ground is proved: weight 0 and the arms the clip\'s' };
+        }
+
+        const real = climb(h, rig, spot);
+        const { ledge } = real;
+        if (!ledge) return { pass: false, detail: `the tap never grabbed (states ${[...real.states]})` };
+        for (const phase of ['grab', 'hang', 'pullup']) {
+          const got = real.reads[phase];
+          if (!got) { problems.push(`(a) the climb never reached its ${phase} (states ${[...real.states]}), so nothing was read there`); continue; }
+          const words = `${phase}: palms ${got.hands.l.toFixed(3)}m (l) / ${got.hands.r.toFixed(3)}m (r) off, weight ${got.weight.toFixed(2)}`;
+          for (const side of ['l', 'r']) {
+            if (got.hands[side] > PALM_WITHIN) problems.push(`(a) at the ${phase} the ${side} palm is ${got.hands[side].toFixed(3)}m off its target, want within ${PALM_WITHIN}`);
+            // (b) one below the lip is no further along the wall's direction than its face.
+            if (got.elbows[side] > ELBOW_SLACK) problems.push(`(b) at the ${phase} the ${side} elbow is ${got.elbows[side].toFixed(3)}m into the wall`);
+          }
+          if (!got.leftOnLeft) problems.push(`(a) at the ${phase} the mannequin's _l shoulder is not on the body's left as it faces the wall`);
+          notes.push(words);
+        }
+
+        // (c) Back on the ground: the weight is spent and the arms are the clip's.
+        const worst = armsAgainstClip(rig);
+        if (rig.reach.weight() !== 0) problems.push(`(c) ${LAND} frames after the climb the IK weight is ${rig.reach.weight()}, want 0`);
+        if (worst > ARM_SAME) problems.push(`(c) after the climb an arm bone is ${worst.toExponential(1)}rad off the clip's pose, want under ${ARM_SAME}`);
+        notes.push(`on the ground the weight is ${rig.reach.weight()} and the arms are ${worst.toExponential(1)}rad off the clip`);
+
+        // (d) No body number moved: the capsule ends the climb where classic leaves it.
+        for (const key of ['x', 'y', 'z']) if (Math.abs(classic.end[key] - real.end[key]) > SAME) problems.push(`(d) the climb ends at ${key} ${real.end[key]} in real and ${classic.end[key]} in classic`);
+        if (Math.abs(classic.feet - real.feet) > SAME) problems.push(`(d) the hang is at feet ${real.feet} in real and ${classic.feet} in classic`);
+        notes.push(`capsule within ${SAME} of classic's at the hang and the top`);
+      } finally {
+        setLook(was);
+        h.input.clearAll();
+        h.shade.reset(h.map.shadeSpawns[0]);
+      }
+      return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : notes.join('; ') };
+    },
+  });
+}
