@@ -5961,3 +5961,14 @@ before it is taken (D79). After that, the hygiene queue in its order.
 **Unchanged:** J5a's pin (P26: 2026-12-13 or R10's verify); K18 parked; K17
 parked until R9's numbers have Josh's word. **Not Josh's:** all of this but the
 flip itself.
+
+**Amended 02:30 the same night (the PM):** "proves and lands" reads "lands".
+With the verify over and the machine idle until 05:00, the runner may prove
+`job/R10a`, `job/H145`, `job/R12` and `job/R13` tonight, each in its own
+worktree, one subset at a time: the job's check, its neighbours and the census
+set on both maps, plain and with `--query look=real`, and its break. P29's
+condition 3 bars a browser only during the verify, and its freeze is on
+landing. Nothing lands on `phases-14-45` tonight; the Record batch is
+committed first; proving stops at 04:40. The 17:00 run still smokes each job
+at the merged tip (P30.2) and its verify covers them (P2). A red is fixed on
+the branch, and no bound is widened to pass - R12's hands reach the lip.
