@@ -285,6 +285,14 @@ export const CENSUS = [
     note: 'R1b. The feet clause is the rigged figure\'s skinned bounds less the mesh root\'s height, in one frame before anything has ticked: the rig is a child of the mesh, so whatever the chase has done to the mesh it has done to the bounds, and the difference is the feet\'s offset from the root however far the chase has got. The turn clauses read world headings (quaternions), not positions',
   },
   {
+    module: 'headgear.js',
+    reach: 'none',
+    proof: 'sameframe',
+    frames: '1, per pose',
+    reads: /gear\.getWorldPosition\(world\)/,
+    note: 'R1c. Each pose\'s clause is the headgear\'s world position against the head bone\'s seat carried to the world by the same bone (`bone.localToWorld`), in one frame: the gear is a child of that bone, so whatever the chase has done to the mesh it has done to both, and the gap is the gear\'s seat error however far the chase has got',
+  },
+  {
     module: 'crouchfeet.js',
     reach: 'held',
     how: 'waits',
