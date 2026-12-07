@@ -30,7 +30,7 @@
 import { CONFIG, SETTINGS, rng } from '../config.js';
 import {
   QUALITY_LEVELS, QUALITY_FALLBACK, activeQuality, applyQuality, createQualityProbe,
-  pinQuality, pixelRatioNow, qualityPreset, qualityReadings, requestedQuality, syncQuality,
+  keyShadowMapSize, pinQuality, pixelRatioNow, qualityPreset, qualityReadings, requestedQuality, syncQuality,
 } from '../quality.js';
 
 const E = CONFIG.effects;
@@ -259,8 +259,12 @@ export function register(debugTools) {
 
         // And the live picture at medium, off the objects rather than the table.
         const now = drawAt(h, 'medium');
-        if (now.shadowMapSize !== CONFIG.render.shadowMapSize) {
-          problems.push(`the key light's map is ${now.shadowMapSize} at medium, not ${CONFIG.render.shadowMapSize}`);
+        // The preset's 1024 times the look's scale, from the one owner (R10c):
+        // 1024 in classic and 2048 in real, and the preset table above is still
+        // pinned to the constant on its own.
+        const wantMap = keyShadowMapSize(undefined, medium.shadowMapSize);
+        if (now.shadowMapSize !== wantMap) {
+          problems.push(`the key light's map is ${now.shadowMapSize} at medium, not ${wantMap}`);
         }
         if (now.pixelRatio !== pixelRatioNow()) {
           problems.push(`the renderer is at ${now.pixelRatio} and medium asks for ${pixelRatioNow()}`);
@@ -323,7 +327,7 @@ export function register(debugTools) {
       // again, so a stale reading here is the bug that would leave every level
       // drawing at whatever the first one asked for.
       for (const level of QUALITY_LEVELS) {
-        const want = qualityPreset(level).shadowMapSize;
+        const want = keyShadowMapSize(undefined, qualityPreset(level).shadowMapSize);
         if (frames[level].shadowMapSize !== want) {
           problems.push(`${level} left the key light's map at ${frames[level].shadowMapSize}, not ${want}`);
         }
