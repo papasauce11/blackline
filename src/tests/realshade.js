@@ -69,10 +69,13 @@ function boundsOf(figure) {
   figure.root.updateMatrixWorld(true);
   figure.root.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.update(); });
   // The body only: the hood is worn on the head bone and is not her height (R1c).
-  const worn = figure.gear.map((gear) => [gear.parent, gear]);
-  for (const [, gear] of worn) gear.parent.remove(gear);
-  const box = new THREE.Box3().setFromObject(figure.root, true);
-  for (const [parent, gear] of worn) parent.add(gear);
+  const box = new THREE.Box3();
+  const part = new THREE.Box3();
+  figure.root.traverse((o) => {
+    if (!o.isMesh) return;
+    for (let n = o; n; n = n.parent) if (n.userData.isHeadgear) return;
+    box.union(part.makeEmpty().expandByObject(o, true));
+  });
   return box;
 }
 

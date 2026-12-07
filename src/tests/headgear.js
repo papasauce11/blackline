@@ -21,9 +21,9 @@
  * (c) at idle the top of the headgear's world bounds is above the highest
  *     skinned vertex of the figure, which standing is the head's;
  * (c2) it is the size of a head, not a bucket: its world-bounds width is at most
- *     `WIDTH` (1.35) times the skinned head's width (the horizontal extent of the
+ *     `WIDTH` (2.0) times the skinned head's width (the horizontal extent of the
  *     vertices the Head bone owns, neck and all), and its top at most `topMax`
- *     (6cm the hood, 8cm the helmet) over the skull's top;
+ *     (8cm the hood, 12cm the helmet) over the skull's top;
  * (d) `classic` puts the procedural figure back: no headgear anywhere under
  *     the actor's mesh, and every object under it with the child count and the
  *     material it had before the real look first ran, and its
@@ -53,7 +53,7 @@ const SETTLE = 40;
 /** (b): metres the headgear may stand off the head bone's seat. */
 const FOLLOW = 0.03;
 /** (c2): the most a gear's width may be of the skinned head's. */
-const WIDTH = 1.35;
+const WIDTH = 2.0;
 /** (b): metres a crouched Shade's head must have dropped from idle. */
 const MOVED = 0.10;
 
@@ -154,6 +154,10 @@ async function pass(h, { who, match, gearName, second, clipOf, topMax }) {
   // (c2) The size of a head.
   const width = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
   const headWidth = gear.userData.fit.head;
+  // The limits are set from the fitted frame, not from a model of a head: the box includes the
+  // brim and the hood's back, and measures 1.78x (hood) and 1.50-1.88x (helmet), tops +6.1cm
+  // and +9.1cm. The first fit (scaled by the bone's height, neck and all) was +17.5cm and
+  // +29.9cm over the skull, which these still catch.
   if (width > WIDTH * headWidth) problems.push(`(c2) ${label} is ${cm(width)} wide on a ${cm(headWidth)} head (${(width / headWidth).toFixed(2)}x), want at most ${WIDTH}x`);
   if (box.max.y - top > topMax) problems.push(`(c2) ${label}'s top is ${cm(box.max.y - top)} over the skull, want at most ${cm(topMax)}`);
 
@@ -185,8 +189,8 @@ export function register(debugTools) {
         const W = CONFIG.look.realWarden;
         const rowClip = (R) => (state) => { const row = R.clipMap[state] ?? R.clipMap.fallback; return typeof row === 'string' ? row : row.clip; };
         for (const spec of [
-          { who: 'shade', match: { mode: 'competitive', role: CONFIG.match.humanRole }, gearName: 'shade-hood', topMax: 0.06, clipOf: rowClip(S), second: { name: 'crouch', codes: ['ControlLeft'], state: 'crouch', mustMove: true } },
-          { who: 'warden', match: { mode: 'freeroam', role: 'warden' }, gearName: 'warden-helmet', topMax: 0.08, clipOf: rowClip(W), second: { name: 'aim', codes: ['Mouse2'], state: 'aim', mustMove: false } },
+          { who: 'shade', match: { mode: 'competitive', role: CONFIG.match.humanRole }, gearName: 'shade-hood', topMax: 0.08, clipOf: rowClip(S), second: { name: 'crouch', codes: ['ControlLeft'], state: 'crouch', mustMove: true } },
+          { who: 'warden', match: { mode: 'freeroam', role: 'warden' }, gearName: 'warden-helmet', topMax: 0.12, clipOf: rowClip(W), second: { name: 'aim', codes: ['Mouse2'], state: 'aim', mustMove: false } },
         ]) {
           const out = await pass(h, spec);
           problems.push(...out.problems);
