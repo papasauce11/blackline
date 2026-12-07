@@ -505,8 +505,8 @@ export const CONFIG = {
     },
     /**
      * The ragdoll's limbs on the rigged figures' bones (R13): which bone of the mannequin trails
-     * for each procedural limb group `ragdolllimbs.js` writes. Shared by the Shade and the Warden
-     * (one skeleton). The side is read off the file, not the name: the model faces +Z, so its
+     * for each procedural limb group `ragdolllimbs.js` writes. The Shade's; the Warden's own map is
+     * `realWarden.ragdollBones`. The side is read off the file, not the name: the model faces +Z, so its
      * `_l` bones sit at +x, and the rig's half turn onto the mesh's -Z puts them at the mesh's
      * -x, which is where the procedural `armL` and `legL` hang.
      */
@@ -656,6 +656,12 @@ export const CONFIG = {
        * R2a's check poses); the file's rifle sits by `rifle` below.
        */
       handBone: 'hand_r',
+      /**
+       * The ragdoll's limbs on his bones (R13), sides crossed: his file (the male mannequin) faces the
+       * mesh's -Z as it is, and its `_l` bones hang at +x, so the bone that sits where the procedural
+       * `armL` and `legL` do (-x) is the `_r` one. A map by name would turn the opposite limb.
+       */
+      ragdollBones: { head: 'Head', armL: 'upperarm_r', armR: 'upperarm_l', legL: 'thigh_r', legR: 'thigh_l' },
       rifleOffset: { x: 0, y: 0, z: 0 },
       rifleRotation: { x: 0, y: Math.PI / 2, z: 0 },
       /**

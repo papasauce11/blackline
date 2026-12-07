@@ -39,7 +39,6 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { look, setLook } from '../look.js';
 
-const BONES = CONFIG.look.ragdollBones;
 const DT = CONFIG.time.fixedDt;
 /** (b): radians a bone's turn may stand off its group's. */
 const AGREE = 1e-4;
@@ -86,6 +85,8 @@ const same = (a, b) => a.x === b.x && a.y === b.y && a.z === b.z && a.w === b.w;
 function trial(h, name, who, problems, notes) {
   const rig = who._rig;
   const figure = rig.figure;
+  // Each figure's own file: the Warden's male mannequin hangs its `_l` bones at the other side.
+  const BONES = name === 'Shade' ? CONFIG.look.ragdollBones : CONFIG.look.realWarden.ragdollBones;
   const mesh = who.mesh;
   const spawn = name === 'Shade' ? h.map.shadeSpawns[0] : h.map.wardenSpawns[0];
   const effects = h.effects;

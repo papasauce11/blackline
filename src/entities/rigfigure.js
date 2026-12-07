@@ -56,7 +56,6 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { addRimLight, createRimUniforms } from './agentmesh.js';
 
-const RAGDOLL_BONES = CONFIG.look.ragdollBones;
 const EULER = new THREE.Euler();
 const Q_DELTA = new THREE.Quaternion();
 const Q_GROUP = new THREE.Quaternion();
@@ -134,11 +133,12 @@ function createBodyMaterial({ gradientMap, map, tint, rim }) {
  * @param {number} o.height metres the figure's skinned bounds are scaled to
  * @param {Object<string, string|{clip: string, loop?: boolean, clamp?: boolean}>} o.clipMap state -> clip, with a `fallback`
  * @param {number} [o.fadeSeconds]
+ * @param {Object<string, string>} [o.ragdollBones] a ragdoll limb group's name -> the bone that trails it (this figure's file's)
  * @param {{speeds: Object<string, number>, minScale: number, maxScale: number}} [o.locomotion] clip -> the m/s it strides at
  * @param {THREE.Texture} o.gradientMap
  * @param {{tint?: number, outlineWidth?: number}} [o.palette]
  */
-export function createRigFigure({ scene, animations, height, clipMap, fadeSeconds = 0.2, flinchFade = 0.08, gradientMap, palette = {}, locomotion = null }) {
+export function createRigFigure({ scene, animations, height, clipMap, fadeSeconds = 0.2, flinchFade = 0.08, gradientMap, palette = {}, locomotion = null, ragdollBones = CONFIG.look.ragdollBones }) {
   // The names first: nothing is built for a map that cannot be played.
   const rows = {};
   const clips = new Map(animations.map((clip) => [clip.name, clip]));
@@ -228,7 +228,7 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
     model.traverse((o) => { if (o.isBone) o.quaternion.normalize(); });
     frozen = [];
     for (const limb of doll.limbs) {
-      const bone = RAGDOLL_BONES[limb.name] ? figure.bone(RAGDOLL_BONES[limb.name]) : null;
+      const bone = ragdollBones[limb.name] ? figure.bone(ragdollBones[limb.name]) : null;
       if (!bone) continue;
       const rest = new THREE.Quaternion().setFromEuler(EULER.set(limb.restX, limb.group.rotation.y, limb.restZ, limb.group.rotation.order));
       frozen.push({ limb, bone, base: bone.quaternion.clone(), rest, restInverse: rest.clone().invert() });
