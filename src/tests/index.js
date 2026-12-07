@@ -85,6 +85,7 @@ import { register as registerPositionCensus } from './positioncensus.js';
 import { register as registerAnimation } from './animation.js';
 import { register as registerLook } from './look.js';
 import { register as registerLookAtmosphere } from './lookatmos.js';
+import { register as registerMapProps } from './mapprops.js';
 import { register as registerPoseEye } from './poseeye.js';
 import { register as registerStrikeRepeat } from './strikerepeat.js';
 import { register as registerMaterials } from './materials.js';
@@ -470,4 +471,6 @@ export function registerAutoTests(debugTools) {
   registerSkeleton(debugTools);
   // R3: the real look's fog, shadow type, tone mapping and grade are this map's own numbers, the shadow's edge is narrower than classic's, and classic puts back every value and the same pixels; it renders a few frames of its own and ends in classic.
   registerLookAtmosphere(debugTools);
+  // R6: under the real look every prop model is drawn inside the bounds of a collision box that was already there, the collision world is the same before, during and after, the replaced solids hide and come back, and classic leaves no prop in the scene; it draws no frame and ends in classic.
+  registerMapProps(debugTools);
 }

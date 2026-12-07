@@ -36,6 +36,7 @@ import { createXray } from './xray.js';
 import { createCameraFeed } from './camerafeed.js';
 import { installQuality } from './quality.js';
 import { installLookAtmosphere } from './lookatmos.js';
+import { installLookProps } from './mapprops.js';
 import { saveSettings } from './settingsstore.js';
 import { loadBindings } from './bindingstore.js';
 import { wireMatchEvents } from './wiring.js';
@@ -335,6 +336,8 @@ export async function bootWorld({
   installQuality({ renderer, post, scene, map, debugState, onProbed: () => saveSettings() });
   // R3: the real look's fog, hard shadows and grade, put on and taken off by `look.js` - after the quality preset, whose shadow map it leaves alone.
   installLookAtmosphere({ renderer, scene, post, mapId, keyLight: map.keyLight });
+  // R6: the real look's props, drawn over the solids that are already crates and cabinets; `map.lookProps` is what a check reads them from.
+  map.lookProps = installLookProps({ map });
 
   const debugTools = new DebugTools({ input, emitter, debugState, harness });
   registerAssertions(debugTools, harness);
