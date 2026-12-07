@@ -18,6 +18,25 @@ import { CONFIG } from './config.js';
 import { lookIsReal } from './look.js';
 
 /**
+ * True while a check holds `cheapPicture` (R10): the real look's finer map is
+ * for a picture somebody reads, and a 320x180 one with the post off is not it,
+ * so the scale is folded out and the key's map is the preset's own. Set only
+ * by `harness.cheapPicture`, which puts it back in a `finally`.
+ */
+let cheap = false;
+
+/**
+ * Fold the real look's scale out (or back in) and resize the map to match.
+ * Returns what it was, so a scope inside a scope puts back the outer one's.
+ */
+export function setKeyShadowCheap(on, light, base) {
+  const was = cheap;
+  cheap = !!on;
+  if (light) applyKeyShadowMap(light, undefined, base);
+  return was;
+}
+
+/**
  * The one shadow caster's map (Section 4.1). three sizes the depth target from
  * `mapSize` the first time it draws the light and never looks again, so the old
  * target has to be disposed and dropped for a new size to take.
@@ -44,9 +63,9 @@ export function applyKeyShadowMap(light, real = lookIsReal(), base) {
 /**
  * The size `applyKeyShadowMap` asks for, as a number, so a check can read what
  * the game asks for from the same owner rather than re-deriving the product
- * (R10c).
+ * (R10c). Under `cheapPicture` it answers the preset's own size in either look.
  */
 export function keyShadowMapSize(real = lookIsReal(), base) {
   const N = CONFIG.lookAtmosphere;
-  return real ? Math.min(base * N.shadowMapScale, N.shadowMapMax) : base;
+  return real && !cheap ? Math.min(base * N.shadowMapScale, N.shadowMapMax) : base;
 }

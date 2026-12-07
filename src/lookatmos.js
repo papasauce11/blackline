@@ -18,9 +18,9 @@
  * real look hardens it two ways: a one-tap filter, and a map `shadowMapScale`
  * times the live preset's, through keyshadow.js's `applyKeyShadowMap` - the one
  * owner of that size, so a quality change in the real look keeps the scale -
- * and the preset's own size on `classic`. The finer map is reached only through
- * the look, never through `cheapPicture`: R10, which flips the default, makes
- * every cheap-picture check draw it.
+ * and the preset's own size on `classic`. `cheapPicture` folds the scale back
+ * out (keyshadow.js, R10), so a check that reads no pixel does not draw the
+ * finer depth pass once `real` is the default.
  *
  * What it does not touch: the one shadow caster (`exactly-one-shadow-caster`
  * holds it, and the key is still the only light that casts) and the post
