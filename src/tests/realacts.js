@@ -312,6 +312,9 @@ export function register(debugTools) {
         setLook('classic');
         h.input.clearAll();
         h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: false, objective: false });
+        // (g) planted a charge at the Warden's feet; initMatch keeps the objective's round, so every later
+        // check's Warden would read as defusing. A fresh round has no charge, no progress, no retain clock.
+        if (h.objective) h.objective.resetRound(1);
       }
       return { pass: problems.length === 0, detail: problems.length ? problems.join('; ') : `${notes.join('; ')}; both capsules (x, y, z, yaw) within ${SAME} of classic's` };
     },
