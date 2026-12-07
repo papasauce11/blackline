@@ -457,7 +457,7 @@ export const CONFIG = {
       },
     },
     /** The normal map's strength: a grain on the ramp's bands, not a new light, so well under 1. */
-    normalScale: 0.5,
+    normalScale: 0.35,
     /**
      * The colour map is multiplied into the palette colour, and a photograph's
      * mean is not the grime's (a wet asphalt's is a fifth of it). Each material's
@@ -465,12 +465,14 @@ export const CONFIG = {
      * the surface is no darker and no brighter than classic's on average, and
      * the detail is the texture's. `tint` is how much of the photograph's hue
      * survives (0 keeps the palette's, 1 is the rust's orange): a duct stays a
-     * cool grey with rust in it. `maxGain` stops a very dark photograph being
-     * lifted past reason; the albedo is also held at or under 1 at the map's
+     * cool grey with rust in it. `maxGain` is a ceiling and not the working gain: the
+     * dark photographs (the damaged floor, a fifth of the grime's mean) need about 10, and a
+     * ceiling under that (it was 4) leaves the surface darker than classic, which flattened the
+     * lit/shadow step and the vent mouths' surround; the albedo is also held at or under 1 at the map's
      * brightest cell, so nothing is brighter than paint could be.
      */
     tint: 0.35,
-    maxGain: 4,
+    maxGain: 16,
     /** Anisotropic filtering asked for, clamped to the GPU's: a floor seen at a grazing angle. */
     anisotropy: 8,
   },
