@@ -91,6 +91,32 @@ function fire(h, light) {
 
 const descends = (node, ancestor) => { for (let n = node; n; n = n.parent) if (n === ancestor) return true; return false; };
 
+/**
+ * Put each of the figure's bones at its rest pose, read off the cached model
+ * the clone came from (which nothing poses), and return what it was. The rig
+ * persists between checks (R1c, R1d), so a check before this one may have
+ * left it in a clip's pose; the height clause is about the bind pose.
+ */
+function toRest(figure, source) {
+  const rest = new Map();
+  source.traverse((o) => { if (o.isBone) rest.set(o.name, o); });
+  const saved = [];
+  figure.root.traverse((o) => {
+    const r = o.isBone && rest.get(o.name);
+    if (!r) return;
+    saved.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
+    o.position.copy(r.position);
+    o.quaternion.copy(r.quaternion);
+    o.scale.copy(r.scale);
+  });
+  return saved;
+}
+
+/** Put back what `toRest` moved. */
+function fromRest(saved) {
+  for (const [o, p, q, s] of saved) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }
+}
+
 export function register(debugTools) {
   debugTools.registerAutoTest({
     id: 'the-real-warden-wears-the-real-figure-and-fires-from-the-real-rifle',
@@ -129,6 +155,7 @@ export function register(debugTools) {
         if (!bone) return { pass: false, detail: `the real figure has no ${R.handBone} bone` };
 
         // (b) Height and feet, off the skinned bounds.
+        const restSaved = toRest(figure, (await loadModel(R.model)).scene);
         figure.root.updateMatrixWorld(true);
         figure.model.traverse((o) => { if (o.isSkinnedMesh) o.skeleton.update(); });
         // The body only: the helmet is worn on the head bone and is not his height (R1c).
@@ -141,6 +168,7 @@ export function register(debugTools) {
         });
         const height = box.max.y - box.min.y;
         const feet = box.min.y - figure.root.matrixWorld.elements[13];
+        fromRest(restSaved);
         if (Math.abs(height - R.height) > R.height * HEIGHT_TOLERANCE) problems.push(`the figure is ${height.toFixed(3)}m tall, want ${R.height}m within ${HEIGHT_TOLERANCE * 100}%`);
         if (Math.abs(feet) > FEET_TOLERANCE) problems.push(`the figure's feet are ${feet.toFixed(3)}m off its root, want within ${FEET_TOLERANCE}m`);
         notes.push(`${height.toFixed(3)}m tall against ${R.height}m (${HEIGHT_TOLERANCE * 100}%), feet ${(feet * 100).toFixed(1)}cm from the root (${FEET_TOLERANCE * 100}cm)`);

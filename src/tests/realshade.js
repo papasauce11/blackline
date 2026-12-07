@@ -90,6 +90,32 @@ function restoredProblems(shade, proc, when) {
   return out;
 }
 
+/**
+ * Put each of the figure's bones at its rest pose, read off the cached model
+ * the clone came from (which nothing poses), and return what it was. The rig
+ * persists between checks (R1c, R1d), so a check before this one may have
+ * left it in a clip's pose; the height clause is about the bind pose.
+ */
+function toRest(figure, source) {
+  const rest = new Map();
+  source.traverse((o) => { if (o.isBone) rest.set(o.name, o); });
+  const saved = [];
+  figure.root.traverse((o) => {
+    const r = o.isBone && rest.get(o.name);
+    if (!r) return;
+    saved.push([o, o.position.clone(), o.quaternion.clone(), o.scale.clone()]);
+    o.position.copy(r.position);
+    o.quaternion.copy(r.quaternion);
+    o.scale.copy(r.scale);
+  });
+  return saved;
+}
+
+/** Put back what `toRest` moved. */
+function fromRest(saved) {
+  for (const [o, p, q, s] of saved) { o.position.copy(p); o.quaternion.copy(q); o.scale.copy(s); }
+}
+
 export function register(debugTools) {
   debugTools.registerAutoTest({
     id: 'the-real-shade-wears-the-real-figure-and-moves-like-it',
@@ -134,7 +160,9 @@ export function register(debugTools) {
 
         // (b) Height and feet, in the bind pose as attached (nothing has ticked).
         const scaleY = shade.mesh.scale.y || 1;
+        const restSaved = toRest(figure, (await loadModel(R.model)).scene);
         const bind = boundsOf(figure);
+        fromRest(restSaved);
         const tall = (bind.max.y - bind.min.y) / scaleY;
         const feet = (bind.min.y - shade.mesh.position.y) / scaleY;
         if (Math.abs(tall - R.height) > 0.03 * R.height) problems.push(`the figure stands ${tall.toFixed(3)}m, the config says ${R.height}m (3% is ${(0.03 * R.height).toFixed(3)}m)`);
