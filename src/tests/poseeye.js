@@ -121,6 +121,7 @@ import { chooseEye, POSE_EYE_NAMES } from './look.js';
 import { quiesce } from './pixels.js';
 import { strike, STRIKES, refusalProblems } from './strikedrive.js';
 import { CONFIG } from '../config.js';
+import { look } from '../look.js';
 
 /**
  * The states whose chosen eye differs between the drawn body and the capsule
@@ -141,29 +142,50 @@ import { CONFIG } from '../config.js';
  *
  * A map with no entry is a map where nothing moves, and the check holds that
  * too: an entry appearing for it is the hole growing.
+ *
+ * **Declared per look (R10h).** The chase lags by the body's speed, and the
+ * Shade's speed-up differs by look (R9: 16 under `real` against classic's 42),
+ * so which states are moving where the strike lands, and which eye the lag
+ * crosses, is a fact about the look as much as the map. `EYE_MOVES.classic` is
+ * the set this check was written against and does not move;
+ * `EYE_MOVES.real` is measured on a real page of each map. The check reads the look
+ * the page is in and holds that look's set both ways, nothing widened.
  */
 const EYE_MOVES = {
-  // H48 (2026-11-19): the plant's `vault` and the yard's `mantle` and `pullup`
-  // left this set, and they are the three that were climbs. No smoothing runs
-  // while a timed move owns the body, so the drawn body *is* the capsule at
-  // the frame the strike arrives (0.000m, measured on both maps) and the two
-  // eyes cannot differ. The plant moves nothing now, which the check holds
-  // the same way it held the one entry: a map with no row is a map where
-  // nothing moves, and a row appearing for it is the hole growing.
-  yard: {
-    // The one left, and the one that was never a climb (H57, 2026-10-14). The
-    // three H46 found were the timed moves' own lag (D72, up to 0.46m, closed
-    // by H48); this one
-    // is the ordinary 0.35m a body walking at 3.5m/s carries, and it is here
-    // because H57 pinned where a walk is photographed from. The strike now
-    // ends 2.04m down the lane instead of wherever the carried phase left it,
-    // and at that place the lag crosses between the two front eyes. Nothing
-    // about the chase changed; what changed is which point of the lane the
-    // question is asked at. D76 has the look half; `PLAYTEST.md` says which
-    // gallery moved. This entry is what a fifth joining would be measured
-    // against, and D75's line that "the checks will tell us if a fourth pose
-    // ever joins the list" is the line that produced it.
-    walk: { drawn: 'front-right', capsule: 'front-left' },
+  classic: {
+    // H48 (2026-11-19): the plant's `vault` and the yard's `mantle` and `pullup`
+    // left this set, and they are the three that were climbs. No smoothing runs
+    // while a timed move owns the body, so the drawn body *is* the capsule at
+    // the frame the strike arrives (0.000m, measured on both maps) and the two
+    // eyes cannot differ. The plant moves nothing now, which the check holds
+    // the same way it held the one entry: a map with no row is a map where
+    // nothing moves, and a row appearing for it is the hole growing.
+    yard: {
+      // The one left, and the one that was never a climb (H57, 2026-10-14). The
+      // three H46 found were the timed moves' own lag (D72, up to 0.46m, closed
+      // by H48); this one
+      // is the ordinary 0.35m a body walking at 3.5m/s carries, and it is here
+      // because H57 pinned where a walk is photographed from. The strike now
+      // ends 2.04m down the lane instead of wherever the carried phase left it,
+      // and at that place the lag crosses between the two front eyes. Nothing
+      // about the chase changed; what changed is which point of the lane the
+      // question is asked at. D76 has the look half; `PLAYTEST.md` says which
+      // gallery moved. This entry is what a fifth joining would be measured
+      // against, and D75's line that "the checks will tell us if a fourth pose
+      // ever joins the list" is the line that produced it.
+      walk: { drawn: 'front-right', capsule: 'front-left' },
+    },
+  },
+  real: {
+    // R10h: the yard's `sprint` crosses between the two front eyes (drawn
+    // front-left, capsule front-right) at 0.55m, and `walk` does not move -
+    // R9 slowed the speed-up under `real`, so the strike lands the lag at a
+    // different place on the lane. The plant has no row: nothing moves there.
+    // Read off R10b's real-page yard reading; the plant's emptiness and the
+    // yard's gap are to be re-read by probe on a real-booted page of each map.
+    yard: {
+      sprint: { drawn: 'front-left', capsule: 'front-right' },
+    },
   },
 };
 
@@ -270,7 +292,7 @@ export function register(debugTools) {
       // states are in it, because a detail is cut at 400 characters with no
       // ellipsis and a problem per state hid four of six the first time this
       // check was run (TRAPS.md; H42 and H43 were bitten by the same cut).
-      const declaredHere = EYE_MOVES[h.map.id] || {};
+      const declaredHere = (EYE_MOVES[look()] || {})[h.map.id] || {};
       const undeclared = [];
       const stale = [];
       for (const [state, found] of Object.entries(moved)) {
