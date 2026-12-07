@@ -172,6 +172,7 @@ const ASK_IGNORES = '   * handled, because performance.setResourceTimingBufferSi
 const READERS = [
   { module: 'donedef.js', sites: 1, what: 'the network ban reads every entry, which is the one reading the 250 cap genuinely broke - it wants the requests and not the modules, so it is the one site H96 did not move' },
   { module: 'assetmanifest.js', sites: 1, what: 'R0 (D139): every request under the page\'s own assets/ must be the manifest or a manifest path, so like the network ban it wants the entries and not the modules - an asset the buffer dropped is one the clause never saw' },
+  { module: 'lookfont.js', sites: 1, what: 'R7 (D142): the font clause asserts that the only font request the page made was the manifest path, so like the asset check it wants the entries and not the modules - a font entry the buffer dropped is one the clause never saw' },
   { module: 'moduletexts.js', sites: 1, what: 'the modules that ran, once a page, for the eight censuses that want them: the ceiling and the two source bans, the AudioContext owner ban, the pixel floors, the pose proxies, the two source readers and the draw sites (H96)' },
   { module: 'requestbuffer.js', sites: 1, what: 'this check, counting what the buffer holds after the census above has read the tree - the instrument is the thing it protects, so it declares itself' },
 ];
