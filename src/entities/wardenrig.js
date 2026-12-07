@@ -40,15 +40,29 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { look, lookIsReal, onLook } from '../look.js';
-import { REAL_LOOK_ASSETS, cloneModel } from '../assets.js';
+import { REAL_LOOK_ASSETS, cloneModel, loadModel } from '../assets.js';
 import { createRigFigure } from './rigfigure.js';
 import { WARDEN_STATE } from './enforcer.js';
 import { buildRifle } from './wardenmesh.js';
+import { buildModelRifle } from './wardenrifle.js';
 
 const R = CONFIG.look.realWarden;
 
-// The real look preloads its model with the rest of its files (assetsReady).
-if (R.model && !REAL_LOOK_ASSETS.includes(R.model)) REAL_LOOK_ASSETS.push(R.model);
+// The real look preloads its files with the rest of its own (assetsReady).
+for (const path of [R.model, R.clips, R.rifle && R.rifle.model]) if (path && !REAL_LOOK_ASSETS.includes(path)) REAL_LOOK_ASSETS.push(path);
+
+/**
+ * The playback rate a locomotion clip runs at for the ground speed the body
+ * has (R2b): the clip's own pace is `R.naturalSpeed`, so a Warden at that
+ * speed plays it at 1 and her feet do not skate. Clamped, because a clip
+ * played far off its pace looks worse than a foot that slides a little; a
+ * clip with no natural speed (an idle, an aim) plays at 1.
+ */
+export function locomotionScale(clip, speed) {
+  const natural = R.naturalSpeed[clip];
+  if (!natural) return 1;
+  return Math.min(R.timeScaleClamp.max, Math.max(R.timeScaleClamp.min, speed / natural));
+}
 
 /** The clip-map key for what the Warden is doing: the states a player sees her in. */
 export function wardenClipState(warden) {
@@ -68,8 +82,9 @@ const EULER = new THREE.Euler();
  * Attach `figure` to the Warden. Returns the handle `detach` undoes it with.
  * @param {object} warden the Warden (its `mesh` carries `userData.materials`)
  * @param {ReturnType<typeof createRigFigure>} figure
+ * @param {THREE.Object3D} [rifleModel] the rifle file's scene, cloned: the rig's rifle is then that (wardenrifle.js) and not the procedural one
  */
-export function attachWardenRig(warden, figure) {
+export function attachWardenRig(warden, figure, rifleModel = null) {
   const mesh = warden.mesh;
   const procedural = { materials: mesh.userData.materials };
   const children = mesh.children.filter((child) => child !== figure.root).map((child) => ({ child, visible: child.visible }));
@@ -80,7 +95,11 @@ export function attachWardenRig(warden, figure) {
     body: new THREE.MeshToonMaterial({ color: 0xffffff, vertexColors: true, gradientMap: figure.materials.body.gradientMap }),
     outline: new THREE.MeshBasicMaterial({ color: CONFIG.palette.outline, side: THREE.BackSide, fog: true }),
   };
-  const rifle = buildRifle(rifleMaterials.body, rifleMaterials.outline);
+  const rifle = rifleModel
+    ? buildModelRifle(rifleModel, { length: R.rifle.length, grip: R.rifle.grip, outlineWidth: R.rifle.outlineWidth, gradientMap: figure.materials.body.gradientMap })
+    : buildRifle(rifleMaterials.body, rifleMaterials.outline);
+  // Where it sits on the bone: the file's rifle has its own pose, the procedural one the first guess.
+  const seat = rifleModel ? R.rifle : { offset: R.rifleOffset, rotation: R.rifleRotation };
   const muzzle = rifle.userData.muzzle;
   bone.add(rifle);
   figure.root.name = 'warden-rig';
@@ -92,8 +111,8 @@ export function attachWardenRig(warden, figure) {
     figure.root.visible = real;
     mesh.userData.materials = real ? figure.materials : procedural.materials;
     if (real) {
-      rifle.position.set(R.rifleOffset.x, R.rifleOffset.y, R.rifleOffset.z);
-      rifle.quaternion.setFromEuler(EULER.set(R.rifleRotation.x, R.rifleRotation.y, R.rifleRotation.z));
+      rifle.position.set(seat.offset.x, seat.offset.y, seat.offset.z);
+      rifle.quaternion.setFromEuler(EULER.set(seat.rotation.x, seat.rotation.y, seat.rotation.z));
       // The rifle keeps its metres under a bone scaled by the fit and by the file.
       rifle.scale.setScalar(1);
       mesh.updateWorldMatrix(true, false);
@@ -121,6 +140,8 @@ export function attachWardenRig(warden, figure) {
     tick(wallDt, who) {
       if (!lookIsReal()) return;
       figure.play(wardenClipState(who));
+      // Her feet follow the ground: the clip playing runs at her speed over its own.
+      figure.action(figure.activeClip()).timeScale = locomotionScale(figure.activeClip(), who.speed);
       figure.update(wallDt);
     },
     detach() {
@@ -128,7 +149,9 @@ export function attachWardenRig(warden, figure) {
       apply('classic');
       bone.remove(rifle);
       for (const material of Object.values(rifleMaterials)) material.dispose();
-      for (const child of rifle.children) if (child.geometry) { child.geometry.dispose(); for (const hull of child.children) if (hull.geometry) hull.geometry.dispose(); }
+      // The file's rifle shares the cached model's geometry: only its materials are ours to free.
+      if (rifle.userData.dispose) rifle.userData.dispose();
+      else for (const child of rifle.children) if (child.geometry) { child.geometry.dispose(); for (const hull of child.children) if (hull.geometry) hull.geometry.dispose(); }
       if (warden._rig === handle) warden._rig = null;
       figure.dispose();
     },
@@ -137,20 +160,34 @@ export function attachWardenRig(warden, figure) {
   return handle;
 }
 
-/** Boot's call: build and attach the figure when the config names a model. Never attaches twice. */
+/**
+ * Boot's call: build and attach the figure when the config names a model.
+ * Never attaches twice: the rig it made is kept (`mine`) and put back on
+ * `warden._rig` if a check's synthetic one has been and gone, since `tick`
+ * and the flash read the Warden's handle. The load in flight is
+ * `warden._rigPending`, for a check to await.
+ */
 export async function watchWardenRig(warden, gradientMap) {
   if (!R.model) return;
   let pending = null;
+  let mine = null;
   const attach = () => {
-    if (warden._rig || pending) return pending;
-    pending = cloneModel(R.model).then((gltf) => {
+    if (mine) { warden._rig ??= mine; return pending; }
+    if (pending) return pending;
+    // The body, its clips (a file of their own, bound by bone name) and the rifle: three files, one attach.
+    pending = Promise.all([
+      cloneModel(R.model),
+      R.clips ? loadModel(R.clips) : null,
+      R.rifle && R.rifle.model ? cloneModel(R.rifle.model) : null,
+    ]).then(([gltf, clips, rifle]) => {
       const figure = createRigFigure({
-        scene: gltf.scene, animations: gltf.animations, height: R.height,
+        scene: gltf.scene, animations: (clips || gltf).animations, height: R.height,
         clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, gradientMap,
         palette: { tint: CONFIG.palette.wardenOrange, outlineWidth: R.outlineWidth },
       });
-      attachWardenRig(warden, figure);
-    }).finally(() => { pending = null; });
+      mine = attachWardenRig(warden, figure, rifle && rifle.scene);
+    }).finally(() => { pending = null; warden._rigPending = null; });
+    warden._rigPending = pending;
     return pending;
   };
   onLook((name) => { if (name === 'real') attach(); });

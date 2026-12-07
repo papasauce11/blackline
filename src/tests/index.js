@@ -77,6 +77,7 @@ import { register as registerFigure } from './figure.js';
 import { register as registerRigFigure } from './rigfigure.js';
 import { register as registerWardenRig } from './wardenrig.js';
 import { register as registerRealShade } from './realshade.js';
+import { register as registerWardenReal } from './wardenreal.js';
 import { register as registerBreath } from './breath.js';
 import { register as registerBreathCensus } from './breathcensus.js';
 import { register as registerBreathDrawn } from './breathdrawn.js';
@@ -245,6 +246,8 @@ export function registerAutoTests(debugTools) {
   registerWardenRig(debugTools);
   // R1b: the real Quaternius body on the Shade; it sets real, awaits the attach, drives her, updates the visual, draws no frame, and hands classic back.
   registerRealShade(debugTools);
+  // R2b: the Warden on the real files: the body's height, the clips at her speed, the manifest rifle in the hand bone, the flash at its barrel tip; sets real, awaits the load, updates the visual, draws no frame, hands classic back.
+  registerWardenReal(debugTools);
   // Beside it: the same hood over the same neck, at every phase of the
   // breath rather than the one phase the run arrived in (H31).
   registerBreath(debugTools);

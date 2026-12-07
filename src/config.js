@@ -497,12 +497,18 @@ export const CONFIG = {
      * The Warden's twin of `realShade` (R2a, D139, D140, P27): the rigged
      * figure under the Warden's root, a rifle of its own (wardenmesh.js's
      * `buildRifle`; the classic Warden's merged one is never touched) carried
-     * on its hand bone, and the muzzle flash drawn at that rifle's muzzle. `model`
-     * is null until R2b names the file, so today the real look still draws
-     * the procedural Warden, rifle and all, as it always was.
+     * on its hand bone, and the muzzle flash drawn at that rifle's muzzle. With
+     * `model` null the real look draws the procedural Warden, rifle and all,
+     * as it always did.
+     *
+     * R2b (D142) names the files: the body, the clips (a file of their own,
+     * the same skeleton's node tree, bound by bone name) and the rifle.
+     * **The body is the lead's provisional pick** (Quaternius's male body, no
+     * textures: it takes the Warden's orange as a tint); Josh may swap it.
      */
     realWarden: {
-      model: null,
+      model: 'assets/models/quaternius-body-male.glb',
+      clips: 'assets/models/quaternius-clips.glb',
       /** The capsule's standing height (`warden.standHeight`); a check holds the two together. */
       height: 1.95,
       fadeSeconds: 0.2,
@@ -515,31 +521,70 @@ export const CONFIG = {
        * radians. **R2b tunes both against the real file** - a bone's axes are
        * the rig's to say, and these are a guess that puts the barrel along the
        * UE-style hand bone's x axis. The rifle keeps its metres: the bone's
-       * world scale is divided out when it is lifted on.
+       * world scale is divided out when it is lifted on. `rifleOffset` and
+       * `rifleRotation` are the PROCEDURAL rifle's seat (the synthetic figure
+       * R2a's check poses); the file's rifle sits by `rifle` below.
        */
       handBone: 'hand_r',
       rifleOffset: { x: 0, y: 0, z: 0 },
       rifleRotation: { x: 0, y: Math.PI / 2, z: 0 },
+      /**
+       * The file's rifle (R2b): Quaternius's AssaultRifle_1, whose barrel runs
+       * along the model's +x (raw bounds x -0.188..2.917, 3.1 long) and whose
+       * 1,256 triangles are four flat colours. `length` is metres butt to
+       * muzzle (about 0.95: a rifle in a 1.95m figure's hands). `grip` is the
+       * pistol grip's middle in the model's own units - the point the hand
+       * holds. `offset` and `rotation` seat it on `hand_r`, in the bone's frame
+       * in the model's units (the bone's y runs wrist to fingers, its z is up
+       * in the aim pose, x to the character's left): the rifle's z (the barrel)
+       * on the bone's y and its y (up) on the bone's z, which the free clips'
+       * two-handed pistol grip (Pistol_Aim_Neutral: the hand's y is the
+       * character's forward, 11 degrees up) points where the sights are. The
+       * offset is the palm's middle, 0.06 along the hand. **Provisional until
+       * Josh has seen it in a frame.**
+       */
+      rifle: {
+        model: 'assets/models/quaternius-rifle.glb',
+        length: 0.95,
+        grip: { x: 0.85, y: 0.15, z: 0 },
+        offset: { x: 0, y: 0.06, z: 0 },
+        rotation: { x: -Math.PI / 2, y: 0, z: Math.PI },
+        outlineWidth: 0.004,
+      },
       /** Metres a check allows between the flash's lamp and the rifle's muzzle in the real look. */
       flashTolerance: 0.15,
       /**
-       * The state to the clip it plays, **every name a guess at the Quaternius
-       * Universal Animation Library's (pistol/rifle set) that R2b confirms
-       * against the real file**: `createRigFigure` throws on a name the file
-       * does not hold, so a wrong guess is a red boot and never a T-pose.
-       * `aim` is the sights up (`ads`), `stunned` the taser's reeling, and
+       * A locomotion clip's own pace, metres a second (R2b): the playback rate
+       * is the Warden's ground speed over this, clamped to `timeScaleClamp`.
+       * Walk_Loop 1.4, Jog_Fwd_Loop 3.4 and Sprint_Loop 6.2 are the free
+       * library's, measured by the lead; a clip not listed plays at 1.
+       */
+      naturalSpeed: { Walk_Loop: 1.4, Jog_Fwd_Loop: 3.4, Sprint_Loop: 6.2 },
+      timeScaleClamp: { min: 0.6, max: 1.6 },
+      /**
+       * The state to the clip it plays, every name confirmed against the real
+       * clips file (R2b). `createRigFigure` throws on a name the file does not
+       * hold, so a wrong one is a red boot and never a T-pose. `walk` is the
+       * Warden's walking band (up to `warden.walkSpeed` + 0.4, 3.4 m/s): a
+       * jog, so Jog_Fwd_Loop, whose own pace (3.4) is hers (Walk_Loop's 1.4
+       * would be played at the clamp's 1.6 and still skate). `aim` is the
+       * sights up (`ads`): Pistol_Aim_Neutral, and Pistol_Aim_Up/Down by pitch
+       * are left out because the clip does not blend by pitch and a swap at a
+       * threshold would pop. `stunned` is the taser's reeling, Hit_Chest.
        * `death` is also what a ragdolled body names (the ragdoll moves the
-       * procedural limbs, which the look hides).
+       * procedural limbs, which the look hides). The Warden has no reload or
+       * search state of her own (the clock is `combat`'s), so Pistol_Reload
+       * and a search jog have no row: a state with no clip plays `fallback`.
        */
       clipMap: {
         idle: 'Pistol_Idle_Loop',
-        walk: 'Walk_Loop',
+        walk: 'Jog_Fwd_Loop',
         sprint: 'Sprint_Loop',
         aim: 'Pistol_Aim_Neutral',
         fall: 'Jump_Loop',
         stunned: { clip: 'Hit_Chest', loop: false, clamp: true },
         death: { clip: 'Death01', loop: false, clamp: true },
-        fallback: 'Idle_Loop',
+        fallback: 'Pistol_Idle_Loop',
       },
     },
   },
