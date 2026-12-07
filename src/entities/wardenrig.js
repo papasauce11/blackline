@@ -109,6 +109,11 @@ export function attachWardenRig(warden, figure, rifleModel = null) {
     const real = name === 'real';
     for (const { child, visible } of children) child.visible = real ? false : visible;
     figure.root.visible = real;
+    // Off the mesh in classic, not merely hidden: a check that walks the procedural
+    // figure's meshes (the silhouette census, R2a's and R1a's restore clauses) must
+    // find exactly what it found before the real look ever ran.
+    if (real && figure.root.parent !== mesh) mesh.add(figure.root);
+    else if (!real && figure.root.parent === mesh) mesh.remove(figure.root);
     mesh.userData.materials = real ? figure.materials : procedural.materials;
     if (real) {
       rifle.position.set(seat.offset.x, seat.offset.y, seat.offset.z);
