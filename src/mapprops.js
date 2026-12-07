@@ -17,8 +17,13 @@
  * edge, which stays procedural: the route's light is on its own mesh, and the
  * way up has to read (`every-route-reads-lit-from-its-foot`). No map has a drum today, and no rule is written for
  * one: a barrel model drawn over a box nobody can point at would be a guess
- * the check could not hold. The server racks (a 4m run of one box) stay
- * procedural: one 0.9m utility box stretched four metres is not a picture of it.
+ * the check could not hold. The plant's server racks (a 4m run of one box)
+ * are a row of the cabinet model: one 0.9m utility box stretched four metres
+ * is not a picture of a rack, but four side by side along its long axis, each
+ * filling its slot, is. A `row` rule cuts the solid into `ROW_PITCH` slots and
+ * fits each as a box of its own; the rack is still one prop, one solid hidden.
+ * No face of a rack is the open one, so each box takes whichever quarter turn
+ * stretches it least, which puts its longer face to the aisle.
  *
  * Fit: the model is turned to the box's long axis (the better of two quarter
  * turns), then scaled per axis to fill the box less `INSET` on every side, so
@@ -50,12 +55,33 @@ const CABINET = 'assets/models/utility_box_02/utility_box_02_1k.gltf';
 const RULES = [
   { kind: 'crate', model: CRATE, tag: /^(crate-\d+|stack-[a-z-]+|fire-escape-base|pallets-[a-z0-9-]+)$/ },
   { kind: 'cabinet', model: CABINET, tag: /^office-cover-\d+$/ },
+  { kind: 'cabinet', model: CABINET, tag: /^server-rack-\d+$/, row: true },
 ];
 
 /** The model sits this far inside its box on every face, metres: inside it, with room under the check's 2cm. */
 const INSET = 0.005;
 /** A box needing more than this ratio between its largest and smallest axis scale is left as it is. */
 const MAX_STRETCH = 3.5;
+/** A row's boxes stand about this far apart along the solid's long axis, metres. */
+const ROW_PITCH = 1.0;
+
+/** The slots a `row` solid is cut into, end to end along its long axis: plain `{ min, max }` boxes. */
+function rowSlots(box) {
+  const alongX = box.max.x - box.min.x >= box.max.z - box.min.z;
+  const axis = alongX ? 'x' : 'z';
+  const long = box.max[axis] - box.min[axis];
+  const n = Math.max(1, Math.round(long / ROW_PITCH));
+  const pitch = long / n;
+  const slots = [];
+  for (let i = 0; i < n; i++) {
+    const min = { x: box.min.x, y: box.min.y, z: box.min.z };
+    const max = { x: box.max.x, y: box.max.y, z: box.max.z };
+    min[axis] = box.min[axis] + i * pitch;
+    max[axis] = box.min[axis] + (i + 1) * pitch;
+    slots.push({ min, max });
+  }
+  return slots;
+}
 
 const NAME = 'look-props';
 
@@ -117,7 +143,7 @@ export function propBounds(prop, target) {
  * @param {object} root
  * @param {import('./mapkit.js').GameMap} root.map the map whose solids are drawn over
  * @returns {{ props: object[], error: Error|null, ready: () => Promise<void>, dispose: () => void }}
- *   `props` is live: one `{ kind, tag, solid, parts }` per model drawn, empty in `classic`
+ *   `props` is live: one `{ kind, tag, solid, instances, parts }` per solid drawn over, empty in `classic`
  */
 export function installLookProps({ map }) {
   const handle = { props: [], error: null, ready: () => settled, dispose: () => {} };
@@ -161,17 +187,21 @@ export function installLookProps({ map }) {
     const placements = [];
     for (const { box, rule } of wanted) {
       const model = prepared.get(rule.model);
-      const fit = fitInto(box, model.size);
-      if (fit.stretch > MAX_STRETCH) continue;
-      const scale = new THREE.Vector3(fit.scale.x, fit.scale.y, fit.scale.z);
-      // Model frame to box: stand its base at the origin, turn it, scale in world axes, then to the box's centre.
+      // A row is one solid in several slots; one slot too stretched leaves the whole solid procedural.
+      const slots = rule.row ? rowSlots(box) : [box];
+      const fits = slots.map((slot) => fitInto(slot, model.size));
+      if (fits.some((fit) => fit.stretch > MAX_STRETCH)) continue;
       const centre = model.bounds.getCenter(new THREE.Vector3());
-      const placed = new THREE.Matrix4()
-        .makeTranslation((box.min.x + box.max.x) / 2, box.min.y + INSET, (box.min.z + box.max.z) / 2)
-        .multiply(new THREE.Matrix4().makeScale(scale.x, scale.y, scale.z))
-        .multiply(new THREE.Matrix4().makeRotationY(fit.yaw))
-        .multiply(new THREE.Matrix4().makeTranslation(-centre.x, -model.bounds.min.y, -centre.z));
-      placements.push({ box, rule, model, placed, cast: box.mesh.castShadow });
+      slots.forEach((slot, i) => {
+        const fit = fits[i];
+        // Model frame to slot: stand its base at the origin, turn it, scale in world axes, then to the slot's centre.
+        const placed = new THREE.Matrix4()
+          .makeTranslation((slot.min.x + slot.max.x) / 2, slot.min.y + INSET, (slot.min.z + slot.max.z) / 2)
+          .multiply(new THREE.Matrix4().makeScale(fit.scale.x, fit.scale.y, fit.scale.z))
+          .multiply(new THREE.Matrix4().makeRotationY(fit.yaw))
+          .multiply(new THREE.Matrix4().makeTranslation(-centre.x, -model.bounds.min.y, -centre.z));
+        placements.push({ box, rule, model, placed, cast: box.mesh.castShadow });
+      });
     }
 
     group = new THREE.Group();
@@ -187,7 +217,14 @@ export function installLookProps({ map }) {
     for (const [key, batch] of batches) {
       const [kind, cast] = key.split('|');
       const first = batch[0].model;
-      const records = batch.map((p) => ({ kind, tag: p.box.tag, solid: p.box, parts: [] }));
+      // One record per solid: a row's boxes share it, so the solid is named, hidden and measured once.
+      const records = [];
+      const recordOf = batch.map((p) => {
+        let at = records.findIndex((r) => r.solid === p.box);
+        if (at < 0) { records.push({ kind, tag: p.box.tag, solid: p.box, instances: 0, parts: [] }); at = records.length - 1; }
+        records[at].instances++;
+        return at;
+      });
       first.parts.forEach((part, partIndex) => {
         const mesh = new THREE.InstancedMesh(part.geometry, part.material, batch.length);
         mesh.name = `${NAME}-${kind}-${partIndex}`;
@@ -197,7 +234,7 @@ export function installLookProps({ map }) {
         const matrix = new THREE.Matrix4();
         batch.forEach((p, i) => {
           mesh.setMatrixAt(i, matrix.multiplyMatrices(p.placed, p.model.parts[partIndex].local));
-          records[i].parts.push({ mesh, index: i });
+          records[recordOf[i]].parts.push({ mesh, index: i });
         });
         mesh.instanceMatrix.needsUpdate = true;
         mesh.computeBoundingSphere();

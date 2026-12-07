@@ -9,7 +9,9 @@
  * (a) every prop names the solid it replaces - one that is in the collision
  *     world, once - and its drawn bounds (read from its instance matrices, not
  *     from what the fit meant to do) sit inside that solid's bounds within
- *     2cm; at least one prop is drawn, so an empty room cannot pass;
+ *     2cm; at least one prop is drawn, so an empty room cannot pass. A server
+ *     rack is one prop of several cabinet instances (R6b): a box poking out
+ *     of the rack's end moves the union out and reds here, naming the rack;
  * (b) the collision world is the same before, during and after: the same
  *     count and, solid by solid, the same box and the same flags;
  * (c) each replaced solid's procedural mesh is hidden in `real` and visible
@@ -21,7 +23,11 @@
  *
  * **The breaks to make:** in mapprops.js, `makeScale(scale.x, scale.y,
  * scale.z)` with `makeScale(scale.x * 1.2, scale.y * 1.2, scale.z * 1.2)` reds
- * (a); `map.root.remove(group);` deleted from `remove` reds (c).
+ * (a); `map.root.remove(group);` deleted from `remove` reds (c). On the plant
+ * (R6b), `for (let i = 0; i < n; i++)` in `rowSlots` as `i < n + 1` puts a box
+ * past each rack's end and reds (a); `hidden.push({ object: solid.mesh,
+ * visible: solid.mesh.visible });` deleted from `build` leaves every replaced
+ * solid, racks included, hidden after classic, and reds (c).
  *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
@@ -77,6 +83,8 @@ export function register(debugTools) {
       const worldBefore = worldOf(h.map);
       let worldDuring = null;
       let count = 0;
+      let racks = 0;
+      let rackBoxes = 0;
       let worst = { margin: Infinity, tag: '' };
       const byKind = {};
       try {
@@ -92,6 +100,7 @@ export function register(debugTools) {
         const bounds = new THREE.Box3();
         for (const prop of props) {
           byKind[prop.kind] = (byKind[prop.kind] || 0) + 1;
+          if (/^server-rack-/.test(prop.tag || '')) { racks++; rackBoxes += prop.instances; }
           if (!prop.solid || !boxes.includes(prop.solid)) { problems.push(`a ${prop.kind} prop (${prop.tag}) names no solid in the collision world`); continue; }
           if (seen.has(prop.solid)) problems.push(`two props name ${prop.tag}`);
           seen.add(prop.solid);
@@ -139,7 +148,8 @@ export function register(debugTools) {
       if (lookProps.props.length) problems.push(`classic left ${lookProps.props.length} prop records`);
       if (was !== 'classic') setLook(was);
 
-      const kinds = Object.entries(byKind).map(([kind, n]) => `${n} ${kind}${n === 1 ? '' : 's'}`).join(', ');
+      const kinds = Object.entries(byKind).map(([kind, n]) => `${n} ${kind}${n === 1 ? '' : 's'}`).join(', ')
+        + (racks ? `; ${racks} racks as ${rackBoxes} boxes` : '');
       return {
         pass: problems.length === 0,
         detail: problems.length === 0
