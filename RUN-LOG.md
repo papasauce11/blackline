@@ -33,4 +33,11 @@
   - `job/H145` `c8bddc5`: **proved** inside R12's and R13's runs (the census set green at R12's tip; R13's first run reddened the census on a missing `POSED` row, which shows the moved table is read). It comes in with R12.
   - `job/R12` `d9a418c` (carries H145): **(a) proved; (c) needs a ruling** on its instrument (no bound is widened without one, P31).
   - `job/R13` `594885b` (H145 merged in): **(b) open** on one hit line, 1.75-3.43e-4 rad against 1e-4; everything else in it is green.
-- 04:01 proving stopped, before the 04:40 limit (P31 amended). The routine is enabled for 17:00.
+- 04:02-04:19 **One more round before the 04:40 limit:**
+  - **R12 (c), the PM's second amendment** (in DECISIONS under P31): (c) reads the IK's own state plus every arm bone within 1e-2 rad (was 1e-6). H174 files the reading's floor. `339ec51`. **R12 is proved at `339ec51`:** 30 / 30 on both maps, exit 0, 0 console errors. Palms 0.000m at the grab, the hang and the last reachable pull-up frame (44%); weight 0 and arms 7.3e-4 rad on the ground; capsule within 1e-9 of classic's. **The break** (the IK keeps solving after landing while `weight()` and `held()` report 0; five edits from a copy, restored) reads **2.2 rad** on both maps against the PM's 5e-2 condition, so the bone read stays. **For 17:00:** (a)'s own break (`return` at the top of `apply()`) was not run, and neither was the real page at this tip; the merged-tip smoke covers both.
+  - **R13 (b):** a residual correction in `trail()` (`ed19734`) did not close it (1.39-3.22e-4 on the (-0.6, 0.8) line), so it is **reverted** (`05f645a`; the tree equals `594885b`). The bone reaches the trail's target, so the gap is between that target and the check's expected turn: the two read the group at different moments or frames. **R13 is not ready to land.** Its next step is a probe printing both per frame.
+- **Where the four branches stand for 17:00** (supersedes the list above):
+  - `job/R10a` `480cc29`: **proved** (classic page, real page, break). Land first.
+  - `job/R12` `339ec51` (carries H145 `c8bddc5`): **proved**. Land second; when it lands, add the drawn-body lift to D143's list (Josh's frames sent).
+  - `job/R13` `05f645a` (H145 merged in): **(b) open**. Not to land until it is green.
+- 04:19 proving stopped (P31 amended). The routine is enabled for 17:00. Every worktree is clean and every branch pushed.
