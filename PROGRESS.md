@@ -29811,3 +29811,13 @@ X, retire with R11:
 - puts R10b, a dry run of the suite in real, in the 02:00 run of 2026-12-08.
 
 A builder is building R10a tonight on branch `job/R10a`, for the 17:00 run to prove and land. `RUN-LOG.md` (P30.4) has its state.
+
+## R10a: every Block R check restores the look it found, and the suite holds the grain (2026-12-07)
+
+`7deefc6` + `3a9b5ab` (built on `job/R10a` as `d5023c0` + `480cc29` in Josh's second session, landed in his morning session).
+- The 27 hard-coded `setLook('classic')` in the twelve Block R test files restore the look the check found; the procedural figure's snapshot is taken in classic explicitly.
+- `harness.beginCheck()` fails a check that leaves the page in another look, and holds `post.js`'s grain frame so two grabs of an unchanged scene are byte-identical. Classic is unchanged: `gradeFrame` is only read under `gradeAmount > 0`.
+- **Found on the real page:** a real-booted page orphaned its boot rig when `rigfigure.js`'s synthetic rig overwrote `shade._rig`, and `realshade` loaded a second rig that recorded the children already hidden. `watchShadeRig` now puts its own rig back, as `watchWardenRig` did (`480cc29`).
+- **Proof (on the branch, overnight):** the twelve Block R checks and the census set, 36/36 on both maps on a classic page; the twelve green on a real page. **Break:** `setLook('real')` in `cameraease.js`'s finally reds the guard on both maps (*"left the look "real", found "classic""*); restored from a copy.
+- **Smoke at the merged tip (P30.2):** plain 36/36 on both maps, exit 0, 0 console errors; real 34/36, the only reds the two breath censuses (`every-check-that-poses-a-body...`, `every-check-that-draws-a-body...`), which read the procedural figure's pixels and are on R10's list.
+- **Left:** R10b, the suite once per map on a real page, now unblocked.
