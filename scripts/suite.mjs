@@ -487,11 +487,25 @@ async function main() {
           // 37,344ms over the plant's sixty and 20,693ms over the yard's. So
           // the gap this loop opens for the deadline is real, but it is not
           // the cold first frame it was written for.
+          // H176: and each frame is waited for. `renderFrame` only queues GL
+          // commands (5-27ms), and the real plant's frame then costs ~1.43s of
+          // software rasterising in the GPU process; sixty queued ahead filled
+          // Chrome's command buffer after ~16 frames (the 23s at frame 32) and
+          // five of seven real plant runs then blocked the thread 240-600s with
+          // no heartbeat answered. A 1x1 `readPixels` returns only when the
+          // frame is drawn, so the queue never runs more than one frame ahead
+          // and `frameMs` below is a drawn frame's cost, not a queued one's.
+          const gl = h.renderer && h.renderer.getContext();
+          const px = new Uint8Array(4);
           const warmFrames = [];
           let warmMs = 0;
           for (let k = 0; k < 60; k++) {
             const t = performance.now();
             h.renderFrame(1 / 60);
+            if (gl && !gl.isContextLost()) {
+              gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+              gl.finish();
+            }
             const frameMs = Math.round(performance.now() - t);
             warmFrames.push(frameMs);
             warmMs += frameMs;
