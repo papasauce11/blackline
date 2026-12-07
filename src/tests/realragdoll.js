@@ -73,9 +73,7 @@ function read(mesh, parts) {
     const atRest = new THREE.Quaternion();
     new THREE.Matrix4().compose(group.position, rest, group.scale).premultiply(group.parent.matrixWorld).decompose(new THREE.Vector3(), atRest, new THREE.Vector3());
     const wanted = inMesh(mesh, worldQ(group)).multiply(inMesh(mesh, atRest).invert());
-    // `angleTo` is 2*acos(dot): a product of world rotations is a few 1e-9 off unit length (the file's bones carry
-    // scales 6e-8 off one), which acos reads near 1 as a few 1e-4 rad of turn that is not there. Unit first.
-    out[part.name] = { off: turned.normalize().angleTo(wanted.normalize()), turn: wanted.angleTo(new THREE.Quaternion()) };
+    out[part.name] = { off: turned.angleTo(wanted), turn: wanted.angleTo(new THREE.Quaternion()) };
   }
   return out;
 }
@@ -125,9 +123,7 @@ function trial(h, name, who, problems, notes) {
     // The ragdoll starts: the pose it starts from is the base.
     who.ragdolled = true;
     effects.ragdoll(mesh, dir);
-    // Unit length: the mixer's blend leaves a bone a few 1e-4 off it, and the rig makes the frozen pose exact
-    // (rigfigure.js's freeze); an unnormalised base here would put its own length into the turn's angle.
-    for (const part of parts) part.base = part.bone.quaternion.clone().normalize();
+    for (const part of parts) part.base = part.bone.quaternion.clone();
     const time = figure.mixer.time;
     const checkFrozen = (when) => {
       if (figure.mixer.time !== time) problems.push(`(a) ${tag}: the mixer's time moved from ${time} to ${figure.mixer.time} ${when}`);
