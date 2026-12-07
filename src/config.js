@@ -412,10 +412,10 @@ export const CONFIG = {
       /**
        * The manifest path of the rigged model, or null: with null nothing
        * attaches and the real look still draws the procedural Shade. R1b names
-       * Quaternius's free female base body (provisional, Josh may swap it):
+       * Quaternius's female mannequin (D142: the base bodies are anatomical and unclothed; the mannequin, provisional, Josh may swap it):
        * 65 bones, no animations.
        */
-      model: 'assets/models/quaternius-body-female.glb',
+      model: 'assets/models/quaternius-mannequin-female.glb',
       /**
        * The clips file: no mesh, the body's own skeleton as a node tree and 27
        * clips, bound to the body by bone name. null takes the body's own.
@@ -503,11 +503,11 @@ export const CONFIG = {
      *
      * R2b (D142) names the files: the body, the clips (a file of their own,
      * the same skeleton's node tree, bound by bone name) and the rifle.
-     * **The body is the lead's provisional pick** (Quaternius's male body, no
+     * **The body is the lead's provisional pick** (Quaternius's male mannequin, no
      * textures: it takes the Warden's orange as a tint); Josh may swap it.
      */
     realWarden: {
-      model: 'assets/models/quaternius-body-male.glb',
+      model: 'assets/models/quaternius-mannequin-male.glb',
       clips: 'assets/models/quaternius-clips.glb',
       /** The capsule's standing height (`warden.standHeight`); a check holds the two together. */
       height: 1.95,

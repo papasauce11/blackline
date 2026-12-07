@@ -37,8 +37,8 @@ const MANIFEST_PATH = 'assets/manifest.json';
  */
 export const REAL_LOOK_ASSETS = [
   'assets/models/quaternius-clips.glb',
-  'assets/models/quaternius-body-female.glb',
-  'assets/models/quaternius-body-male.glb',
+  'assets/models/quaternius-mannequin-female.glb',
+  'assets/models/quaternius-mannequin-male.glb',
   'assets/models/quaternius-rifle.glb',
   'assets/models/barrel_03/barrel_03_1k.gltf',
   'assets/models/wooden_crate_02/wooden_crate_02_1k.gltf',

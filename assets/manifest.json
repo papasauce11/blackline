@@ -50,28 +50,28 @@
    "bytes": 126707
   },
   {
-   "path": "assets/models/quaternius-body-female.glb",
-   "what": "Superhero_Female_FullBody, Universal Base Characters (Standard), textures removed",
-   "author": "Quaternius",
-   "source": "https://quaternius.com/packs/universalbasecharacters.html",
-   "licence": "CC0",
-   "bytes": 1012604
-  },
-  {
-   "path": "assets/models/quaternius-body-male.glb",
-   "what": "Superhero_Male_FullBody, Universal Base Characters (Standard), textures removed",
-   "author": "Quaternius",
-   "source": "https://quaternius.com/packs/universalbasecharacters.html",
-   "licence": "CC0",
-   "bytes": 741364
-  },
-  {
    "path": "assets/models/quaternius-clips.glb",
    "what": "Animation clips (27): idle, walk, jog, sprint, crouch, jump, roll, death, hits, interact, pistol set, torch idle, slide, 1m climb-up, knockback; cut from Universal Animation Library and Universal Animation Library 2 (Standard): rotations, root and pelvis translation",
    "author": "Quaternius",
    "source": "https://quaternius.com/packs/universalanimationlibrary.html",
    "licence": "CC0",
    "bytes": 1643692
+  },
+  {
+   "path": "assets/models/quaternius-mannequin-female.glb",
+   "what": "Mannequin_F from Universal Animation Library 2 (Standard), textures removed: the Shade",
+   "author": "Quaternius",
+   "source": "https://quaternius.com/packs/universalanimationlibrary.html",
+   "licence": "CC0",
+   "bytes": 1442776
+  },
+  {
+   "path": "assets/models/quaternius-mannequin-male.glb",
+   "what": "The mannequin from Universal Animation Library (Standard), textures and clips removed: the Warden",
+   "author": "Quaternius",
+   "source": "https://quaternius.com/packs/universalanimationlibrary.html",
+   "licence": "CC0",
+   "bytes": 617460
   },
   {
    "path": "assets/models/quaternius-rifle.glb",
