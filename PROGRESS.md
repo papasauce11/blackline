@@ -29506,3 +29506,308 @@ during Block R, so promoting H168 would change nothing this side of R10.
 minutes, `f7bb1cf`). The hour (D79) ran 18:51-19:39: **48 minutes**, one builder, two jobs landed.
 The verify ran outside it. Three worktrees were removed at the close, including R0's directory, which
 had refused removal all run because the suite's own Chrome held it.
+
+## D142's assets, and R9: the body gets weight behind the real look (2026-12-06, Josh's second 5-hour session)
+
+**The assets** (`166633d`, `59b3633`). Josh said yes to the downloads (D142). The lead re-ranked thirty candidates to ten plus a font.
+- Downloaded: about 200 MB, each into its own scratch folder; the itch.io packs through a headless browser's "No thanks, just take me to the downloads".
+- Committed: **35 files, 21.9 MB**, each with its manifest and CREDITS row.
+- `assets/models/quaternius-clips.glb` (1.6 MB) holds 27 clips cut from the two free animation libraries. Every bone keeps its rotations, but **translation is kept on `root` and `pelvis` only**: the clips carry all 65 bones' translations, and on another body they would impose the mannequin's bone lengths (its upper arm sits 0.22m from the clavicle, the base body's 0.14m).
+- The two base bodies lost 30 MB of skin and hair textures: the figure draws in one toon material, so they would never show.
+- The rifle was converted from OBJ (93 KB).
+- `.gitattributes` keeps git off `assets/` line endings, since the manifest holds exact bytes.
+- `REAL_LOOK_ASSETS` lists all 22 models and textures once, so no two jobs edit the same array.
+- The free animation tier has **no strafe, backward or turn clips**, so the real Shade turns to face where it moves (R1b).
+
+**R9** (`7ca40a4`, built `e1b9d7f`). Josh: *"just feels too stiff and fake"*.
+- **Before:** `groundAccel` 42 reached a sprint in 0.155s and the speed-up and the brake were the same number.
+- **After**, under `real` only: `CONFIG.shade.realFeel` = speed-up 16, brake 32, friction 8, read by `src/entities/realfeel.js`.
+  - The brake fires when a step slows the body or turns it against its travel.
+  - Classic takes the identical arithmetic path: the brake collapses to the accel.
+  - The numbers are Josh's (D84) and provisional.
+
+**The check.** `the-real-look-moves-with-weight-and-classic-moves-as-it-did`, on both maps:
+
+| Look | Sprint 95% | Walk 95% | Reversal | Released sprint |
+|---|---|---|---|---|
+| Real | 0.400s | 0.217s | 0.217s | under 0.1 m/s in 0.500s, over 0.69m |
+| Classic | 0.150s | 0.083s | 0.167s | stops in 0.350s, over 0.48m |
+
+Every classic number equals what 42 and 11 compute. The builder widened clause (c)'s floor to 0.4s, because friction 8 at 60Hz stops at 0.487s.
+
+**Breaks** (lead's probes, plant):
+- No brake: *"(b) real reversal took 0.417s, want under 0.25s; ... is no quicker than its speed-up (0.400s), so nothing brakes"*.
+- The look ignored: *"(d) classic sprint took 0.400s, the groundAccel 42 / groundFriction 11 arithmetic says 0.150s"*, and the same for walk, reversal and stop.
+
+**Proof:** the runner's subset, 27 / 27 on the plant and 26 / 26 on the yard, and the full verify at `632e8d5` (the Record batch below).
+
+## R1b and R2b: the real figures, and why they are mannequins (2026-12-06, Josh's second session)
+
+**R1b** (`4ff93e7`, the lead's check fix `3c2ac37`, `7fb2442`). The Shade on Quaternius's female mannequin, with clips from `assets/models/quaternius-clips.glb`.
+- **Clip map:** 13 states mapped, every name confirmed against the file. Climbs stand in on `ClimbUp_1m`.
+- **Locomotion paced to ground speed:** walk is `Jog_Fwd_Loop` x1.029 at 3.5 m/s; sprint `Sprint_Loop` x1.048 at 6.5; crouch-walk x1.231 at 1.6.
+- **The body turns to face its travel**, presentation only; the capsule's yaw is untouched. The free tier has no strafe or backward cycles.
+  - It faces the travel heading in 13 frames sideways and 20 frames backward.
+  - At rest it is back on the mesh's facing 11 frames after stopping.
+- **The crouch squash is countered** on the rig's root: the mesh's scale.y is 0.568, the rig's world scale.y 1.000.
+- **The lead's check fix:** the check read the mesh's heading along the model's +Z, so "standing" reported 3.14 rad off on both maps while the rig was right.
+- **Breaks:**
+  - no counter-scale gives *"in a crouch the rig's world scale.y is 0.568"*;
+  - no turn gives *"sideways: the rig faced the travel heading never"*.
+
+**R2b** (`d869a9f`, `e2e802e`). The Warden on the male mannequin, with the rifle GLB on `hand_r`.
+- He is 1.950m tall; the rifle is 0.950m.
+- The muzzle sits 0.0000m from the geometry's barrel tip in two poses, and the flash 0.000m from the muzzle.
+- Walk maps to `Jog_Fwd_Loop` (3.4 m/s natural) because his walk is a jog's pace.
+- There is no reload or search state for a row, so both fall back to `Pistol_Idle_Loop`.
+- `breathcensus.js` is now at **600 of 600** (H145's ceiling).
+- **Breaks:**
+  - the rifle on the hand's parent gives *"4 of the rifle's 4 meshes are not under the hand_r bone"*;
+  - the muzzle at the rifle's origin gives *"0.644m from the geometry's barrel tip"*.
+
+**The lead's fix to both rigs** (`7fb2442`, `e2e802e`). In R2b's first probe, R2a's restore clause found *"1 procedural children are still hidden"* in classic, and the 25m silhouette check counted *"20 Warden body meshes, want six parts"*. The cause: the real rig stayed on the mesh, hidden, after classic. It is now off the mesh in classic and put back on the next switch to real.
+
+**The mannequins** (`0f20af4`). The first frames sent to Josh showed the free *base* bodies as tinted nudes: they are anatomical and unclothed. The mannequins that ship with the same animation packs are the source skeleton itself, so they needed no retarget. 35 files, 22.2 MB. Josh: *"looking better, keep going"*.
+
+**Proof:** both checks plus R1a's, R2a's, the 25m silhouette, the rim on screen, R9's and the asset check, green on both maps on the mannequins.
+
+## R6: props where a box already stands, but never on a route (2026-12-06)
+
+`52d276f` + `c39a110`. `src/mapprops.js` draws Poly Haven's `wooden_crate_02` and `utility_box_02` inside existing collision boxes, as one InstancedMesh per kind, mesh and caster.
+
+| Map | Crates | Cabinets | Collision | Worst margin |
+|---|---|---|---|---|
+| Plant | 8 | 4 | 214 solids unchanged | 5.0mm inside |
+| Yard | 2 | 0 | 132 solids unchanged | 5.0mm inside |
+
+- Nothing on either map is a drum, so `barrel_03` is committed and unused.
+- **The first build hid every route's first stage:** `every-route-reads-lit-from-its-foot` in real gave *"its first stage (stack-hall-low) is not on screen from its foot"*, and the same for 4 plant and 9 yard routes.
+- So a solid any route names as a stage or edge now stays procedural (`c39a110`), and both maps' routes read lit in real.
+- **Breaks:**
+  - scale x1.2 gives *"cabinet office-cover-0 pokes 19.4cm out of its box"*;
+  - no remove gives *"classic left 4 prop objects in the scene"*.
+
+## R4 and R5: the maps' textures (2026-12-06)
+
+`ec8b5ac` + `3e3fb2c`. `src/maptextures.js` puts manifest textures on each finish's toon material under real. The colour is gain-matched to the procedural grime's mean, so the look's darkness is kept.
+
+| Map | Surface | Texture | Tile |
+|---|---|---|---|
+| Plant | Ground | damaged concrete | 4.5m |
+| Plant | Walls | painted concrete | 4m |
+| Plant | Steel | rusty grate | 0.5m |
+| Yard | Containers | corrugated steel | 2m |
+| Yard | Ground | asphalt | 3m |
+
+`MeshToonMaterial` takes no roughness, so the roughness files are preloaded but unread.
+
+**The first build darkened the plant 2.5x**, because a gain ceiling of 4 held photographs that need about 10. Two checks went red in real:
+- the vent mouth `vent-low-north` read 0.21 against 0.25;
+- R3's shadow edge on the plant ground read *"no shadow edge in the real frame (a 0.6 luma step, want 4)"*.
+
+R3's red came only after the textures were cached, which is why R3 alone passed.
+
+**The fix:** ceiling 16 and normalScale 0.35 (`3e3fb2c`).
+
+| Measurement | After the fix |
+|---|---|
+| R3 edge, plant | 4px real against 19px classic, with textures on |
+| `vent-low-north` | interior 0.26, **duct 0.25** (at its floor: watch it) |
+| Ground spread, plant | 0.1197 against 0.0176 classic |
+| Ground spread, yard | 0.2623 against 0.0096 classic |
+| Routes | green on both maps in real |
+
+**Breaks:**
+- classic not giving back the map: *"classic did not give back concrete/... map"*;
+- the wrong set on plant paint: *"map is not .../metal_grate_rusty_diff_1k.jpg"*.
+
+## R7: the stencil font behind the real look (2026-12-06)
+
+`d5a9e64` + `58755e2`.
+- `loadFont` in `src/assets.js` refuses non-manifest paths and builds a cached `FontFace`.
+- `src/ui/lookfont.js` puts Big Shoulders Stencil on `#bl-hud`, `#bl-menu` and `#bl-briefing` under a root class it sets only once the face has loaded.
+  - Weight 800 for headings and big numerals; 500 elsewhere (the face breaks up at 10-11px).
+  - `!important` on family and weight only, since classic's rules are `font:` shorthands behind ids.
+- **The check:** 14 elements take the stencil in real, 11 measured boxes none overflowing, and every one is back to classic's family and weight. The only font request is the manifest path.
+- **Breaks:**
+  - classic leaving the class gives *"(c) classic is set and <html> still has class "bl-look-real""*;
+  - a never-loaded family gives *"(b) ... computes font-family ""Big Shoulders Stencil Black" ..."*.
+- **Census:** `58755e2` declares the check's Resource Timing read, the shape R0 had.
+
+## R1c, R1d, R1e: the figures wear their headgear and act (2026-12-06)
+
+**R1c** (`dc5d47a`, fitted in `85cc364` and `57e3ecd`).
+- The Shade's hood and the Warden's helmet ride the `Head` bone, built from the procedural builders' own shapes (`hoodShape`, `helmetShape` extracted, classic's merged geometry unchanged) and drawn in each figure's body material with a hull.
+- **The first fit sized the gear by the head bone's vertex height, which runs into the neck:** a 25.7cm "head" gave a fishbowl and a bucket (top +17.5cm and +29.9cm).
+- **Now fitted on width and crown:** the hood is 1.78x the head's width with its top +6.1cm, the helmet 1.50-1.88x and +9.1cm, both held at 0.0cm off the bone's seat through idle, crouch and aim.
+- **Breaks:**
+  - the hood on the rig root gives *"(b) idle: the hood is 154.5cm from the head bone's seat"*;
+  - a fresh helmet material gives *"(a) the helmet is not in the figure's body material"*.
+
+**R1d** (`daaba7e`; `85cc364`, `57e3ecd`, the lead's `1d7a0f4`). All through `src/entities/rigcues.js` and one overlay path in `rigfigure.js`:
+- the Shade plays `Fixing_Kneeling` while she plants;
+- `Hit_Chest` and `Hit_Knockback` play as one-shot flinches over the state's clip (`combat:damage`, `Warden.stun`);
+- the Warden plays `Pistol_Reload` while `combat.weapon.reloading`;
+- at rest, the Shade's rig keeps its world facing when the camera turns and eases after it. A 1.57 rad flick moves it 0.200 rad on the frame, and it is within 0.1 rad at frame 14; a 0.2 rad flick is held.
+- **Breaks:**
+  - no counter-rotation gives *"(e) a 1.57rad flick moved the rig's heading 1.571rad on its frame"*;
+  - an endless flinch gives *"(b) ... the state plays "Fixing_Kneeling" at weight 2.04"*.
+- **Clause (f) and the Warden's post-shot yaw.** The capsules hold to 1e-9, but not the Warden's yaw after his shot: about 1e-4 rad between the classic and real runs. The lead ran the same script twice in classic, and it differs there too, by 4.3e-6 rad. So it is the recoil's `rng` draw and the start state, not the look. (f) now holds the Warden to 1e-9 up to the shot and reports the post-shot yaw unjudged. Filed as H173.
+- **The lead's fix `1d7a0f4`:** R1b's and R2b's height clauses now measure the bind pose, read off the untouched cached model. With the rig persisting between checks, they had been reading a clip's pose (1.796m and 1.886m).
+
+**R1e** (`cf29858` + `632e8d5`).
+- The Warden plays `Fixing_Kneeling` while his defuse progress is rising. The defuse is proximity, with no key held.
+- Its clause (g) first leaked a planted charge into every later check: the Warden then read as defusing in R2a's and R2b's checks. It now leaves `resetRound(1)` behind.
+- **Break:** no defuse state gives *"(g) defusing, the Warden plays "Pistol_Idle_Loop""*.
+
+**Census** (`e0b18e9`). `realacts.js` (pose, proof `root`) and `headgear.js` (position, proof `sameframe`) are declared. `breathcensus.js` is held at 600 by rewrapping one comment bullet.
+
+## R6b: the plant's server racks as rows of cabinets (2026-12-06)
+
+`7aa623c`. Each 4m `server-rack-*` becomes four `utility_box_02` instances in the cabinets' InstancedMesh, so draw calls are unchanged.
+- The plant now draws 16 props (8 cabinets, 8 crates; 4 racks as 16 boxes), the worst margin 5.0mm inside.
+- **Breaks:**
+  - a fifth box gives *"cabinet server-rack-0 pokes 99.5cm out of its box"*;
+  - no restore gives *"server-rack-0 is hidden after classic, was visible"*.
+
+## What Josh judges, and the lead's provisional calls (2026-12-06)
+
+Josh decides personality, styling and feel (D84). These were the lead's calls tonight, each one config line to change:
+- **The bodies:** the free mannequins, the Shade female and the Warden male. The base bodies were anatomical and unclothed.
+- **The real Shade turns to face where she moves**, because the free clips have no strafe or backward cycles. The full 120-clip library is $9.99 and still CC0, which would allow facing the camera with strafe clips instead.
+- **The Warden walks on the jog clip:** his walk is a jog's pace.
+- **R9's movement:** speed-up 16, brake 32, friction 8, against classic's 42/42/11.
+- **R3's darkness (D141):** still unanswered.
+
+## R10's declared list, drafted: what the flip would turn red (2026-12-06, read-only survey for the lead)
+
+P27 wants R10's brief to carry the list of checks the flip rewrites or retires, written before the build. A read-only survey at `bff12b0` drafted it.
+
+**The counts.** Of 326 registered checks:
+
+| Class | Count | Meaning |
+|---|---|---|
+| R | 24 | rewrite to assert the real look's equivalent; all expected red at the flip |
+| X | 13 | retire with R11's deletion of the procedural figure; most pass until R11, though `breath` and `breathcensus` may red on the hood |
+| ? | 28 | re-measure in real, and rewrite only the number if it moves |
+| K | 261 | keep; includes the six Block R checks |
+
+**The findings that decide many rows**
+1. **The grade's grain moves every frame** (`post.js` increments `gradeFrame` per render). Two grabs of an unchanged scene differ, which breaks `grabworld`'s byte-identity, `feedback`'s zero-count and bounds clauses, `post`'s marker span and `breathdrawn`'s hidden-bodies proof. One harness hold of the grain frame, for every pixel read, fixes them, instead of N rewrites.
+2. **Six Block R checks force the default look back on exit.** `cameraease`, `realfeel`, `realshade`, `rigfigure`, `wardenrig`, `wardenreal` and the headgear check hard-code `setLook('classic')` in their `finally`. After the flip they would hand the suite a classic page. Three of them also snapshot the procedural children in the page's own look, and go red. They should restore the look they found.
+3. **The rig's hull is a sibling** `SkinnedMesh`, not a BackSide child. `outlines-sit-on-the-body-they-outline` and `the-outline-darkens-the-silhouette-edge` must learn the rig's shape.
+4. **Two numbers already shift under the real look:** the key map doubles (`map.js`, `quality.js` assert the preset size), and the yard's key turns moonlit (`yardlight.js` asserts D4's warm floodlight: **a ruling is needed**, D4 against D139).
+5. **`maptextures` rescales each dressed material's colour,** so `finishes.of(material.color)` in `materials.js` and `yardmaterials.js` likely finds nothing. Expect a TypeError, not a clean red.
+6. **R9's numbers move the replays.** `tests/replays/plant.json` and `yard.json` were recorded in classic and must be re-recorded under real (P23). Three helpers take numbers off the classic ramp without reading the config: `strikedrive.js` `GAIT_STRIKE`, feel's landing window, grabslide's walk segment. `poseeye`'s `EYE_MOVES` is the riskiest (`{yard: walk}` came from a 2.04m strike).
+7. **The figure checks** (`figure.js` x2, `bufferscale`, `smallwindow`) read the procedural structure through `flatShadeSilhouette` and `structure()`. They restate on the rigs; R1c's hood and helmet make the silhouette claims restatable.
+
+R10's brief should start from the table below, re-read against the tree it is built on.
+
+**The table** (file: check, class, what it reads):
+
+R, rewrite to assert the real look's equivalent:
+
+| File | Check | What it reads |
+|---|---|---|
+| `bufferscale` | pixel-fraction | `flatShadeSilhouette` |
+| `feedback` | vignette | hold the grain; re-measure the darkening against real |
+| `feedback` | hit marker | hold the grain |
+| `feedback` | damage arc | hold the grain |
+| `figure` | hooded at 8m/25m | restate on the rig |
+| `figure` | told apart at 25m | restate on the rig |
+| `grabslide` | drop profile | `takeOver` smoothstep |
+| `grabworld` | three grabs byte-identical | hold the grain |
+| `keylight` | wall from behind | photo map off for the read |
+| `map` | exactly one shadow caster | key map = preset x scale, capped |
+| `materials` | three finishes | maps found by `userData.finish` |
+| `outlierpose` | follows its targets | |
+| `outline` | hull counts | count under the drawn figure |
+| `post` | bloom and marker | hold the grain; re-measure |
+| `quality` | medium preset | live map 2048 in real |
+| `quality` | per-level cost | 1024/2048/4096 |
+| `replays` | re-record under real | |
+| `rigfigure` | restores | snapshot in classic; park the boot rig; restore `was` |
+| `smallwindow` | small window | as `bufferscale` |
+| `warden` | outlines-sit-on-the-body | rig hull as sibling |
+| `wardenreal` | restores | as `rigfigure` |
+| `wardenrig` | restores | as `rigfigure` |
+| `yardlight` | floodlit | key colour: needs the D4/D139 ruling |
+| `yardmaterials` | corrugated | as `materials` |
+
+X, retire with R11:
+- `animation` x2;
+- `breath` (hood);
+- `breathcensus` (procedural proofs);
+- `breathdrawn` (procedural proofs);
+- `hang` x3 (glove and arms; R12 restates them on the rig);
+- `idlelife`;
+- `ragdollsettle` (R13);
+- `reactions`;
+- `scuff` (arm clause);
+- `skeleton`.
+
+?, re-measure under real:
+- `alarmseen`, `camerafeed`, `detection`'s visibility-feedback, `dustlight`;
+- `feel`'s landing window, `groundview`;
+- `legibility` x2 (the vent mouth sits at 0.25-0.26);
+- `look` x2, the `materials` and `yardmaterials` decals, `nightvision` (leans R), `performance`, `poseeye` (high risk), `positioncensus`;
+- `presentation`'s rim, `sitetint`, `soak` x2, `torch`, `visual` x5, `xraydraw`, `yardlight`'s dark gaps.
+
+## Record batch: Josh's second session verified - D142's assets, R9, R1b-R1e, R2b, R4-R7, R6b (2026-12-07, Josh's second 5-hour session)
+
+**The verify:** one full suite at `632e8d5`, 00:20-02:03, **103 minutes** wall clock, under the 120 that P28 and P29 allow. Exit 0, `suite: OK`.
+
+| Map | Runs | Passed / failed / not for this map | Each run |
+|---|---|---|---|
+| Plant | 2 | **317 / 1 / 10**, both runs | 1,710s, 1,727s |
+| Yard | 2 | **299 / 1 / 28**, both runs | 1,281s, 1,316s |
+
+- **The count moved by exactly eight a map**, 309 to 317 and 291 to 299. Those are this batch's eight new checks and nothing else: `realfeel`, `realshade`, `wardenreal`, `mapprops`, `maptextures`, `lookfont`, `headgear` and `realacts`.
+- **0 console errors.**
+- `flaky` is empty, with `flakyMeasured` true and two runs a map. The top-level `red`, `expectedRed`, `unexpectedGreen`, `skipped`, `skipsWithheld`, `benchDropsWithheld` and `otherRunners` are all empty.
+- **The one failure a run** is the benched `the-frame-budget-holds-everywhere-not-just-at-site-a`: 866-1,251ms at the worst viewpoint, on one sample, against 8.33ms. It is the same by-design red as every gate since H140.
+- **Run-pair spread (F16):** plant 16,384ms (**1%**), yard 34,982ms (**3%**).
+- **H79's answered-differently reading:** 47 checks on the plant, 49 on the yard.
+- **Pipeline tail:** 447,632-549,410ms a run, about a third of each run.
+- **The verify grew 3 minutes for eight checks** (100 minutes at `081f0e7`, 103 here). A Block R check costs about 20 seconds a map.
+
+**The ceiling line moved:** *15 modules within 50 of 600, nearest `src/tests/breathcensus.js` at 600 (0 left)*. The batch's two POSED rows took it there; `e0b18e9` held it at 600 by rewrapping one comment bullet. **H145 is now a wall:** the next job that owes a POSED row must split the file first, so its brief carries the split.
+
+**H172 did not recur** in this verify's four runs, the third clean full verify since it was filed. It closes by record at five.
+
+**What landed** (all behind `?look=real`; classic is unchanged):
+
+| Commit(s) | Job | What it does |
+|---|---|---|
+| `166633d`, `59b3633`, `0f20af4` | **D142's assets** | 35 files, 22.2 MB: two mannequins, 27 clips, a rifle, three props, five texture sets, a font |
+| `7ca40a4` | **R9** | Movement with weight: speed-up 16, brake 32, friction 8 |
+| `4ff93e7`, `3c2ac37`, `7fb2442`, `41b7d3d` | **R1b** | The Shade on the female mannequin |
+| `d869a9f`, `e2e802e` | **R2b** | The Warden on the male mannequin, the rifle in his hand |
+| `52d276f`, `c39a110` | **R6** | Crates and cabinets inside existing boxes, never on a route |
+| `7aa623c` | **R6b** | The plant's server racks as rows of cabinets |
+| `ec8b5ac`, `3e3fb2c` | **R4, R5** | Textures on both maps, gain-matched to the old grime |
+| `d5a9e64`, `58755e2` | **R7** | The stencil font on the HUD, menus and briefing |
+| `dc5d47a`, `85cc364`, `57e3ecd` | **R1c** | The hood and helmet on the head bone |
+| `daaba7e`, `1d7a0f4` | **R1d** | Kneel to plant, flinch, reload, and the rest turn |
+| `cf29858`, `632e8d5` | **R1e** | The Warden kneels while he defuses |
+| `e0b18e9` | census | `realacts` and `headgear` declared |
+
+**How the team ran.**
+- Every job was built by a Sonnet builder in its own worktree, with at most four at once (Josh's allowance for the day).
+- The Haiku runner ran this verify. Every job was proved on both maps by the lead's probes, each with its two breaks.
+- **The PM** was called once, for **P29**: one verify a sitting, landing frozen by 02:15.
+- **No builder ran beside the verify** (D108). The records were drafted during it.
+
+**The 02:00 routine was skipped at Josh's word.** The `blackline-build` task was disabled for the night and re-enabled at this record, so the 17:00 run of 2026-12-07 is normal.
+
+**Two findings filed** (P28: one queue line each, not opened):
+- **H173:** the Warden's yaw after his shot is not reproducible classic against classic (4.3e-6 rad).
+- **The vent mouth `vent-low-north` sits at its floor** under the textures (duct 0.25, interior 0.26). This one goes on R10's line and not into the hygiene queue, because R10 re-measures `legibility`.
+
+**After the verify** (P29: nothing more lands tonight). The PM's **P31**:
+- holds R10, the flip, for Josh's word (**D143**, his under D84);
+- splits its test groundwork out as **R10a**;
+- unblocks R12 and R13 behind the switch;
+- puts R10b, a dry run of the suite in real, in the 02:00 run of 2026-12-08.
+
+A builder is building R10a tonight on branch `job/R10a`, for the 17:00 run to prove and land. `RUN-LOG.md` (P30.4) has its state.

@@ -3992,6 +3992,29 @@ kill lost 272 verdicts.
 
 ## Blocking — waiting on Josh
 
+### D143 — Does the real look become what everyone sees? **Styling and key feel (D84); R10 waits on it** (2026-12-07, the PM's draft, P31)
+**Context:** everything asked for in D139 is live behind a switch: open
+https://papasauce11.github.io/blackline/?look=real and play a round on each
+map. The plain link still shows the old look. Flipping makes the real look,
+the mannequin figures and the softer movement (a sprint in about 0.4s) the
+default for every player, and the old figures are deleted two runs later (R11).
+
+**The lead's provisional calls inside it,** each one config line either side of the flip:
+- the free mannequins as the bodies (the base bodies were unclothed);
+- the Shade turns to face where she moves, because the free clips have no strafe or backward cycles (the full 120-clip library is $9.99 and still CC0);
+- the Warden walks on the jog clip;
+- R9's numbers: speed-up 16, brake 32, friction 8, against classic's 42 / 42 / 11.
+
+**Options:**
+1. Flip it as it plays now. Darkness (D141), the movement numbers and the yard's light colour stay adjustable afterwards.
+2. Flip the look, and keep the old snappy movement.
+3. Not yet: say what is wrong (too dark, too floaty, the bodies, the Shade turning to face where she runs, the yard's moonlight against the warm floodlights).
+
+**Recommendation:** 1, if nothing in a round makes you wince; every item in 3
+is a one-line change either side of the flip.
+
+**decided:**
+
 ### D141 — How dark is the real look meant to be? **Styling (D84), and nothing is waiting on it**
 R3 landed the fog, the filmic curve and the grade behind `?look=real`, and R3b
 has just made the shadow edge hard. That is your brief from D139 built
@@ -5906,3 +5929,35 @@ at 04:50 says so rather than waiting on it.
 
 **Not Josh's** (D84): verify policy. The rule it leaves: a session's length
 does not earn a second verify; a ninth job does.
+
+## P31 - R10 waits on Josh's word after he has played the real look; its test groundwork goes first as R10a, then R12 and R13 behind the switch (2026-12-07, the PM)
+
+Called by the lead at about 02:10 in Josh's second session, with the sitting's
+one verify green at `632e8d5` (103 minutes, plant 317/1/10, yard 299/1/28) and
+every Block R job but R10-R13 done and verified.
+
+**R10 is blocked on Josh, not on R1-R3.** The flip makes R9's numbers and the
+mannequin figures the default for every visitor to the live site. D142.3 decided
+the numbers "yes, to try", behind the switch, and kept them his; the pick of
+figure is his (D84); he has seen frames and not played it. So R10's line reads
+*blocked:* Josh's word that `real` becomes the default, after he has played
+`?look=real`. R11's two-run clock still starts at R10's verify.
+
+**R10a (S) is split out and is not his:** test plumbing. (a) Every Block R check
+restores the look it found - 27 hard-coded `setLook('classic')` in 12 test
+files, all twelve. (b) One harness hold of the grade's grain frame for pixel
+reads. Classic stays byte-identical. Its proof runs the Block R checks on a
+page opened in real as well as in classic, each leaving the look it found.
+Built on a branch tonight; the 17:00 run proves and lands it.
+
+**The 17:00 run of 2026-12-07:** R10a, then **R12**, then **R13**, whose
+*blocked:* moves from R10 to "R1b, R2b verified" - a rig job behind the switch
+needs the rig, not the flip. No body number moves; replays byte-identical.
+**The 02:00 run of 2026-12-08: R10b**, a dry run - the suite once per map on a
+page opened in real, nothing landed - whose reds and minutes become R10's
+declared list (P27) and its price against P28's 120. R10 is split on that list
+before it is taken (D79). After that, the hygiene queue in its order.
+
+**Unchanged:** J5a's pin (P26: 2026-12-13 or R10's verify); K18 parked; K17
+parked until R9's numbers have Josh's word. **Not Josh's:** all of this but the
+flip itself.
