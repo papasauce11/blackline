@@ -71,10 +71,13 @@ const REAL_EDGE_CEILING = 30;
  * `REAL_EDGE_CEILING` multiplies by `1024 / mapSize.x`, so a finer map shrinks
  * its own allowance and can never loosen it; this one is read as measured, so
  * a map that failed to grow is red against it.
- * UNMEASURED: the placeholder is R3's 15px plant figure and is to be set from
- * the (c) probe reading (Basic, scale 2), not guessed.
+ * Measured on 2026-12-06 with `Basic` and the map at 2x the medium preset's
+ * 1024: **5px on the plant and 4px on the yard** in a 1280x720 buffer, where
+ * R3 read 15 and 3 with `PCF` at 1024. 8 is the worst of those plus three for
+ * noise - tight enough that losing either lever reds it (the plant goes back
+ * to 15), where `REAL_EDGE_CEILING`'s "twice the worst" would not bite at all.
  */
-const REAL_EDGE_HARD = 15;
+const REAL_EDGE_HARD = 8;
 /**
  * ...and the real edge is no softer than classic's, within this many pixels.
  * The brief's premise was that classic's PCFSoft is the wider; three r180
