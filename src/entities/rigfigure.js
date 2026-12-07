@@ -41,8 +41,9 @@
  * body while the mesh tips, and the body would fall twice. The pose freezes where the body was
  * hit, the bones the config maps (`look.ragdollBones`) are snapshotted once, and every frame each
  * is set from that base and the limb group's delta (never accumulated), so a settled body writes
- * the same numbers for ever. The delta is the group's own x/z Euler turn, carried into the mesh's
- * frame through the group's parent and into the bone's frame through the bone's parent. With no
+ * the same numbers for ever. The delta is the group's drawn turn from rest (world rotations, as the
+ * matrices decompose them, so the mesh's squash is in it as the eye would see it) in the mesh's
+ * frame, carried into the bone's frame through the bone's parent. With no
  * record - a death some other path makes - the clip plays as it always did.
  *
  * **Pace.** With a `locomotion` table the playing clip's timeScale follows the
@@ -60,12 +61,23 @@ const EULER = new THREE.Euler();
 const Q_DELTA = new THREE.Quaternion();
 const Q_GROUP = new THREE.Quaternion();
 const Q_BONE = new THREE.Quaternion();
+const Q_MESH = new THREE.Quaternion();
+const Q_WORLD = new THREE.Quaternion();
+const Q_REST = new THREE.Quaternion();
+const Q_FORWARD = new THREE.Quaternion();
+const MATRIX = new THREE.Matrix4();
+const POSITION = new THREE.Vector3();
+const SCALE = new THREE.Vector3();
 
-/** `node`'s orientation in `top`'s frame: the chain's rotations composed, root-most first (scale is not rotation). */
-function frameIn(node, top, out) {
-  out.identity();
-  for (let o = node; o && o !== top; o = o.parent) out.premultiply(o.quaternion);
-  return out;
+/**
+ * `node`'s drawn orientation in the mesh's frame, `meshInverse` being the mesh's world rotation
+ * inverted. Read from the world matrices (`getWorldQuaternion` brings them up to date), not
+ * composed from the locals: the mesh's squash and the rig's undoing of it are non-uniform scales
+ * above a rotated chain, which skews the drawn rotation by about a thousandth of its angle, and
+ * the bone has to turn as the group is *drawn* to turn.
+ */
+function frameIn(node, meshInverse, out) {
+  return out.copy(meshInverse).multiply(node.getWorldQuaternion(Q_WORLD));
 }
 
 /** A clip-map row as the player's state needs it: a string is a looping clip. */
@@ -214,22 +226,25 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
       const bone = RAGDOLL_BONES[limb.name] ? figure.bone(RAGDOLL_BONES[limb.name]) : null;
       if (!bone) continue;
       const rest = new THREE.Quaternion().setFromEuler(EULER.set(limb.restX, limb.group.rotation.y, limb.restZ, limb.group.rotation.order));
-      frozen.push({ limb, bone, base: bone.quaternion.clone(), restInverse: rest.invert() });
+      frozen.push({ limb, bone, base: bone.quaternion.clone(), rest, restInverse: rest.clone().invert() });
     }
   };
   // New bone = the group's turn in the mesh's frame, then the base, back through the bone's parent.
   const trail = () => {
-    const mesh = root.parent;
-    for (const { limb, bone, base, restInverse } of frozen) {
+    root.parent.getWorldQuaternion(Q_MESH).invert();
+    for (const { limb, bone, base, rest, restInverse } of frozen) {
       const group = limb.group;
-      // The turn from rest, in the group's parent's frame; then in the mesh's.
       Q_DELTA.copy(group.quaternion).multiply(restInverse);
       // A limb at rest is the base itself, to the bit: the conjugation below would add rounding
       // that moves with the root's yaw, and a settled body must write the same numbers for ever.
       if (Q_DELTA.x === 0 && Q_DELTA.y === 0 && Q_DELTA.z === 0) { bone.quaternion.copy(base); continue; }
-      frameIn(group.parent, mesh, Q_GROUP);
-      Q_DELTA.premultiply(Q_GROUP).multiply(Q_GROUP.invert());
-      frameIn(bone.parent, mesh, Q_BONE);
+      // The group's drawn turn: its world rotation now against the one it would have at rest, each as
+      // the matrices decompose it, and then in the mesh's frame.
+      group.getWorldQuaternion(Q_GROUP);
+      MATRIX.compose(group.position, rest, group.scale).premultiply(group.parent.matrixWorld).decompose(POSITION, Q_REST, SCALE);
+      Q_DELTA.copy(Q_GROUP).multiply(Q_REST.invert());
+      Q_DELTA.premultiply(Q_MESH).multiply(Q_FORWARD.copy(Q_MESH).invert());
+      frameIn(bone.parent, Q_MESH, Q_BONE);
       Q_DELTA.premultiply(Q_BONE.clone().invert()).multiply(Q_BONE).multiply(base);
       bone.quaternion.copy(Q_DELTA);
     }

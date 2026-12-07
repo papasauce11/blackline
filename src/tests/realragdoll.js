@@ -83,7 +83,9 @@ function trial(h, name, who, problems, notes) {
   const mesh = who.mesh;
   const spawn = name === 'Shade' ? h.map.shadeSpawns[0] : h.map.wardenSpawns[0];
   const effects = h.effects;
-  const tick = () => rig.tick(DT, who);
+  // `updateVisual` calls `fit` after the tick: the rig undoes the mesh's squash on its own root, which
+  // keeps the bones' chain uniformly scaled. A check that ticks without it would read a skew the page never draws.
+  const tick = () => { rig.tick(DT, who); if (rig.fit) rig.fit(who); };
   const frame = () => { h.stepFrames(1); h.input.clearEdges(); tick(); };
   const reinsert = () => {
     // The Shade's: deathcam.js clears the one body. The Warden's: a new match resets the lot.
@@ -178,6 +180,7 @@ export function register(debugTools) {
       const notes = [];
       const bodies = [['Shade', h.shade], ['Warden', h.warden]];
       const saved = bodies.map(([, who]) => who.mesh.position.clone());
+      const fitted = bodies.map(([, who]) => (who._rig ? who._rig.figure.root.scale.y : 1));
       try {
         setLook('real');
         for (const [, who] of bodies) if (who._rigPending) await who._rigPending;
@@ -188,7 +191,7 @@ export function register(debugTools) {
       } finally {
         h.effects.reset();
         h.input.clearAll();
-        bodies.forEach(([, who], i) => { who.ragdolled = false; who.mesh.position.copy(saved[i]); });
+        bodies.forEach(([, who], i) => { who.ragdolled = false; who.mesh.position.copy(saved[i]); if (who._rig) who._rig.figure.root.scale.y = fitted[i]; });
         h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: false, objective: false });
         setLook(was);
       }
