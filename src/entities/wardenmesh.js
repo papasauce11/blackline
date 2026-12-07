@@ -172,6 +172,42 @@ export function buildRifle(material, outlineMaterial) {
   return group;
 }
 
+/**
+ * The helmet's pieces about the head group's origin: the dome, the band under
+ * it, the brim and the visor. The ONE place the helmet is written, so the
+ * classic head's merged helmet and the real look's (`buildHelmet`) cannot
+ * drift apart. The skull box under it is the classic head's own and is not here.
+ */
+function helmetShape(G, gunmetal, steel) {
+  const K = G.helmet;
+  return [
+    { geometry: new THREE.SphereGeometry(K.radius, 14, 8, 0, 2 * Math.PI, 0, Math.PI / 2), color: gunmetal, at: { y: K.lift } },
+    { geometry: new THREE.CylinderGeometry(K.radius, K.radius, K.band, 14, 1), color: gunmetal, at: { y: K.lift - K.band / 2 } },
+    { geometry: new THREE.CylinderGeometry(K.brim, K.brim, K.brimHeight, 14, 1), color: gunmetal, at: { y: K.brimLift } },
+    { geometry: new THREE.BoxGeometry(G.visor.width, G.visor.height, G.visor.depth), color: steel, at: { y: G.visor.lift, z: -G.visor.out } },
+  ];
+}
+
+/**
+ * The helmet and its visor as a mesh of its own, for the rigged Warden's head
+ * bone (R1c, D139, P27): origin where the classic head group's is, one merged
+ * geometry and its hull on the materials it is given. The classic Warden never
+ * calls this. `userData.reference` is the skull the helmet was drawn round,
+ * which the real look scales it by (headgear.js).
+ * @param {THREE.Material} material
+ * @param {THREE.Material} outlineMaterial
+ */
+export function buildHelmet(material, outlineMaterial) {
+  const G = WARDEN_FIGURE;
+  const holder = new THREE.Group();
+  const mesh = part(holder, helmetShape(G, new THREE.Color(P.wardenGunmetal), new THREE.Color(P.wardenSteel)), material, outlineMaterial, G.outline);
+  holder.remove(mesh);
+  mesh.name = 'warden-helmet';
+  mesh.children[0].name = 'warden-helmet-hull';
+  mesh.userData.reference = G.head.skull;
+  return mesh;
+}
+
 export function buildWardenMesh(gradientMap) {
   const root = new THREE.Group();
   root.name = 'warden';
@@ -213,13 +249,9 @@ export function buildWardenMesh(gradientMap) {
   // takes the pitch (enforcer.js), helmet and all.
   const head = new THREE.Group();
   head.position.y = H * G.head.pivot;
-  const K = G.helmet;
   part(head, [
     { geometry: new THREE.BoxGeometry(G.head.skull, G.head.skull, G.head.skull), color: gunmetal, at: { y: 0.02 } },
-    { geometry: new THREE.SphereGeometry(K.radius, 14, 8, 0, 2 * Math.PI, 0, Math.PI / 2), color: gunmetal, at: { y: K.lift } },
-    { geometry: new THREE.CylinderGeometry(K.radius, K.radius, K.band, 14, 1), color: gunmetal, at: { y: K.lift - K.band / 2 } },
-    { geometry: new THREE.CylinderGeometry(K.brim, K.brim, K.brimHeight, 14, 1), color: gunmetal, at: { y: K.brimLift } },
-    { geometry: new THREE.BoxGeometry(G.visor.width, G.visor.height, G.visor.depth), color: steel, at: { y: G.visor.lift, z: -G.visor.out } },
+    ...helmetShape(G, gunmetal, steel),
   ], body, outline, G.outline);
   chest.add(head);
 

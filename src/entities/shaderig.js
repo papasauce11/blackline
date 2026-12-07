@@ -26,6 +26,9 @@
  * crouch squash on its own root, so the crouch clip is the whole lowering.
  * While the file loads `shade._rigPending` is the promise a check awaits.
  *
+ * R1c: the hood goes on the figure's `Head` bone as the file attaches
+ * (`wearHeadgear`), under the rig's root, so it comes and goes with the rig.
+ *
  * Layering (Section 3.1): config, look, assets, rigfigure.
  */
 
@@ -33,6 +36,8 @@ import { CONFIG } from '../config.js';
 import { look, lookIsReal, onLook } from '../look.js';
 import { REAL_LOOK_ASSETS, cloneModel, loadModel } from '../assets.js';
 import { createRigFigure } from './rigfigure.js';
+import { wearHeadgear } from './headgear.js';
+import { buildHood } from './agentmesh.js';
 import { SHADE_STATE } from './agentstate.js';
 
 const R = CONFIG.look.realShade;
@@ -156,6 +161,7 @@ export async function watchShadeRig(shade, gradientMap) {
         scene: body.scene, animations: (clips ?? body).animations, height: R.height,
         clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, gradientMap, locomotion: R.locomotion,
       });
+      wearHeadgear(figure, buildHood, R.headgear);
       attachShadeRig(shade, figure);
     }).finally(() => { pending = null; shade._rigPending = null; });
     shade._rigPending = pending;

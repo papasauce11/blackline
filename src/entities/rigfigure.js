@@ -56,7 +56,9 @@ function createOutlineMaterial(width) {
     shader.vertexShader = shader.vertexShader
       .replace('#include <common>', '#include <common>\nuniform float uBlHullWidth;')
       // After skinning: `objectNormal` is the skinned one under USE_SKINNING.
-      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n\ttransformed += normalize( objectNormal ) * uBlHullWidth;');
+      // Only under skinning: a headgear hull (headgear.js) is a plain mesh whose geometry is
+      // already grown, and a plain MeshBasic has no `objectNormal` to push along.
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\n#ifdef USE_SKINNING\n\ttransformed += normalize( objectNormal ) * uBlHullWidth;\n#endif');
   };
   material.customProgramCacheKey = () => 'bl-rig-hull';
   return material;
@@ -179,6 +181,8 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
     mixer,
     materials: { body, outline },
     rim,
+    /** What `wearHeadgear` has put on a bone: freed with the figure, its materials are the figure's own. */
+    gear: [],
     /** The clip `state` plays; a state with no row plays the fallback. */
     clipFor(state) {
       return (rows[state] ?? rows.fallback).clip;
@@ -225,6 +229,8 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
       mixer.stopAllAction();
       mixer.uncacheRoot(model);
       for (const mesh of skinned) mesh.skeleton.dispose();
+      for (const gear of figure.gear) { gear.parent?.remove(gear); gear.traverse((o) => o.geometry?.dispose()); }
+      figure.gear.length = 0;
       body.dispose();
       outline.dispose();
       if (root.parent) root.parent.remove(root);

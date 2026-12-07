@@ -176,6 +176,42 @@ export const FIGURE = {
   leg: { x: 0.09, pivot: 0.46, length: 0.4, radius: 0.06, boot: 0.16, reach: 0.095 },
 };
 
+/**
+ * The hood's two shells about the head's centre (the origin): the teal outer
+ * and the charcoal lining facing in. The ONE place the hood is written, so the
+ * torso's merged hood and the real look's (`buildHood`) cannot drift apart.
+ * The Shade faces -z and the opening is the face's.
+ */
+function hoodShape(G, teal, charcoal) {
+  const phiStart = 1.5 * Math.PI + G.hood.opening / 2;
+  const phiLength = 2 * Math.PI - G.hood.opening;
+  return [
+    { geometry: new THREE.SphereGeometry(G.hood.radius, 14, 10, phiStart, phiLength, 0, G.hood.drape), color: teal },
+    { geometry: inward(new THREE.SphereGeometry(G.hood.lining, 14, 10, phiStart, phiLength, 0, G.hood.drape)), color: charcoal },
+  ];
+}
+
+/**
+ * The hood as a mesh of its own, for the rigged Shade's head bone (R1c, D139,
+ * P27): its origin the head's centre, one merged geometry and its hull on the
+ * materials it is given. The classic Shade never calls this - its hood is
+ * merged into the torso - so the procedural body is built as it was.
+ * `userData.reference` is the head the shape was drawn round, which the real
+ * look scales the hood by (headgear.js).
+ * @param {THREE.Material} material
+ * @param {THREE.Material} outlineMaterial
+ */
+export function buildHood(material, outlineMaterial) {
+  const G = FIGURE;
+  const holder = new THREE.Group();
+  const mesh = part(holder, hoodShape(G, new THREE.Color(P.shadeTeal), new THREE.Color(P.shadeCharcoal)), material, outlineMaterial, G.outline);
+  holder.remove(mesh);
+  mesh.name = 'shade-hood';
+  mesh.children[0].name = 'shade-hood-hull';
+  mesh.userData.reference = 2 * G.head.radius;
+  return mesh;
+}
+
 export function buildShadeMesh(gradientMap) {
   const root = new THREE.Group();
   root.name = 'shade';
@@ -205,12 +241,9 @@ export function buildShadeMesh(gradientMap) {
   torso.position.y = H * G.torso.pivot;
   torso.userData.baseY = torso.position.y;
   const headY = H * G.head.pivot;
-  const phiStart = 1.5 * Math.PI + G.hood.opening / 2;
-  const phiLength = 2 * Math.PI - G.hood.opening;
   part(torso, [
     { geometry: new THREE.CapsuleGeometry(G.torso.radius, H * G.torso.length, 4, 10), color: teal },
-    { geometry: new THREE.SphereGeometry(G.hood.radius, 14, 10, phiStart, phiLength, 0, G.hood.drape), color: teal, at: { y: headY } },
-    { geometry: inward(new THREE.SphereGeometry(G.hood.lining, 14, 10, phiStart, phiLength, 0, G.hood.drape)), color: charcoal, at: { y: headY } },
+    ...hoodShape(G, teal, charcoal).map((piece) => ({ ...piece, at: { y: headY } })),
     {
       geometry: new THREE.CylinderGeometry(G.mantle.top, G.mantle.bottom, G.mantle.height, 12, 1, true),
       color: teal,

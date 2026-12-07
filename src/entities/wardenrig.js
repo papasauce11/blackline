@@ -30,6 +30,9 @@
  * Warden's state as a clip-map key, plays it and steps the mixer. It reads the
  * state and writes nothing of the simulation's.
  *
+ * **The helmet** (R1c) goes on the figure's `Head` bone as the files attach
+ * (`wearHeadgear`), in the figure's own materials, so it leaves with the rig.
+ *
  * `watchWardenRig` is boot's one call: with `realWarden.model` null it does
  * nothing, and with a path it attaches at boot in the real look and on the
  * first switch to real otherwise.
@@ -42,8 +45,9 @@ import { CONFIG } from '../config.js';
 import { look, lookIsReal, onLook } from '../look.js';
 import { REAL_LOOK_ASSETS, cloneModel, loadModel } from '../assets.js';
 import { createRigFigure } from './rigfigure.js';
+import { wearHeadgear } from './headgear.js';
 import { WARDEN_STATE } from './enforcer.js';
-import { buildRifle } from './wardenmesh.js';
+import { buildHelmet, buildRifle } from './wardenmesh.js';
 import { buildModelRifle } from './wardenrifle.js';
 
 const R = CONFIG.look.realWarden;
@@ -190,6 +194,7 @@ export async function watchWardenRig(warden, gradientMap) {
         clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, gradientMap,
         palette: { tint: CONFIG.palette.wardenOrange, outlineWidth: R.outlineWidth },
       });
+      wearHeadgear(figure, buildHelmet, R.headgear);
       mine = attachWardenRig(warden, figure, rifle && rifle.scene);
     }).finally(() => { pending = null; warden._rigPending = null; });
     warden._rigPending = pending;

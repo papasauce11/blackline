@@ -78,6 +78,7 @@ import { register as registerRigFigure } from './rigfigure.js';
 import { register as registerWardenRig } from './wardenrig.js';
 import { register as registerRealShade } from './realshade.js';
 import { register as registerWardenReal } from './wardenreal.js';
+import { register as registerHeadgear } from './headgear.js';
 import { register as registerBreath } from './breath.js';
 import { register as registerBreathCensus } from './breathcensus.js';
 import { register as registerBreathDrawn } from './breathdrawn.js';
@@ -251,6 +252,8 @@ export function registerAutoTests(debugTools) {
   registerRealShade(debugTools);
   // R2b: the Warden on the real files: the body's height, the clips at her speed, the manifest rifle in the hand bone, the flash at its barrel tip; sets real, awaits the load, updates the visual, draws no frame, hands classic back.
   registerWardenReal(debugTools);
+  // R1c: the hood and the helmet on the real figures' Head bones, in their own material and hull; sets real, awaits the attach, ticks the rig, draws no frame, hands classic back.
+  registerHeadgear(debugTools);
   // Beside it: the same hood over the same neck, at every phase of the
   // breath rather than the one phase the run arrived in (H31).
   registerBreath(debugTools);
