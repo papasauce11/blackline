@@ -482,6 +482,17 @@ export const CONFIG = {
      */
     tint: 0.35,
     maxGain: 16,
+    /**
+     * R14, a styling detail (the lead's, provisional): a box's colour scaled
+     * under `real`, by map and tag, for the one surface a vent mouth is read
+     * against. The plant's north duct opens off the top of the route crate
+     * `stack-hall-mid`, so that crate is the mouth's whole surround; at D141's
+     * lighter fill its photograph-gained yellow reads 130 where classic's is 65,
+     * and the duct (214) sits 0.24 from it. 0.12 brings the surround to 89 and the
+     * duct to 0.41, the crate a dark olive that still reads as a lit route stage
+     * by its own emissive. Classic is untouched (the crate's materials are put back).
+     */
+    dim: { plant: { 'stack-hall-mid': 0.12 } },
     /** Anisotropic filtering asked for, clamped to the GPU's: a floor seen at a grazing angle. */
     anisotropy: 8,
   },

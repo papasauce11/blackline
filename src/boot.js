@@ -350,7 +350,7 @@ export async function bootWorld({
   // R6: the real look's props, drawn over the solids that are already crates and cabinets; `map.lookProps` is what a check reads them from.
   map.lookProps = installLookProps({ map });
   // R4, R5: the real look's CC0 surfaces on the map's finishes, put on and taken off by `look.js` the same way.
-  installMapTextures({ renderer, mapId, materials: map.materials, finishes: map.finishes });
+  installMapTextures({ renderer, mapId, materials: map.materials, finishes: map.finishes, root: map.root });
   // R7: the real look's one font on the HUD and the menus; the face is fetched only when `real` is on.
   installLookFont();
 
