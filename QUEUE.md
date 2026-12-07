@@ -827,7 +827,7 @@ the next game-facing job would not finish). A new hygiene finding is queued at
 the end of this list, never ahead of a game-facing job.
 
 - [x] **H102 (S)** The check-29 load waits off its own clock — done 2026-11-03, under Done. `drainAfter` in `ui/autosuite.js`, the GPU timer bench-only in `tests/performance.js`, two clauses in `the-pipeline-wait-is-the-runs-number-and-not-a-checks`.
-- [ ] **H98 (S)** A device event in a page's first run reds its second run too,
+- [x] **H98 (S)** *Done 2026-12-07 (the 17:00 run): `94825bf` + the lead's cut fix `a7919bf`, from `job/H98`; PROGRESS, *H98*. The page keeps `debugState.pageRuns` (start and end per run), `runOf` attributes a transition before / in / between / after, and `RUN_CASES` - seven cases - is the clause that holds it. Proof 29/29 both maps with the census set; break on `runOf` reds both maps by case. Verified in this run's batch.* A device event in a page's first run reds its second run too,
   and nothing says which run it was in. H70's first verify went red on
   `the-audio-device-keeps-its-clock-and-journals-the-states-it-enters` [plant]
   with *"238263ms after the unlock: the device context suspended itself after
