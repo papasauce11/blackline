@@ -24,7 +24,7 @@
  * first tenth of a second and that is the controller's, not the lens's.
  *
  * It draws on `h.cheapPicture` and declares `drainAfter`: the check records
- * some 563 frames (`stand` is thirty and is called six times, `sprintFor`
+ * some 617 frames (`stand` is thirty and is called six times, `sprintFor`
  * rounds to frames at 1/60 and 1/30, and the aim is forty more) and reads no
  * pixel, only `camera.fov`, `movementBand` and `adsBlend`. A queued
  * full-size frame costs 0.73s of software rasterization on this machine
@@ -46,6 +46,8 @@ const R = CONFIG.render;
 const W = CONFIG.warden;
 /** Metres of clear floor a sprint, its settle and its release want. */
 const LANE = 20;
+/** Seconds after the body becomes a sprint at which the two frame lengths are compared: inside the ease, where the lens is steepest. */
+const EASE_IN = 0.1;
 
 /** A match with the human on the Shade, nothing else running. */
 function asShade(h) {
@@ -159,7 +161,7 @@ export function register(debugTools) {
         const cheap = CONFIG.debug.cheapPicture;
         const canvas = h.renderer.domElement;
         if (canvas.width !== cheap.width || canvas.height !== cheap.height) {
-          problems.push(`the lens is being read off a ${canvas.width}x${canvas.height} buffer, not the ${cheap.width}x${cheap.height} cheap picture: this check records some 563 full-size frames and the backlog is paid inside the next check (I9b, H102)`);
+          problems.push(`the lens is being read off a ${canvas.width}x${canvas.height} buffer, not the ${cheap.width}x${cheap.height} cheap picture: this check records some 617 full-size frames and the backlog is paid inside the next check (I9b, H102)`);
         }
         const rest = restOf('shade');
         if (h.camera.fov !== rest) problems.push(`at rest the Shade's lens is ${h.camera.fov}, want exactly ${rest}`);
@@ -235,10 +237,18 @@ export function register(debugTools) {
         // a second: the lens is at the same place at the same wall time. A
         // kick that stepped per frame would be a quarter of a second late at
         // 30, which at this moment of the ease is two degrees.
+        //
+        // The instant is `EASE_IN` into the ease, which is to say after the
+        // body is a sprint (`trace[on]`, read above off this very lane), and
+        // not a fixed 0.25s from the key: under `real` the speed-up is 16 and
+        // not 42 (R9), the sprint band arrives later than 0.25s, and a lens
+        // read before the kick starts is a lens that had not moved - which is
+        // not the comparison, the sprint had simply not begun (R10h). Classic
+        // reaches it at 0.15s, so its instant stays about where it was.
         // ----------------------------------------------------------------
-        const at = 0.25;
-        const fast = (stand(h, 'shade', lane), sprintFor(h, h.shade, 1 / 60, 0.4, 0));
-        const slow = (stand(h, 'shade', lane), sprintFor(h, h.shade, 1 / 30, 0.4, 0));
+        const at = trace[on].t + EASE_IN;
+        const fast = (stand(h, 'shade', lane), sprintFor(h, h.shade, 1 / 60, at + 0.15, 0));
+        const slow = (stand(h, 'shade', lane), sprintFor(h, h.shade, 1 / 30, at + 0.15, 0));
         const pick = (tr, step) => tr[Math.round(at / step) - 1].fov;
         const gap = Math.abs(pick(fast, 1 / 60) - pick(slow, 1 / 30));
         // One 30Hz frame of the steepest part of the ease: 1.5 * kick / ease
