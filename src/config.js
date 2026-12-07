@@ -493,6 +493,16 @@ export const CONFIG = {
      * by its own emissive. Classic is untouched (the crate's materials are put back).
      */
     dim: { plant: { 'stack-hall-mid': 0.12 } },
+    /**
+     * R10e: a stain has to darken what it lies on (D146), and the real look's
+     * floors are dark and lifted by the grade, so classic's multiplier takes
+     * under a tenth off the mean of the patch it lies on (the yard's
+     * oil-store-west read 7.5 -> 6.9). Under `real` the grime kinds' atlas
+     * tiles are redrawn at `gamma`: each texel to this power, so the blotch
+     * is deeper and the clear margin (1) stays 1 - no box round a stain.
+     * 1 is classic's atlas, byte for byte.
+     */
+    decals: { gamma: 3 },
     /** Anisotropic filtering asked for, clamped to the GPU's: a floor seen at a grazing angle. */
     anisotropy: 8,
   },

@@ -180,9 +180,11 @@ function stencilAt(u, v) {
 /**
  * Draw the atlas: `D.atlasSize` texels a tile, `ATLAS_COLS` x `ATLAS_ROWS`
  * tiles. Grey multipliers with full alpha for the grime kinds; colour and
- * a cut-out alpha for the paint.
+ * a cut-out alpha for the paint. `gamma` deepens the grime kinds (each texel
+ * to that power, so the clear margin stays clear): the real look's, 1 is the
+ * classic atlas unchanged (maptextures.js).
  */
-export function createDecalAtlas() {
+export function createDecalAtlas(gamma = 1) {
   const tile = D.atlasSize / 2;
   const size = tile * ATLAS_COLS;
   const height = tile * ATLAS_ROWS;
@@ -202,7 +204,8 @@ export function createDecalAtlas() {
           data[i + 2] = Math.round(b * 255);
           data[i + 3] = Math.round(a * 255);
         } else {
-          const value = Math.round(Math.min(1, Math.max(0, painters[kind](u, v))) * 255);
+          const level = Math.min(1, Math.max(0, painters[kind](u, v)));
+          const value = Math.round((gamma === 1 ? level : level ** gamma) * 255);
           data[i] = value;
           data[i + 1] = value;
           data[i + 2] = value;
