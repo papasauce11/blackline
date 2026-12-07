@@ -307,12 +307,12 @@ export function register(debugTools) {
           + `${covered.blind === null ? '' : `, ${covered.resolves ? 'which resolves it' : 'no floor on the pair either (H66)'}`}`
         : 'no stretch reported';
       const account = `${report.opened} device${report.opened === 1 ? '' : 's'} at ${report.sampleRate}Hz, ${latency}; ${states}`
+        + `; ${thisRun === null ? 'no run on record' : inThisRun === 0 ? `no unasked transition in run ${thisRun}` : `${inThisRun} transition${inThisRun === 1 ? '' : 's'} in run ${thisRun}`}, ${RUN_CASES.length} attribution cases`
         + `; unfed ${lost.toFixed(1)}s of ${wallSeconds.toFixed(1)}s, fed ${fed === null ? 'n/a' : fed.toFixed(4)}`
         + `${measured ? '' : `, window under ${MIN_WINDOW_SECONDS}s`}, no floor on fed (D74), ${UNFED_FLOOR_SECONDS}s on one stretch (H92)`
         + `; ${worst}`
         + `; the clock's sign over ${CLOCK_CASES.length} cases`
-        + `; ${report.errors.length} error events, a count and not health`
-        + `; ${thisRun === null ? 'no run on record' : inThisRun === 0 ? `no unasked transition in run ${thisRun}` : `${inThisRun} transition${inThisRun === 1 ? '' : 's'} in run ${thisRun}`}, ${RUN_CASES.length} attribution cases`;
+        + `; ${report.errors.length} error events, a count and not health`;
 
       return {
         pass: problems.length === 0,
