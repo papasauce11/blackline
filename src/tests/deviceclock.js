@@ -308,3 +308,61 @@ export const COVERAGE_CASES = [
   { lost: 100, maxGapMs: 500, resolves: true, why: 'the five-second gap a mark taken between checks would leave, which is what would make the concentration a reading over the run (H94)' },
   { lost: 0, maxGapMs: 252141, resolves: false, why: 'nothing lost at all, so there is no loss for a blind spot to be blind to and no coverage to read' },
 ];
+
+/**
+ * Which run of the page a device transition landed in (H98). The journal is
+ * opened once, at the unlock, and spans every run the page makes, so its own
+ * sentence about a transition said nothing about which run it was in: a
+ * transient event in run 1 and a device that is gone read identically, and
+ * both runs of a page printed the same words to the millisecond. `pageRuns` is
+ * what `ui/autosuite.js` keeps - `{ index, startedAtMs, endedAtMs }` per run,
+ * `endedAtMs` null for the one in flight - and `atMs` is on the journal's
+ * clock, so the transition's page-clock time is `openedAtMs + atMs`.
+ *
+ * @param {number} atMs the transition's ms after the unlock
+ * @param {number} openedAtMs the journal's page-clock ms at the unlock
+ * @param {{index: number, startedAtMs: number, endedAtMs: number|null}[]} pageRuns
+ * @returns {{run: number|null, where: 'in'|'before'|'between'|'unknown', say: string}}
+ */
+export function runOf(atMs, openedAtMs, pageRuns) {
+  if (!pageRuns || pageRuns.length === 0) {
+    return { run: null, where: 'unknown', say: 'in no run this page knows of, because it has run no suite' };
+  }
+  const t = openedAtMs + atMs;
+  if (t < pageRuns[0].startedAtMs) return { run: null, where: 'before', say: "before this page's first run" };
+  for (let i = 0; i < pageRuns.length; i++) {
+    const r = pageRuns[i];
+    const next = pageRuns[i + 1];
+    // A run's window ends where it said it did, and a run that never said (the
+    // one in flight, or one that threw) ends where the next begins.
+    const end = r.endedAtMs !== null && r.endedAtMs !== undefined ? r.endedAtMs : (next ? next.startedAtMs : Infinity);
+    if (t < end) return { run: r.index, where: 'in', say: `in run ${r.index} of this page` };
+    if (next && t < next.startedAtMs) return { run: null, where: 'between', say: `between run ${r.index} and run ${next.index} of this page` };
+  }
+  // Past the end of a last run that finished: the page is idle, and the sentence
+  // says so rather than putting it in a run it was not in.
+  const last = pageRuns[pageRuns.length - 1];
+  return { run: null, where: 'between', say: `after run ${last.index} of this page` };
+}
+
+/**
+ * `runOf`'s own cases (H98): the places a transition can fall relative to the
+ * runs, with the sentence each must produce. Every row is on a page whose
+ * journal opened at 1000ms; the transition's page-clock time is `1000 + atMs`.
+ * This is how the attribution is known to answer on a machine whose device
+ * has never misbehaved (the standing warning: the absence of an event nobody
+ * has seen fire is not evidence).
+ */
+const TWO_RUNS = [
+  { index: 1, startedAtMs: 2000, endedAtMs: 5000 },
+  { index: 2, startedAtMs: 8000, endedAtMs: null },
+];
+export const RUN_CASES = [
+  { atMs: 500, opened: 1000, runs: TWO_RUNS, say: "before this page's first run", why: 'the transition lands at 1500, before a first start of 2000' },
+  { atMs: 1000, opened: 1000, runs: TWO_RUNS, say: 'in run 1 of this page', why: 'exactly the first start, which belongs to the run it starts' },
+  { atMs: 2500, opened: 1000, runs: TWO_RUNS, say: 'in run 1 of this page', why: 'inside run 1, at 3500' },
+  { atMs: 4500, opened: 1000, runs: TWO_RUNS, say: 'between run 1 and run 2 of this page', why: 'at 5500, after run 1 reported its end and before run 2 began - the page idle between its two evaluates' },
+  { atMs: 7500, opened: 1000, runs: TWO_RUNS, say: 'in run 2 of this page', why: 'at 8500, in the run in flight, whose window has no end' },
+  { atMs: 900000, opened: 1000, runs: TWO_RUNS, say: 'in run 2 of this page', why: 'the in-flight run has no end however late' },
+  { atMs: 500, opened: 1000, runs: [], say: 'in no run this page knows of, because it has run no suite', why: 'a page that has run nothing cannot attribute anything and must say so rather than guess' },
+];

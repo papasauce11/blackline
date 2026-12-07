@@ -307,6 +307,10 @@ export class AutoSuite {
       console.warn('[AUTO] suite already running');
       return null;
     }
+    // Which run of the page this is, for a journal that spans all of them
+    // (H98): a check can only see the page, so the page keeps the boundaries.
+    const pageRun = { index: (this.state.pageRuns ||= []).length + 1, startedAtMs: performance.now(), endedAtMs: null };
+    this.state.pageRuns.push(pageRun);
     const { tests, notForMap } = this.applicable(options.subset || this.tests);
     const mapId = this.harness.map ? this.harness.map.id : '?';
     const label = options.label || 'AUTO SUITE';
@@ -351,6 +355,7 @@ export class AutoSuite {
 
     this.beat({ label, map: mapId, total: tests.length, done: results.length, inFlight: null, phase: 'done' });
     this.running = false;
+    pageRun.endedAtMs = performance.now();
     return { passed, failed, results, contextLosses, pipelineWaitMs, map: mapId, notForMap };
   }
 
