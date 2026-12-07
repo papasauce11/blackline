@@ -282,8 +282,17 @@ function setShadowMap(light, size) {
  * passed in, not read, so a switch that is mid-flight cannot disagree with itself.
  */
 export function applyKeyShadowMap(light, real = lookIsReal(), base = qualityPreset().shadowMapSize) {
+  setShadowMap(light, keyShadowMapSize(real, base));
+}
+
+/**
+ * The size `applyKeyShadowMap` asks for, as a number, so a check can read what
+ * the game asks for from the same owner rather than re-deriving the product
+ * (R10c): the look is read live, the preset defaults to the level in force.
+ */
+export function keyShadowMapSize(real = lookIsReal(), base = qualityPreset().shadowMapSize) {
   const N = CONFIG.lookAtmosphere;
-  setShadowMap(light, real ? Math.min(base * N.shadowMapScale, N.shadowMapMax) : base);
+  return real ? Math.min(base * N.shadowMapScale, N.shadowMapMax) : base;
 }
 
 /**
