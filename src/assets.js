@@ -28,12 +28,37 @@ import * as THREE from 'three';
 const MANIFEST_PATH = 'assets/manifest.json';
 
 /**
- * What the real look preloads before the bake (boot.js). Empty until a Block
- * R job lands a file: each job appends its own manifest paths here, so the
- * boot's one awaited step grows without boot.js being touched again.
+ * What the real look preloads before the bake (boot.js): every model and
+ * texture D142 committed, listed once here by the lead so the Block R jobs
+ * that draw them (R1b, R2b, R4/R5, R6) add no line to it. A `.gltf`'s own
+ * `.bin` and textures are fetched by the loader and are manifest rows too.
+ * The font is not here: R7 loads it as a FontFace.
  * @type {string[]}
  */
-export const REAL_LOOK_ASSETS = [];
+export const REAL_LOOK_ASSETS = [
+  'assets/models/quaternius-clips.glb',
+  'assets/models/quaternius-body-female.glb',
+  'assets/models/quaternius-body-male.glb',
+  'assets/models/quaternius-rifle.glb',
+  'assets/models/barrel_03/barrel_03_1k.gltf',
+  'assets/models/wooden_crate_02/wooden_crate_02_1k.gltf',
+  'assets/models/utility_box_02/utility_box_02_1k.gltf',
+  'assets/textures/damaged_concrete_floor/damaged_concrete_floor_diff_1k.jpg',
+  'assets/textures/damaged_concrete_floor/damaged_concrete_floor_nor_gl_1k.jpg',
+  'assets/textures/damaged_concrete_floor/damaged_concrete_floor_rough_1k.jpg',
+  'assets/textures/painted_concrete_02/painted_concrete_02_diff_1k.jpg',
+  'assets/textures/painted_concrete_02/painted_concrete_02_nor_gl_1k.jpg',
+  'assets/textures/painted_concrete_02/painted_concrete_02_rough_1k.jpg',
+  'assets/textures/metal_grate_rusty/metal_grate_rusty_diff_1k.jpg',
+  'assets/textures/metal_grate_rusty/metal_grate_rusty_nor_gl_1k.jpg',
+  'assets/textures/metal_grate_rusty/metal_grate_rusty_rough_1k.jpg',
+  'assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg',
+  'assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_NormalGL.jpg',
+  'assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Roughness.jpg',
+  'assets/textures/Asphalt015/Asphalt015_1K-JPG_Color.jpg',
+  'assets/textures/Asphalt015/Asphalt015_1K-JPG_NormalGL.jpg',
+  'assets/textures/Asphalt015/Asphalt015_1K-JPG_Roughness.jpg',
+];
 
 /** One cache for the lot: each texture and each model, by path. */
 const cache = new Map();
@@ -76,7 +101,7 @@ function cached(path, make) {
 }
 
 /**
- * A texture. Colour maps (a filename with `_diff`) are sRGB; everything
+ * A texture. Colour maps (`_diff` from Poly Haven, `_Color` from ambientCG) are sRGB; everything
  * else - normal, roughness, grime masks - is data and stays linear.
  * @param {string} path a manifest path
  * @returns {Promise<THREE.Texture>}
@@ -85,7 +110,7 @@ export function loadTexture(path) {
   return cached(path, () => {
     textureLoader ??= new THREE.TextureLoader();
     return textureLoader.loadAsync(path).then((texture) => {
-      texture.colorSpace = path.includes('_diff') ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      texture.colorSpace = /_diff|_Color/.test(path) ? THREE.SRGBColorSpace : THREE.NoColorSpace;
       return texture;
     });
   });
