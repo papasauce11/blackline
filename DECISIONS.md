@@ -203,6 +203,16 @@ Josh, in his session of 2026-12-06, asked *"How close are we to something live? 
 
 What stays: every gameplay rule the checks hold - collision, reach, the Warden's ground, hit volumes, AI - is untouched by a restyle, and a check that asserted the *procedural* figure's structure is rewritten to the new figure in the job that replaces it, saying in its header what it now proves, with a break that reds it. A tuning that changes how moving or fighting handles (speed, acceleration, jump, climb, weight, time to kill) is still his under D84 and is asked, with the live link to feel it on; smoothing that makes a move do what it already means to (an animation blend, a camera that eases instead of snapping) is the lead's, against this decision's direction.
 
+
+### D142 — The downloads, the softer movement, and what "janky" means (Josh, 2026-12-06, 21:10-21:20)
+Josh, in his second session of 2026-12-06, answered three of D139's open questions in one line each.
+
+1. **What reads janky - decided:** *"Just feels too stiff and fake."* Not one of the five offered (camera, start-stop, turning, climb-vault, animation): the whole of it. The lead reads it as both halves - the body's numbers are instant (`groundAccel` 42 reaches a sprint in 0.155s) and the figure is built of parts with no real motion - so it unblocks **R9** and is the brief for **R1b** and **R2b**.
+2. **The downloads - decided: yes**, to the lead's re-ranked list of ten plus one font, chosen from thirty candidates against D139's goals (in chat, 2026-12-06): Quaternius's Universal Animation Library and Universal Animation Library 2 (Standard), Universal Base Characters (Standard) and the Ultimate Gun Pack; Poly Haven's Damaged Concrete Floor, Painted Concrete 02, Metal Grate Rusty, Barrel 03, Wooden Crate 02 and Utility Box 02; ambientCG's Corrugated Steel 005 and Asphalt 015; and Big Shoulders Stencil (OFL). About 200 MB downloaded; **35 files and 21.9 MB committed** under `assets/`, each with its manifest and CREDITS row. Not taken: the paid tiers (the full 120-clip library is $9.99 and still CC0 - Josh's to buy if the free 45 fall short), the CMU motion-capture library (its terms are not CC0), Mixamo (not CC0).
+3. **Softer movement behind `?look=real` - decided: yes, to try.** The lead's first guess - a sprint in about 0.4s, a brake that still bites on a reversal, a released sprint that slides a little - goes on the live site behind the switch, and **the numbers are Josh's** (D84): he plays it and says softer or snappier.
+
+**decided:** the downloads are in; R9 lands behind the switch with the lead's numbers as provisional; R1b and R2b take the real figures. The font is Josh's styling pick and Big Shoulders Stencil is the one downloaded, so R7 uses it unless he names another (D84).
+
 ---
 
 ## Provisional — done as recommended, override any time
