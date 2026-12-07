@@ -203,6 +203,9 @@ export function register(debugTools) {
           if (Math.abs(wrap(shade.yaw - yaw)) > 1e-9) problems.push(`${label}: the capsule's yaw moved from ${yaw.toFixed(3)} to ${shade.yaw.toFixed(3)}`);
           return `${label} faced it in ${settledAt} frames (${(settledAt * DT).toFixed(2)}s) from ${worst.toFixed(2)} rad off at ${shade.speed.toFixed(2)}m/s`;
         };
+        // The mesh faces -Z and the model +Z (realShade.turn.facing turns the one onto
+        // the other), so the mesh's own heading is headingOf's half a turn round.
+        const meshHeading = () => wrap(headingOf(shade.mesh) + Math.PI);
         const turnNotes = [];
         // Right strafe at a yaw a quarter turn off the lane runs down the lane; so does backward at half a turn.
         turnNotes.push(turned('sideways', ['KeyD'], run.yaw + Math.PI / 2));
@@ -213,11 +216,11 @@ export function register(debugTools) {
         for (let i = 1; i <= 120; i++) {
           frame(h);
           if (stopped < 0 && shade.speed <= R.turn.minSpeed) stopped = i;
-          if (stopped >= 0 && back < 0 && Math.abs(wrap(headingOf(figure.root) - headingOf(shade.mesh))) < FACING) back = i;
+          if (stopped >= 0 && back < 0 && Math.abs(wrap(headingOf(figure.root) - meshHeading())) < FACING) back = i;
         }
         if (stopped < 0) problems.push('standing: the Shade never slowed below the turn threshold');
         else if (back < 0 || back - stopped > HALF_SECOND) problems.push(`standing: the rig ${back < 0 ? 'never' : `took ${back - stopped} frames`} to face the mesh again after slowing to ${R.turn.minSpeed}m/s (want within ${HALF_SECOND})`);
-        const rest = Math.abs(wrap(headingOf(figure.root) - headingOf(shade.mesh)));
+        const rest = Math.abs(wrap(headingOf(figure.root) - meshHeading()));
         if (rest >= FACING) problems.push(`standing: the rig is ${rest.toFixed(2)} rad off the mesh's facing after 2s at rest`);
         turnNotes.push(`stopped ${stopped} frames after release, facing the mesh again ${back - stopped} frames later (${rest.toFixed(3)} rad off at 2s)`);
         turnNotes.push(turned('backward', ['KeyS'], run.yaw + Math.PI));
