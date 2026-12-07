@@ -180,8 +180,6 @@ export class Shade {
     // updateVisual() below take the body back off the floor.
     this.ragdolled = false;
     this.mesh.rotation.set(0, 0, 0);
-    // A body that is back is no ragdoll's (R13): the rig's death pose is read off this.
-    delete this.mesh.userData.ragdoll;
     this.mesh.visible = true;
 
     this.height = S.standHeight;

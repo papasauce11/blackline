@@ -122,12 +122,8 @@ export class Effects {
     for (const ragdoll of this.ragdolls) {
       ragdoll.mesh.rotation.set(0, 0, 0);
       restLimbs(ragdoll.limbs);
-      delete ragdoll.mesh.userData.ragdoll;
     }
-    for (const [mesh, limbs] of this._settled) {
-      restLimbs(limbs);
-      delete mesh.userData.ragdoll;
-    }
+    for (const limbs of this._settled.values()) restLimbs(limbs);
     this._settled.clear();
     this.ragdolls.length = 0;
     // Section 9.2 allows one alarm camera per round, so a new round starts
@@ -251,8 +247,6 @@ export class Effects {
    * @returns {boolean} whether a ragdoll was actually holding that mesh
    */
   clearRagdoll(mesh) {
-    // The rigged figure reads the record off the mesh (R13): a cleared body is not a ragdoll's.
-    delete mesh.userData.ragdoll;
     // A body that has settled is no longer a record but is still on its side,
     // and a reinsert has to stand it up as surely as one still tumbling.
     const settled = this._settled.get(mesh);
@@ -428,8 +422,6 @@ export class Effects {
     this._settled.delete(mesh);
     const record = startRagdoll(mesh, direction);
     this.ragdolls.push(record);
-    // Where the rigged figure finds it: rigfigure.js may not import this file (Section 3.1).
-    mesh.userData.ragdoll = record;
     return record;
   }
 

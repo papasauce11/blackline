@@ -58,7 +58,7 @@ export function startRagdoll(mesh, direction) {
     const group = parts && parts[name];
     if (!group) continue;
     limbs.push({
-      name, group, weights: LIMB_WEIGHTS[name], ax: 0, az: 0,
+      group, weights: LIMB_WEIGHTS[name], ax: 0, az: 0,
       restX: group.rotation.x, restZ: group.rotation.z,
     });
   }
