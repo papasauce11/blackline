@@ -635,6 +635,8 @@ export const CONFIG = {
     groundAccel: 42,
     airAccel: 9,
     groundFriction: 11,
+    /** The softer ground handling `?look=real` uses (D139, R9). Josh's to tune: first-guess numbers, judged by playing. `brakeAccel` bites when the step slows the body or turns it against its travel. */
+    realFeel: { groundAccel: 16, brakeAccel: 32, groundFriction: 8 },
     airDrag: 0.4,
     gravity: -22,
     /** Terminal fall speed, keeps the swept solver well conditioned. */

@@ -29,6 +29,7 @@ import { SLIDE } from './agentslide.js';
 import { TRAVERSAL } from './agenttraversal.js';
 import { VISUAL } from './agentvisual.js';
 import { createPoseTarget } from './pose.js';
+import { groundFeel, brakeOrAccel } from './realfeel.js';
 
 export { SHADE_STATE } from './agentstate.js';
 
@@ -343,8 +344,9 @@ export class Shade {
     // by the weight of it until `_landRecovery` runs out.
     if (this._landRecovery > 0) targetSpeed *= 1 - S.landing.speedLoss * this._landWeight;
 
-    this._accelerate(wish, targetSpeed, S.groundAccel, dt);
-    this._applyFriction(S.groundFriction, dt, wish.magnitude > 0);
+    const feel = groundFeel();
+    this._accelerate(wish, targetSpeed, feel.groundAccel, dt, feel.brakeAccel);
+    this._applyFriction(feel.groundFriction, dt, wish.magnitude > 0);
 
     if (intent.jumpPressed) this._jumpBuffer = S.jumpBuffer;
 
@@ -455,11 +457,11 @@ export class Shade {
     return { x, z, magnitude };
   }
 
-  _accelerate(wish, targetSpeed, accel, dt) {
+  _accelerate(wish, targetSpeed, accel, dt, brake = accel) {
     if (wish.magnitude <= 0) return;
     const desiredX = wish.x * targetSpeed * wish.magnitude;
     const desiredZ = wish.z * targetSpeed * wish.magnitude;
-    const step = accel * dt;
+    const step = brakeOrAccel(accel, brake, desiredX, desiredZ, this.velocity) * dt;
     const dx = desiredX - this.velocity.x;
     const dz = desiredZ - this.velocity.z;
     const distance = Math.sqrt(dx * dx + dz * dz);
