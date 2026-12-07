@@ -26,6 +26,7 @@ import { assetsReady } from './assets.js';
 import { lookIsReal } from './look.js';
 import { watchShadeRig } from './entities/shaderig.js';
 import { watchWardenRig } from './entities/wardenrig.js';
+import { wireRigCues } from './entities/rigcues.js';
 import { createWardenGroundView } from './groundview.js';
 import {
   createRenderer, createScene, createCamera, createToonGradient, resizeView, watchContextLoss,
@@ -235,6 +236,12 @@ export async function bootWorld({
   objective = createObjective({
     map, emitter, detection, ai: wardenAI, gadgets,
     respawnShade: (target, spawn) => deathCam.respawnShade(target, spawn),
+  });
+  // R1d: what the real figures act out that is not locomotion: the plant, the reload, a hit.
+  wireRigCues({
+    emitter, shade, warden,
+    planting: () => objective.round.plantProgress > 0,
+    reloading: () => combat.weapon.reloading,
   });
 
   // The HUD, the scoreboard, the menu and the briefing, and what their

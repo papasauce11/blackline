@@ -30,6 +30,9 @@
  * Warden's state as a clip-map key, plays it and steps the mixer. It reads the
  * state and writes nothing of the simulation's.
  *
+ * **The reload and the flinch** (R1d): `Pistol_Reload` while combat's reload clock runs, and
+ * `Hit_Knockback` once over whatever plays when he is hit (rigcues.js) or stunned (`stun`).
+ *
  * **The helmet** (R1c) goes on the figure's `Head` bone as the files attach
  * (`wearHeadgear`), in the figure's own materials, so it leaves with the rig.
  *
@@ -68,13 +71,18 @@ export function locomotionScale(clip, speed) {
   return Math.min(R.timeScaleClamp.max, Math.max(R.timeScaleClamp.min, speed / natural));
 }
 
-/** The clip-map key for what the Warden is doing: the states a player sees her in. */
+/**
+ * The clip-map key for what the Warden is doing: the states a player sees her in.
+ * The reload clock is `combat`'s, not hers: `warden.rigCues.reloading` (rigcues.js,
+ * boot's wiring) reads it, and a run does not stop to reload (the sprint wins).
+ */
 export function wardenClipState(warden) {
   if (warden.ragdolled || warden.state === WARDEN_STATE.DEAD) return 'death';
   if (warden.state === WARDEN_STATE.STUNNED) return 'stunned';
   if (warden.state === WARDEN_STATE.AIR) return 'fall';
-  if (warden.ads) return 'aim';
   const band = warden.movementBand;
+  if (band !== 'sprint' && warden.rigCues && warden.rigCues.reloading()) return 'reload';
+  if (warden.ads) return 'aim';
   if (band === 'sprint') return 'sprint';
   return band === 'walk' ? 'walk' : 'idle';
 }
@@ -146,6 +154,10 @@ export function attachWardenRig(warden, figure, rifleModel = null) {
       muzzle.getWorldPosition(target);
       return true;
     },
+    /** A hit or a stun lands on him: the flinch clip, once, over whatever plays. */
+    flinch() {
+      if (lookIsReal()) figure.flinch('hit');
+    },
     tick(wallDt, who) {
       if (!lookIsReal()) return;
       figure.play(wardenClipState(who));
@@ -191,7 +203,7 @@ export async function watchWardenRig(warden, gradientMap) {
     ]).then(([gltf, clips, rifle]) => {
       const figure = createRigFigure({
         scene: gltf.scene, animations: (clips || gltf).animations, height: R.height,
-        clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, gradientMap,
+        clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, flinchFade: R.flinchFade, gradientMap,
         palette: { tint: CONFIG.palette.wardenOrange, outlineWidth: R.outlineWidth },
       });
       wearHeadgear(figure, buildHelmet, R.headgear);

@@ -182,6 +182,8 @@ export class Warden {
 
   /** Stun for a duration (taser, stun grenade). No movement, no fire. */
   stun(duration) {
+    // R1d: the real figure reels once, over the stunned pose it is about to hold.
+    if (this._rig) this._rig.flinch();
     this.stunTimer = Math.max(this.stunTimer, duration);
     this.state = WARDEN_STATE.STUNNED;
     this.velocity.x = 0;

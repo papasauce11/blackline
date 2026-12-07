@@ -26,6 +26,11 @@
  * crouch squash on its own root, so the crouch clip is the whole lowering.
  * While the file loads `shade._rigPending` is the promise a check awaits.
  *
+ * R1d: the plant is a kneel (`shade.rigCues.planting`, wired by rigcues.js; the Shade plants,
+ * the Warden defuses), a hit is a flinch, and at rest the body keeps its world facing when
+ * the camera turns and then eases round to follow it. The mesh's yaw is the camera's, so
+ * without this every mouse flick spins the body instantly.
+ *
  * R1c: the hood goes on the figure's `Head` bone as the file attaches
  * (`wearHeadgear`), under the rig's root, so it comes and goes with the rig.
  *
@@ -63,6 +68,8 @@ export function shadeClipState(shade, landing) {
   }
   if (landing > 0) return 'land';
   const moving = shade.speed > 0.2;
+  // On her knees at the charge: while the plant's hold runs and she is not travelling.
+  if (!moving && shade.rigCues && shade.rigCues.planting()) return 'interact';
   if (shade.crouching) return moving ? 'crouchWalk' : 'crouch';
   const band = shade.movementBand;
   if (band === 'sprint') return 'sprint';
@@ -85,6 +92,12 @@ export function attachShadeRig(shade, figure) {
   // The rig's yaw on the mesh's facing: 0 at rest, the travel heading's
   // difference from the camera's while it runs (R1b).
   let turn = 0;
+  // The yaw the mesh had last frame, so a change is the camera's, and whether a small
+  // flick at rest is being held (R1d).
+  let lastYaw = shade.yaw;
+  let lastX = shade.position.x;
+  let lastZ = shade.position.z;
+  let holding = false;
   const apply = (name) => {
     const real = name === 'real';
     for (const { child, visible } of children) child.visible = real ? false : visible;
@@ -103,7 +116,7 @@ export function attachShadeRig(shade, figure) {
   const handle = {
     figure,
     tick(wallDt, who) {
-      if (!lookIsReal()) return;
+      if (!lookIsReal()) { lastYaw = who.yaw; lastX = who.position.x; lastZ = who.position.z; return; }
       const air = who.state === SHADE_STATE.AIR;
       if (wasAir && !air) landing = R.landSeconds;
       wasAir = air;
@@ -117,11 +130,30 @@ export function attachShadeRig(shade, figure) {
       // eased, and never written to the capsule's yaw.
       const free = !who.ragdolled && (who.state === SHADE_STATE.GROUND || air || who.state === SHADE_STATE.SLIDE);
       const want = free && who.speed > R.turn.minSpeed ? wrap(Math.atan2(-who.velocity.x, -who.velocity.z) - who.yaw) : 0;
-      const gap = wrap(want - turn);
+      // At rest the mesh's yaw is the camera's, and the rig is a child of it: hold the
+      // world facing by turning against the camera's change, then ease on as below. A
+      // flick that leaves the body within `restDead` is held where it stands.
+      // A respawn is not the camera turning: a body put somewhere else keeps what it did.
+      const teleported = Math.hypot(who.position.x - lastX, who.position.z - lastZ) > R.turn.teleport;
+      const dy = wrap(who.yaw - lastYaw);
+      lastYaw = who.yaw;
+      lastX = who.position.x;
+      lastZ = who.position.z;
+      const resting = free && who.speed <= R.turn.minSpeed;
+      if (resting && dy !== 0 && !teleported) {
+        turn = wrap(turn - dy);
+        holding = Math.abs(turn) <= R.turn.restDead;
+      }
+      if (!resting || Math.abs(turn) > R.turn.restDead) holding = false;
+      const gap = holding ? 0 : wrap(want - turn);
       const rate = Math.max(-R.turn.rate, Math.min(R.turn.rate, gap * R.turn.rate)) * wallDt;
       turn = wrap(turn + (Math.abs(rate) > Math.abs(gap) ? gap : rate));
       figure.root.rotation.y = R.turn.facing + turn;
       figure.update(wallDt);
+    },
+    /** A hit lands on her: the flinch clip, once, over whatever plays. */
+    flinch() {
+      if (lookIsReal()) figure.flinch('hit');
     },
     /**
      * Called by updateVisual once the mesh's squash is written: the rig is
@@ -159,7 +191,7 @@ export async function watchShadeRig(shade, gradientMap) {
     pending = Promise.all([cloneModel(R.model), R.clips ? loadModel(R.clips) : null]).then(([body, clips]) => {
       const figure = createRigFigure({
         scene: body.scene, animations: (clips ?? body).animations, height: R.height,
-        clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, gradientMap, locomotion: R.locomotion,
+        clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, flinchFade: R.flinchFade, gradientMap, locomotion: R.locomotion,
       });
       wearHeadgear(figure, buildHood, R.headgear);
       attachShadeRig(shade, figure);

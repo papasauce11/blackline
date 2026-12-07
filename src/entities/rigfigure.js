@@ -28,6 +28,13 @@
  * clip name the file does not hold is a throw at creation - a T-pose that
  * nobody saw is the failure this refuses.
  *
+ * **A flinch** (R1d) is an overlay, not a state: `flinch(state)` plays that row's clip
+ * once, fading in over `flinchFade`, over whatever is playing, and fades back out so the
+ * last `flinchFade` of it is the state's clip again. The state's own action keeps its
+ * time and its fades; only its `weight` is traded for the flinch's (the mixer
+ * normalises, so the two always sum to one). A second flinch while one plays is
+ * dropped: a burst of hits must not restart the clip on every round.
+ *
  * **Pace.** With a `locomotion` table the playing clip's timeScale follows the
  * ground speed it is given (`setGroundSpeed`), so the feet keep up with the body.
  *
@@ -96,7 +103,7 @@ function createBodyMaterial({ gradientMap, map, tint, rim }) {
  * @param {THREE.Texture} o.gradientMap
  * @param {{tint?: number, outlineWidth?: number}} [o.palette]
  */
-export function createRigFigure({ scene, animations, height, clipMap, fadeSeconds = 0.2, gradientMap, palette = {}, locomotion = null }) {
+export function createRigFigure({ scene, animations, height, clipMap, fadeSeconds = 0.2, flinchFade = 0.08, gradientMap, palette = {}, locomotion = null }) {
   // The names first: nothing is built for a map that cannot be played.
   const rows = {};
   const clips = new Map(animations.map((clip) => [clip.name, clip]));
@@ -174,6 +181,13 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
   let current = null;
   let currentState = null;
   let currentClip = null;
+  // The flinch playing, if one is: its action, its age and its length in wall seconds.
+  let shot = null;
+  const endShot = () => {
+    shot.action.stop();
+    if (current) current.weight = 1;
+    shot = null;
+  };
 
   const figure = {
     root,
@@ -199,6 +213,8 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
       // Two states on one clip (the climb's stand-ins) carry on; a restart would pop.
       if (next === current) { currentState = key; currentClip = row.clip; return; }
       next.reset();
+      // A flinch in flight may have traded this action's weight away the last time it played.
+      next.weight = 1;
       next.play();
       if (current && current !== next) next.crossFadeFrom(current, fadeSeconds, false);
       current = next;
@@ -214,7 +230,39 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
       const natural = locomotion?.speeds[currentClip];
       current.timeScale = natural ? Math.min(locomotion.maxScale, Math.max(locomotion.minScale, speed / natural)) : 1;
     },
+    /**
+     * Play `state`'s clip once over the current one (a hit, a stun). False when
+     * the map has no such row (a synthetic figure's), one is already playing, the figure is dead, or the clip is the very action
+     * the state is on (one action cannot be both layers).
+     */
+    flinch(state) {
+      const row = rows[state];
+      if (!row) return false;
+      if (shot || currentState === 'death') return false;
+      const action = mixer.clipAction(clips.get(row.clip));
+      if (action === current) return false;
+      action.setLoop(THREE.LoopOnce, 1);
+      action.clampWhenFinished = true;
+      action.reset();
+      action.weight = 0;
+      action.play();
+      shot = { action, age: 0, length: action.getClip().duration / (action.timeScale || 1) };
+      return true;
+    },
+    /** The clip a flinch is playing, or null. */
+    flinching() {
+      return shot ? shot.action.getClip().name : null;
+    },
     update(wallDt) {
+      if (shot) {
+        shot.age += wallDt;
+        if (shot.age >= shot.length || currentState === 'death') endShot();
+        else {
+          const w = Math.min(1, shot.age / flinchFade, (shot.length - shot.age) / flinchFade);
+          shot.action.weight = w;
+          if (current) current.weight = 1 - w;
+        }
+      }
       mixer.update(wallDt);
     },
     bone(name) {

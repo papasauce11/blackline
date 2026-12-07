@@ -522,6 +522,8 @@ export const CONFIG = {
       fadeSeconds: 0.2,
       /** Seconds the landing clip is held after the fall ends, before the ground's own state takes over. */
       landSeconds: 0.45,
+      /** Seconds a flinch fades in over the state's clip and out again (R1d); the clip's own length is Hit_Chest's 0.33s. */
+      flinchFade: 0.08,
       /** Metres the inverted-hull outline stands off the skinned body, along the normal after skinning: `FIGURE.outline`'s width, 4mm. */
       outlineWidth: 0.004,
       /**
@@ -537,8 +539,9 @@ export const CONFIG = {
        * `walk` is the jog, because `walkSpeed` is 3.5m/s; `Walk_Loop` is in
        * the file for a slower gait nobody asks for yet. `slide` is
        * `Slide_Loop` alone: `Slide_Start` and `Slide_Exit` need the edges the
-       * state machine does not give a picture. `hit` and `interact` have no
-       * Shade state naming them yet (the defuse holds a stand, R-later).
+       * state machine does not give a picture. R1d: `interact` is the plant's
+       * hold (the Shade plants, the Warden defuses; `rigcues.js` says when) and
+       * `hit` is played once over whatever plays when she takes damage.
        */
       clipMap: {
         idle: 'Idle_Loop',
@@ -584,6 +587,14 @@ export const CONFIG = {
         rate: 12,
         /** Horizontal metres a second below which the rig faces where the mesh does. */
         minSpeed: 0.5,
+        /**
+         * At rest the camera's turn does not carry the body (R1d): it keeps its world
+         * facing and then eases round at `rate`. A flick that leaves it within this many
+         * radians of the camera is held where it stands and the body does not follow.
+         */
+        restDead: 0.35,
+        /** Metres in one frame past which a move is a respawn and not a walk: the yaw it carries is not the camera's turn. */
+        teleport: 0.5,
         /** The rig's yaw on the mesh at rest: the model faces +Z and the Shade's forward is -Z (the file's ball_l sits 0.14m in front of foot_l, in +z). */
         facing: Math.PI,
       },
@@ -617,6 +628,8 @@ export const CONFIG = {
     realWarden: {
       model: 'assets/models/quaternius-mannequin-male.glb',
       clips: 'assets/models/quaternius-clips.glb',
+      /** Seconds a flinch fades in and out over the state's clip (R1d); Hit_Knockback is 0.83s. */
+      flinchFade: 0.08,
       /** The capsule's standing height (`warden.standHeight`); a check holds the two together. */
       height: 1.95,
       fadeSeconds: 0.2,
@@ -697,6 +710,9 @@ export const CONFIG = {
         aim: 'Pistol_Aim_Neutral',
         fall: 'Jump_Loop',
         stunned: { clip: 'Hit_Chest', loop: false, clamp: true },
+        // R1d: combat's reload clock (1.67s of clip against reloadTime 2.2: the last pose holds), and the flinch played once over any state.
+        reload: { clip: 'Pistol_Reload', loop: false, clamp: true },
+        hit: { clip: 'Hit_Knockback', loop: false, clamp: true },
         death: { clip: 'Death01', loop: false, clamp: true },
         fallback: 'Pistol_Idle_Loop',
       },
