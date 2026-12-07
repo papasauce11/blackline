@@ -29448,3 +29448,61 @@ target is disposed. `lookatmos.js` never names a size at all; it passes the look
 
 **What was left.** The frame cost, above, for the bench and for R10. **D141** asks Josh how
 dark the real look should be, which is the other half of what R3 found and is his under D84.
+
+## Record batch: R2a and R3b verified (2026-12-06, the 17:00 run)
+
+The run's verify, the full two-run suite on both maps at `081f0e7`, **exit 0 `suite: OK`**,
+19:40-21:20, **100 minutes** against P28's 120.
+
+| | plant run 1 | plant run 2 | yard run 1 | yard run 2 |
+|---|---|---|---|---|
+| passed | 309 | 309 | 291 | 291 |
+| failed | 1 | 1 | 1 | 1 |
+| not for this map | 10 | 10 | 28 | 28 |
+| wall | 1,701,198ms | 1,691,130ms | 1,241,754ms | 1,247,347ms |
+| of it the pipeline tail (F11) | 530,307ms | 545,240ms | 434,277ms | 441,412ms |
+
+`flaky` **empty** with `flakyMeasured` true and two runs a map; `consoleErrors` 0; `expectedRed`,
+`unexpectedGreen`, `skipped`, `skipsWithheld`, `benchDropsWithheld`, `otherRunners` all empty. The
+one failure a run is the benched `the-frame-budget-holds-everywhere-not-just-at-site-a`, which
+SwiftShader cannot be asked (88-904ms a worst viewpoint against an 8.33ms ceiling, on one sample
+and not a median) - the same by-design red as every gate since H140, and not in the summary's `red`
+list. Run-pair spread (F16) **1%** on the plant and **0%** on the yard.
+
+**The count moved by exactly one a map** - 308 to 309 and 290 to 291 - which is R2a's new check and
+nothing else. R3b added no check; it added three clauses to R3's.
+
+**Both jobs read identically on both runs of a map, which is the part worth keeping.** R3b's edge:
+*the shadow's edge is 5px real against 19px classic over steps of 9/16 luma in a 1280x720 buffer* on
+the plant, and *4px real against 3px classic* on the yard, both at `Basic` with the key map at twice
+the preset - the figures the subset measured, reproduced four times in a full suite. R2a's flash:
+*real flash 0.000m from the muzzle (tolerance 0.15), 1.42m from the eye's place* on three of the four
+runs and **1.41m on the fourth**, which is the only digit that moved anywhere in 1,200 checks. Both
+capsules are bit-identical to the subset runs' to six decimals.
+
+**Two things the verify said that are not about this batch.**
+
+- The ceiling line reads *15 modules within 50 of 600, nearest `src/tests/difficulty.js` at 600 (0
+  left)* on all four runs. That file is **already H157** and needs no new queue line, which is also
+  the only answer P28 allows during Block R. The tighter number the line does not print is
+  `src/tests/breathcensus.js` at **599**, one line, which R2a's single census row took it to - so the
+  next Block R job that owes a census row must take a line out of that file or split it (H145). That
+  is in HANDOFF's Next job row, because it is a wall a brief walks into rather than a job.
+- **H172 did not recur in eight runs** - the gate's four at `f7bb1cf` and the verify's four here. It
+  stays one filed line, unopened (P28), and nothing was reverted for it.
+
+**H168 bit four times on 2026-12-06, three of them in this run alone and from three different
+runners**: R2a's break-2 runner, R3b's first probe runner and R3b's proof-subset runner (which
+flagged itself), after one runner in Josh's session re-sent its report three times. Every replay
+cost context and none caused a wrong action, because a report carries its own numbers and can be
+matched against what was already acted on. The failure mode to write down is not the duplicate, it
+is a **stale** report read as a live one: R3b's probe replay arrived about 25 minutes after the
+config it had measured was changed and changed back, so its *"2048 is not borne out"* line reads as a
+current objection to a tree that no longer existed. **A replayed report is identifiable by its
+numbers, not by its wording.** No reorder of the hygiene queue is proposed - nothing in it is taken
+during Block R, so promoting H168 would change nothing this side of R10.
+
+**The run.** Started 17:10. The gate ran 17:12-18:50 and stood as the previous batch's verify (99
+minutes, `f7bb1cf`). The hour (D79) ran 18:51-19:39: **48 minutes**, one builder, two jobs landed.
+The verify ran outside it. Three worktrees were removed at the close, including R0's directory, which
+had refused removal all run because the suite's own Chrome held it.
