@@ -4,9 +4,8 @@
  * Which look the game draws (D139, P27). `classic` is the procedural figures
  * and the E-block materials that every calibrated check was written against;
  * `real` is Block R's: the CC0 figures and their clips, the textures, the
- * fog and the hard shadows. The page opens in `classic` until R10 flips the
- * default, and `?look=real` opens it in `real`, so the live site shows a
- * Block R job the day it lands without moving a single calibrated check.
+ * fog and the hard shadows. R10 flipped the default to `real` (D145);
+ * `?look=classic` still opens `classic` until R11 deletes it.
  *
  * The look switches at runtime as well, through `setLook`, because a Block R
  * check has to assert the real look inside the one suite page and then hand
@@ -23,12 +22,16 @@
 
 const LOOKS = Object.freeze(['classic', 'real']);
 
-/** The look a query string asks for: `real` only when it says so. */
+/** The look a page opens in when its query string does not say (R10, D145). */
+const DEFAULT_LOOK = 'real';
+
+/** The look a query string asks for: `classic` or `real` when it says so, else the default. */
 export function lookFromQuery(search) {
   try {
-    return new URLSearchParams(search || '').get('look') === 'real' ? 'real' : 'classic';
+    const asked = new URLSearchParams(search || '').get('look');
+    return LOOKS.includes(asked) ? asked : DEFAULT_LOOK;
   } catch {
-    return 'classic';
+    return DEFAULT_LOOK;
   }
 }
 
