@@ -34,6 +34,11 @@
  *     the first frames of this job: "the body is inside the crate". The deepest
  *     vertex, its bone and the hold-off at the hang are printed.
  *
+ * (f) at the full hang each arm is nearly straight: the elbow's interior angle (upper arm
+ *     to forearm) is at least `ELBOW_STRAIGHT` degrees on both arms, the palms still on the
+ *     lip (a). Josh, on R12's climb frames: "Arms should be straighter in full hang" (D146).
+ *     Grab and pull-up keep their bent arms; only the hang is read.
+ *
  * The distances are printed, not only judged. If the mannequin's arms cannot
  * reach the lip at a full hang, (a) reports the residual: moving the body to
  * meet it is a feel call (R12), not this check's. On a map with no hangable
@@ -49,6 +54,8 @@
  * stand-in clip puts them); (c) and (d) cannot move, since nothing is written
  * and the capsule is untouched. (b) then reads the clip's own elbows, which
  * nobody has measured: it is the clause to watch when the break is made.
+ * **(f)'s break is the old seat:** the `if (!pulling) {` that slides the hanging rig along the
+ * edge to its hands in `rigreach.js` (the one with `off`) to `if (false) {` reds (f) and nothing else.
  * **(e)'s break is the old lean:** `clipMap.grab` and `clipMap.hang` back to
  * `{ clip: 'ClimbUp_1m', loop: false, clamp: true }` and `reach.hold.most` 0 (no
  * hold-off) red (e) at the hang: the probe read the head 0.126m and the hood
@@ -94,6 +101,9 @@ const ARM_SAME = 1e-2;
 /** (d) the most a capsule number may differ from classic's. */
 const SAME = 1e-9;
 
+/** (f) degrees: the least an elbow's interior angle may be at the full hang (a locked arm is 180; `reach.stretch` stops one at 168). */
+const ELBOW_STRAIGHT = 165;
+
 /** (e) metres a vertex of the drawn body may be inside the solid it climbs. */
 const BODY_INSIDE = 0.01;
 /** (e) the bones whose flesh is on the lip by design: the forearms, the hands and the fingers. */
@@ -131,6 +141,12 @@ function read(rig, shade, ledge) {
     out.slack = Math.min(out.slack, span - upper.distanceTo(target));
     const elbow = world(figure.bone(`lowerarm_${side}`));
     out.elbows[side] = elbow.y < ledge.topY ? elbow.clone().sub(new THREE.Vector3(ledge.hitX, 0, ledge.hitZ)).dot(dir) : -Infinity;
+  }
+  // The elbow's interior angle, degrees: the upper arm's direction from the elbow against the forearm's.
+  out.angles = {};
+  for (const side of ['l', 'r']) {
+    const elbow = world(figure.bone(`lowerarm_${side}`));
+    out.angles[side] = THREE.MathUtils.radToDeg(world(figure.bone(`upperarm_${side}`)).sub(elbow).angleTo(world(figure.bone(`hand_${side}`)).sub(elbow)));
   }
   out.leftOnLeft = world(figure.bone('upperarm_l')).sub(world(figure.bone('upperarm_r'))).dot(left) > 0;
   return out;
@@ -309,6 +325,13 @@ export function register(debugTools) {
           }
           if (!got.leftOnLeft) problems.push(`(a) at the ${phase} the mannequin's _l shoulder is not on the body's left as it faces the wall`);
           notes.push(phase === 'pullup' ? `${words} (last reachable frame, at ${(real.pullProgress * 100).toFixed(0)}% of the pull-up)` : words);
+        }
+
+        // (f) At the full hang both arms are nearly straight.
+        const stretched = real.reads.hang?.angles;
+        if (stretched) {
+          for (const side of ['l', 'r']) if (!(stretched[side] >= ELBOW_STRAIGHT)) problems.push(`(f) at the full hang the ${side} elbow is bent to ${stretched[side].toFixed(1)} degrees, want at least ${ELBOW_STRAIGHT}`);
+          notes.push(`(f) hang elbows ${stretched.l.toFixed(1)} (l) / ${stretched.r.toFixed(1)} (r) degrees`);
         }
 
         // (e) The drawn body is out of the solid it climbs, every frame of each phase.

@@ -389,6 +389,17 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       const leftSign = at(arms.l.upper).sub(at(arms.r.upper)).dot(edge) >= 0 ? 1 : -1;
       const palms = {};
       for (const side of SIDES) palms[side] = lip.clone().addScaledVector(edge, (side === 'l' ? leftSign : -leftSign) * cfg.spread);
+      // Hanging, the body hangs under its hands: slid along the edge, parallel to the face and so
+      // clear of the wall, until each shoulder is as far from its palm along the lip as the other.
+      // The lift below is the larger need of the two arms, so a body hung off-centre of its hands
+      // lifts to the far arm's reach and leaves the near arm short of straight (a 1.5% slack is
+      // a 160 degree elbow); centred, one lift straightens both. Josh, 2026-12-07 (D146): "Arms
+      // should be straighter in full hang".
+      if (!pulling) {
+        const off = SIDES.reduce((sum, side) => sum + palms[side].clone().sub(at(arms[side].upper)).dot(edge), 0) / SIDES.length;
+        figure.root.position.add(toParent(edge.clone().multiplyScalar(off * weight)));
+        figure.root.updateWorldMatrix(true, true);
+      }
       // A hanging body is stretched: where the arms fall short of the lip at full reach the
       // drawn rig rises to meet it, by the shortfall (at most `lift`) and by the weight, as the
       // hands take hold. The capsule and `hangDrop` are untouched; this is only where the
