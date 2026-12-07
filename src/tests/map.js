@@ -11,7 +11,7 @@
 
 import { CONFIG } from '../config.js';
 import { classifyReach } from '../physics.js';
-import { activeQuality, qualityPreset } from '../quality.js';
+import { activeQuality, keyShadowMapSize } from '../quality.js';
 
 export function register(debugTools) {
   debugTools.registerAutoTest({
@@ -36,8 +36,10 @@ export function register(debugTools) {
       // gate happens to be pinned to - which is the first thing the first run
       // of the suite at another level found. Reading the preset is also strictly
       // stronger: it now catches a level that failed to apply its shadow map,
-      // which the constant could never see.
-      const want = qualityPreset().shadowMapSize;
+      // which the constant could never see. And the look's half (R10c): the real
+      // look's map is the preset's times `shadowMapScale`, which the one owner
+      // answers, so this holds on a page opened in either look.
+      const want = keyShadowMapSize();
       const mapOk = size.x === want && size.y === want;
       return {
         pass: casters === 1 && pointCasters === 0 && mapOk,
