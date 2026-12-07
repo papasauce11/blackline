@@ -224,6 +224,7 @@ const POSED = [
   },
   { module: 'cameraease.js', reach: 'none', proof: 'camera', note: 'R8. Runs a sprinted vault and mantle and reads the camera rig\'s world position, the drawn feet and the capsule after every `updateVisual`, and the boom\'s recovery time standing still: the pivot is the smoothed position less the smoothed half-height plus `cam.up`, plus the dip and the bob, and `pose.lift` is not in it - the `camera` proof, as crouchcam.js has it' },
   { module: 'rigfigure.js', reach: 'none', proof: 'root', note: 'R1a. Drives the Shade through its states in the real look and reads the RIGGED figure\'s clip, `hand_r` rotation and mixer weights, the capsule\'s position, and the figure\'s own materials: the breath and the gait are written on the procedural limb groups, which the look hides, and not on a bone of the rig, so neither phase has a pose to move in anything it reads' },
+  { module: 'wardenrig.js', reach: 'none', proof: 'root', note: 'R2a. The same driver on the WARDEN, on the same synthetic figure: drives her through her states in the real look and reads the active clip, the rotation of `hand_r`, the rig rifle muzzle in the world, the capsule position and the materials the figure owns. The breath and the gait are written on the procedural limb groups, which the look hides, and the rig root is their sibling under `warden.mesh` rather than their child, so neither phase reaches a bone of the rig or the rifle hung off one - the `root` proof, as rigfigure.js has it' },
   {
     module: 'crouchfeet.js',
     reach: 'none',
