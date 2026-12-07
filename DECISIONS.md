@@ -217,6 +217,23 @@ Josh, in his second session of 2026-12-06, answered three of D139's open questio
 
 ## Provisional — done as recommended, override any time
 
+### D144 — the plant's north duct is read against a crate darkened in the real look, not against a darkened duct (2026-12-07, the 17:00 run)
+Taken by the lead; a styling detail, not Josh's ground to decide but his to
+overrule — he has R14's frames. **Why it came up:** D141's lighter fill lifted
+the route crate `stack-hall-mid`, which is the whole surround of the plant's
+north duct mouth, from 65 to 130 of 255, and `every-vent-mouth-reads-by-contrast-from-its-approach`
+asks 0.25 of a mouth against its approach. The mouth fell to 0.24. **Options
+measured:** darken the duct (scales 0.35 / 0.30 / 0.25 give the (from)
+approach 0.03 / 0.01 / 0.07 — it needs about 0.1, which drops the (to)
+approach to about 0.21: no scale passes both); cut the fill back (the mouth
+has no room on a real page even at the old fill, and D141's 30-35 would go);
+lower the floor (never — the floor is the rule). **Taken:** the crate alone,
+scaled 0.12 under `real` (`CONFIG.lookTextures.dim`), classic untouched. The
+mouth reads 0.41 and the other eight are unchanged. The crate becomes a dark
+olive that still reads as a lit route stage by its own emissive, which is what
+a player needs from it. One config line if Josh wants it back.
+decided: — (the lead's, provisional; override any time)
+
 ### D132 — K16c holds the advance at a sharp bend whose cut is blocked, because no angle tells the failing bend from the rest (2026-12-04, Josh's session)
 Taken by the lead; not Josh's ground (it changes where the AI walks, not a feel he set). **Measured first**, as the entry and P22 asked, over clause (d)'s own stands driven with the stock follower: almost every bend of 20 degrees or more strays 0.26-0.39m because the body cuts the 0.9m arrive radius at 2.5-3 m/s, and none of them is late or pins, except **one** - the plant's 55-degree bend at (17.25, 5.25), 9.15s against 8.5s with 2 stuck re-paths. Speed and heading error at the advance are the same for it as for the bends that pass, and an angle alone would touch 58 plant and 104 yard bends to fix one. **What sets it apart is that the straight line from the body to the next point runs into the wall** when the follower moves on. So the follower keeps aiming at the corner while that chord is blocked **and** the bend is sharper than `bendHoldDegrees` 50, and advances once the chord clears or the body is within `bendReachRadius` 0.3m (both PROVISIONAL). The angle only trims the held set (4 plant bends, 44 yard); the blocked chord does the fixing. In the prototype: 200/200 plant and 337/337 yard, 0 stuck re-paths, the failing leg 3.27s. Not P22's refused global gate change and not P20's refused planner slack. It moves the Warden's end in `plant.json` by 1.02m (a 130-degree bend held at step 0), so that fixture is re-recorded under P23, and the yard's does not move. **K16b's open seam** (`followMovingSpeed` 0.3 inside the 0.14-0.31 m/s wall-shuffle band) is moot for these stands - the shuffle only exists after a pin, and with the hold no leg pins - but there is still no test of "moving" that is not a speed. Overrule: a different angle, or no angle (the plain blocked-chord hold also fixes both maps, holding 6 plant and 76 yard bends).
 
