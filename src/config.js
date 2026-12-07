@@ -378,12 +378,6 @@ export const CONFIG = {
      * the fog's own colour - felt, with the far side of a room still read.
      * `keyScale`, `hemisphereScale` and `fillScale` multiply the map's own
      * intensities, so the rig's balance (`maps/*data.js`) stays the map's.
-     *
-     * D141 option 2 (R14): a little lighter, about x1.3 on the mean luma, from
-     * the fill alone - the key, the exposure and the grade's lift are the hard
-     * edge and the dark, and stay. The map's own ambient is small beside its
-     * lamps (a 0.25 hemisphere and a 0.21 fill against lamps of 26), so the
-     * scales are large: 0.45 and 0.6 became 4.5 and 6.0.
      */
     plant: {
       fogColor: 0x141a18,
@@ -391,8 +385,8 @@ export const CONFIG = {
       background: 0x141a18,
       keyColor: 0xa4bdb0,
       keyScale: 1.25,
-      hemisphereScale: 4.5,
-      fillScale: 6.0,
+      hemisphereScale: 0.45,
+      fillScale: 0.6,
     },
     /** The yard: moonlight, blue-white and hard; the sky's fill is cut harder because the masts, not the sky, are what light a site. */
     yard: {

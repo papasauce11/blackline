@@ -36,7 +36,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { look, setLook } from '../look.js';
-import { createLens, meanLuma, quiesce } from './pixels.js';
+import { createLens, quiesce } from './pixels.js';
 
 const N = CONFIG.lookAtmosphere;
 
@@ -85,18 +85,6 @@ const REAL_EDGE_HARD = 8;
  * so the two are equal on the yard and the plant's 4px is the grade's contrast.
  */
 const NO_SOFTER = 2;
-/**
- * R14, D141 option 2: the real plant's mean luma (0..255, the whole frame, from
- * the stand's own eye) is held to this band. Josh took "a little lighter":
- * the fill goes up so cover, edges and the far side of a room read without a
- * lamp on them, and the key, the exposure and the grade's lift do not move
- * (they are what make the hard edge, and lifting the whole picture is option
- * 3). Measured at this eye (a dark floor, 6m up; D141's 23-26 was another view):
- * 10.35 before, 13.5 after - the same x1.3 - and the band is 12 to 15.5. Under the
- * floor the plant is back to crushed; over the ceiling it has drifted toward
- * option 3. The yard is unchanged and skips.
- */
-const PLANT_MEAN_LUMA = [12, 15.5];
 
 export const luma = (frame, i) => 0.2126 * frame[i] + 0.7152 * frame[i + 1] + 0.0722 * frame[i + 2];
 
@@ -255,7 +243,6 @@ export function register(debugTools) {
       let realEdge = null;
       let classicA = null;
       let real = null;
-      let realMean = null;
       try {
         let tried = 0;
         for (const candidate of standsFor(h, key)) {
@@ -304,9 +291,7 @@ export function register(debugTools) {
         // (b) the shadow's edge is hard.
         if (stand) {
           lens.grab(); // the real look's programs compile on their first draw
-          const realFrame = lens.grab();
-          realEdge = edgeWidth(realFrame, lens.width, lens.height);
-          realMean = meanLuma(realFrame);
+          realEdge = edgeWidth(lens.grab(), lens.width, lens.height);
           const scale = (lens.width / 1280) * (1024 / key.shadow.mapSize.x);
           const ceiling = Math.ceil(REAL_EDGE_CEILING * scale);
           if (realEdge.px === null) problems.push(`no shadow edge in the real frame (a ${realEdge.span.toFixed(1)} luma step, want ${MIN_STEP})`);
@@ -314,10 +299,6 @@ export function register(debugTools) {
           else if (realEdge.px > REAL_EDGE_HARD * (lens.width / 1280)) problems.push(`the real shadow edge is ${realEdge.px}px wide, hard ceiling ${Math.ceil(REAL_EDGE_HARD * (lens.width / 1280))} (${REAL_EDGE_HARD} at 1280)`);
           if (classicEdge.px === null) problems.push(`no shadow edge in the classic frame (a ${classicEdge.span.toFixed(1)} luma step, want ${MIN_STEP})`);
           else if (realEdge.px !== null && realEdge.px > classicEdge.px + NO_SOFTER) problems.push(`the real edge (${realEdge.px}px) is softer than classic's (${classicEdge.px}px)`);
-          // R14: the plant's real picture is a little lighter than it was (D141).
-          if (h.map.id === 'plant' && (realMean < PLANT_MEAN_LUMA[0] || realMean > PLANT_MEAN_LUMA[1])) {
-            problems.push(`the real plant's mean luma is ${realMean.toFixed(1)} from the stand's eye, want ${PLANT_MEAN_LUMA[0]} to ${PLANT_MEAN_LUMA[1]} (D141)`);
-          }
         }
       } finally {
         // (c) classic comes back, and it comes back whatever threw above.
@@ -360,7 +341,6 @@ export function register(debugTools) {
         detail: problems.length === 0
           ? `${h.map.id}: fog ${cfg.fogDensity} ${new THREE.Color(cfg.fogColor).getHexString()}, ${N.shadowType} shadows, ${N.toneMapping} at ${N.exposure}, grade 1 then 0; `
             + `the shadow's edge (from ${stand.from}) is ${realEdge.px}px real against ${classicEdge.px}px classic over steps of ${realEdge.span.toFixed(0)}/${classicEdge.span.toFixed(0)} luma in a ${lens.width}x${lens.height} buffer; `
-            + (h.map.id === 'plant' ? `mean luma ${realMean.toFixed(1)} (band ${PLANT_MEAN_LUMA[0]}-${PLANT_MEAN_LUMA[1]}); ` : 'mean luma band skipped on the yard (plant only); ')
             + `classic back: fog object, background, ${lights.length} lights and ${classicA ? classicA.length : 0} bytes of pixels identical`
           : problems.join('; '),
       };
