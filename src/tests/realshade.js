@@ -143,12 +143,15 @@ export function register(debugTools) {
 
         // The attach on a runtime switch: the files load, then the figure is on the Shade.
         setLook('real');
+        // Only an attach this check waited for is its own to detach: on a real page the boot
+        // rig is put back on the Shade by the switch, with nothing pending, and stays.
+        const loaded = Boolean(shade._rigPending);
         if (shade._rigPending) {
           try { await shade._rigPending; } catch (error) { problems.push(`the attach threw: ${error?.message ?? error}`); }
         }
         const handle = shade._rig;
         if (!handle) return { pass: false, detail: `the real look did not attach a figure (${R.model ? 'the attach did not complete' : 'realShade.model is null'}); ${problems.join('; ')}` };
-        created = !found;
+        created = !found && loaded;
         const figure = handle.figure;
 
         // (a) Every name in the map is a clip of the clips file.
