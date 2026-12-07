@@ -112,6 +112,15 @@ export const luma = (frame, i) => 0.2126 * frame[i] + 0.7152 * frame[i + 1] + 0.
  * the plateaus are read a little way out from it on each side - not at the
  * frame's edges, where the vignette's own slope would be taken for the shadow's.
  * The step may run either way across the frame.
+ *
+ * R14: the plateaus are medians and the 10% and 90% points are walked out from
+ * the edge, not in from the plateau's far end. On a page that opened in the real
+ * look the dark plateau is the textured floor, 13.5 give or take 1.5 luma, and
+ * the step is a few luma deep: a mean-and-forward walk took the first bump over
+ * 10% of the step, 100px from the edge, for the foot of it (127px for an edge
+ * that rises 12 -> 23 in 8). A median is not moved by a bump and a walk from the
+ * edge cannot start on one; a soft edge is still wide, because its own slope is
+ * what the walk follows.
  */
 export function edgeWidth(frame, width, height) {
   const middle = Math.floor(height / 2);
@@ -134,17 +143,20 @@ export function edgeWidth(frame, width, height) {
     const slope = Math.abs(smooth[x + 3] - smooth[x - 3]);
     if (slope > steepest) { steepest = slope; at = x; }
   }
-  const mean = (from, to) => smooth.slice(from, to).reduce((a, b) => a + b, 0) / (to - from);
-  const left = mean(at - far, at - near);
-  const right = mean(at + near, at + far);
+  const median = (from, to) => {
+    const sorted = smooth.slice(from, to).sort((p, q) => p - q);
+    return sorted[Math.floor(sorted.length / 2)];
+  };
+  const left = median(at - far, at - near);
+  const right = median(at + near, at + far);
   const dark = Math.min(left, right);
   const span = Math.abs(right - left);
   if (span < MIN_STEP) return { px: null, dark, span };
   const flip = left > right;
   const value = (x) => (flip ? smooth[2 * at - x] : smooth[x]);
-  let x10 = at - far;
-  while (x10 < at + far && value(x10) < dark + 0.1 * span) x10++;
-  let x90 = x10;
+  let x10 = at;
+  while (x10 > at - far && value(x10) > dark + 0.1 * span) x10--;
+  let x90 = at;
   while (x90 < at + far && value(x90) < dark + 0.9 * span) x90++;
   return { px: x90 - x10, dark, span };
 }
