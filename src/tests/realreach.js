@@ -73,8 +73,14 @@ const LAND = 30;
 const SLACK = 0.1;
 /** (a) the share of the pull-up the hands must hold into, so they are not let go at its first frame. */
 const HELD_INTO = 0.05;
-/** (c) radians an arm bone may differ from the clip's. */
-const ARM_SAME = 1e-6;
+/**
+ * (c) radians an arm bone may differ from the clip's track. The floor is the reading's and not
+ * the IK's: the idle baseline, standing with no climb behind it and the IK never run, reads
+ * 6.2e-4 rad on `upperarm_r` and the landing trace blips 2-8e-4 after it has settled. The IK's
+ * own state is held exactly below (weight, held bones, lift); this catches an arm still drawn
+ * where the lip put it, which is whole radians.
+ */
+const ARM_SAME = 1e-2;
 /** (d) the most a capsule number may differ from classic's. */
 const SAME = 1e-9;
 
@@ -176,6 +182,7 @@ function climb(h, rig, spot) {
  * @returns {{worst: number, found: number}} the worst angle in radians, over `found` bones
  */
 function armsAgainstClip(rig) {
+  const rest = { weight: rig.reach.weight(), held: rig.reach.held(), lift: rig.figure.root.position.y };
   const action = rig.figure.action(rig.figure.activeClip());
   const tracks = action.getClip().tracks;
   let worst = 0;
@@ -187,7 +194,7 @@ function armsAgainstClip(rig) {
     worst = Math.max(worst, clip.angleTo(rig.figure.bone(name).quaternion));
     found++;
   }
-  return { worst, found };
+  return { worst, found, ...rest };
 }
 
 export function register(debugTools) {
@@ -214,7 +221,8 @@ export function register(debugTools) {
         if (!spot) {
           // Nothing to hang from on this map: the ground state is all there is to read.
           for (let i = 0; i < LAND; i++) frame(h, shade);
-          const { worst, found } = armsAgainstClip(rig);
+          const { worst, found, held, lift } = armsAgainstClip(rig);
+          if (held !== 0 || lift !== 0) problems.push(`standing, the IK holds ${held} bones and lifts the rig ${lift}m, want 0 and 0`);
           if (found < ARMS.length) problems.push(`standing, the clip holds a quaternion track for ${found} of the ${ARMS.length} arm bones, so the arms were not all read`);
           if (rig.reach.weight() !== 0) problems.push(`standing, the IK weight is ${rig.reach.weight()}, want 0`);
           if (worst > ARM_SAME) problems.push(`standing, an arm bone is ${worst.toExponential(1)}rad off the clip's pose, want under ${ARM_SAME}`);
@@ -239,7 +247,8 @@ export function register(debugTools) {
         }
 
         // (c) Back on the ground: the weight is spent and the arms are the clip's.
-        const { worst, found } = armsAgainstClip(rig);
+        const { worst, found, held, lift } = armsAgainstClip(rig);
+        if (held !== 0 || lift !== 0) problems.push(`(c) ${LAND} frames after the climb the IK still holds ${held} bones and lifts the rig ${lift}m, want 0 and 0 (every bone it wrote given back)`);
         if (found < ARMS.length) problems.push(`(c) the clip holds a quaternion track for ${found} of the ${ARMS.length} arm bones, so the arms were not all read`);
         if (rig.reach.weight() !== 0) problems.push(`(c) ${LAND} frames after the climb the IK weight is ${rig.reach.weight()}, want 0`);
         if (worst > ARM_SAME) problems.push(`(c) after the climb an arm bone is ${worst.toExponential(1)}rad off the clip's pose, want under ${ARM_SAME}`);
