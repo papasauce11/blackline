@@ -88,15 +88,20 @@ const NO_SOFTER = 2;
 /**
  * R14, D141 option 2: the real plant's mean luma (0..255, the whole frame, from
  * the stand's own eye) is held to this band. Josh took "a little lighter":
- * the fill goes up so cover, edges and the far side of a room read without a
- * lamp on them, and the key, the exposure and the grade's lift do not move
- * (they are what make the hard edge, and lifting the whole picture is option
- * 3). Measured at this eye (a dark floor, 6m up; D141's 23-26 was another view):
- * 10.35 before, 13.5 after - the same x1.3 - and the band is 12 to 15.5. Under the
- * floor the plant is back to crushed; over the ceiling it has drifted toward
- * option 3. The yard is unchanged and skips.
+ * D141's own 23-26 (the plant's shot frames, `npm run shot`, the mean of the
+ * five eyes) goes to 30-35, so the fill goes up so cover, edges and the far
+ * side of a room read without a lamp on them, and the key, the exposure and the
+ * grade's lift do not move (they are what make the hard edge, and lifting the
+ * whole picture is option 3). The stand's eye is a dark floor 6m up, not
+ * D141's frames, so it reads lower: the shot frames' mean went 24.1 -> 32.9 and
+ * this eye 10.35 -> 22.2 (a first try at 4.5/6.0 only reached 27.2 and 13.5 -
+ * the lift is not proportional to the fill, which is why the number was set on
+ * D141's frames and not on this eye). The band's middle, 22, is the 32 that D141
+ * asked for; 19.5 to 24 is about 29 to 35 there. Under the floor the
+ * plant is back to a little lighter than it was; over the ceiling it has
+ * drifted toward option 3. The yard is unchanged and skips.
  */
-const PLANT_MEAN_LUMA = [12, 15.5];
+const PLANT_MEAN_LUMA = [19.5, 24];
 
 export const luma = (frame, i) => 0.2126 * frame[i] + 0.7152 * frame[i + 1] + 0.0722 * frame[i + 2];
 
