@@ -40,6 +40,16 @@
  * shortfall, at most `reach.lift`, by the IK weight - presentation only, as the
  * rest of this module is.
  *
+ * **The hold-off.** The clip's body is not the body the capsule hangs as: the 1m
+ * climb stand-in leans its head and chest forward, and on the pull-up the chase
+ * lags the capsule over the top, so the drawn body went into the solid it climbs
+ * (Josh, on R12's first frames: "the body is inside the crate. The head and half
+ * the body"). Each body bone's flesh is measured off the skinned mesh at creation
+ * as a capsule in the bone's frame (`measureBody`, the hood too), and before the
+ * arms are solved the rig is moved out of the solid the shorter way - back from
+ * the face, or up over the top - to `hold.margin` clear, by the weight. The face is
+ * the solid's box side nearest the hit (`faceOf`), not the facing.
+ *
  * **The mixer skips an unchanged bone.** `PropertyMixer.apply` writes a bone only when
  * the clip's value for it has changed, so on a held clip (the climb's last pose) a
  * solved pose would stay on the bone and the next solve would start from it. The
@@ -80,7 +90,96 @@ function swing(bone, from, to) {
 }
 
 /** What a figure with no complete arms gets: the same hands, never holding. */
-const inert = { weight: () => 0, tick() {}, apply() {} };
+const inert = { weight: () => 0, held: () => 0, holdOff: () => ({ back: 0, up: 0 }), tick() {}, apply() {} };
+
+/**
+ * The face a lip is on, from the solid's own box: the vertical side nearest the point the
+ * probe met, and the way into the solid through it. The facing is not used for this, since a
+ * body that came at the wall on a slant faces across it. Without a box (none is known to
+ * lack one) the facing stands in.
+ */
+export function faceOf(ledge, dir) {
+  const face = new THREE.Vector3(ledge.hitX, 0, ledge.hitZ);
+  const box = ledge.box;
+  if (!box?.min || !box?.max) return { into: dir.clone(), face };
+  const sides = [
+    { gap: Math.abs(ledge.hitX - box.min.x), into: new THREE.Vector3(1, 0, 0) },
+    { gap: Math.abs(ledge.hitX - box.max.x), into: new THREE.Vector3(-1, 0, 0) },
+    { gap: Math.abs(ledge.hitZ - box.min.z), into: new THREE.Vector3(0, 0, 1) },
+    { gap: Math.abs(ledge.hitZ - box.max.z), into: new THREE.Vector3(0, 0, -1) },
+  ];
+  sides.sort((p, q) => p.gap - q.gap);
+  return { into: sides[0].into, face };
+}
+
+/**
+ * The bones the hold-off keeps out of the solid, each with the next bone down its chain
+ * (null: a ball about the bone's own flesh). The arms are not here: the IK puts them on the
+ * lip, and `tests/realreach.js` (b) keeps the elbows out of the wall.
+ */
+const BODY = [
+  ['pelvis', 'spine_01'], ['spine_01', 'spine_02'], ['spine_02', 'spine_03'], ['spine_03', 'neck_01'],
+  ['neck_01', 'Head'], ['Head', null],
+  ...SIDES.flatMap((s) => [[`thigh_${s}`, `calf_${s}`], [`calf_${s}`, `foot_${s}`], [`foot_${s}`, `ball_${s}`], [`ball_${s}`, null]]),
+];
+
+/**
+ * Each BODY bone as a capsule in its own frame - a segment and a radius that hold every
+ * vertex the bone carries most of (its largest skin weight), read off the skinned mesh as the
+ * file loads - so the flesh is measured from the model and never guessed. A ball bone's
+ * segment is a point at its vertices' middle. The headgear (R1c) is a ball on its bone, from
+ * its own bounding sphere. Everything is in the bone's own frame and units, so it is carried
+ * into the world by the bone however the figure is posed and scaled.
+ */
+export function measureBody(figure) {
+  figure.root.updateMatrixWorld(true);
+  const meshes = [];
+  figure.root.traverse((o) => { if (o.isSkinnedMesh && !o.userData.isOutline) meshes.push(o); });
+  const wanted = new Map();
+  for (const [name, next] of BODY) {
+    const bone = figure.bone(name);
+    if (bone) wanted.set(bone, { bone, next: next ? figure.bone(next) : null, points: [] });
+  }
+  const v = new THREE.Vector3();
+  for (const mesh of meshes) {
+    const pos = mesh.geometry.attributes.position;
+    const index = mesh.geometry.attributes.skinIndex;
+    const weight = mesh.geometry.attributes.skinWeight;
+    if (!pos || !index || !weight) continue;
+    const bones = mesh.skeleton.bones;
+    for (let i = 0; i < pos.count; i++) {
+      let best = 0;
+      for (let k = 1; k < 4; k++) if (weight.getComponent(i, k) > weight.getComponent(i, best)) best = k;
+      const entry = wanted.get(bones[index.getComponent(i, best)]);
+      if (!entry) continue;
+      v.fromBufferAttribute(pos, i);
+      mesh.applyBoneTransform(i, v);
+      entry.points.push(v.applyMatrix4(mesh.matrixWorld).clone());
+    }
+  }
+  const capsules = [];
+  for (const { bone, next, points } of wanted.values()) {
+    if (!points.length) continue;
+    const toBone = new THREE.Matrix4().copy(bone.matrixWorld).invert();
+    const local = points.map((p) => p.clone().applyMatrix4(toBone));
+    const a = new THREE.Vector3();
+    const b = next ? next.getWorldPosition(new THREE.Vector3()).applyMatrix4(toBone) : null;
+    if (!b) a.copy(local.reduce((sum, p) => sum.add(p), new THREE.Vector3()).divideScalar(local.length));
+    const end = b ?? a;
+    const line = new THREE.Line3(a, end);
+    const on = new THREE.Vector3();
+    const radius = Math.max(...local.map((p) => (a.equals(end) ? p.distanceTo(a) : line.closestPointToPoint(p, true, on).distanceTo(p))));
+    capsules.push({ bone, a, b: end, radius });
+  }
+  for (const gear of figure.gear ?? []) {
+    const bone = gear.parent;
+    if (!bone?.isBone || !gear.geometry) continue;
+    gear.geometry.computeBoundingSphere();
+    const sphere = gear.geometry.boundingSphere.clone().applyMatrix4(gear.matrix);
+    capsules.push({ bone, a: sphere.center.clone(), b: sphere.center.clone(), radius: sphere.radius });
+  }
+  return capsules;
+}
 
 /**
  * @param {{root: THREE.Object3D, bone: (name: string) => (THREE.Bone|null)}} figure a `rigfigure.js` figure
@@ -109,14 +208,73 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
     };
   }
 
+  const body = measureBody(figure);
   let weight = 0;
   let ledge = null;
+  // What the hold-off did on the last solved frame (read by `tests/realreach.js`).
+  let held = { back: 0, up: 0 };
+  // Whether the climb is in its pull-up (the body is going over the top) or still hanging.
+  let pulling = false;
+
+  /**
+   * How far the drawn body is inside the solid it climbs: each BODY capsule (both ends,
+   * with its radius) against the face it hangs from and the solid's top. A ball is inside
+   * where it is past the face's plane AND below the top; it comes out by going back from the
+   * face or up over the top, and the body takes the shorter way for all of it at once.
+   * Returns metres back (along -into) or up, one of them 0.
+   */
+  function clearance(into, face, topY, only = body) {
+    let back = 0;
+    let up = 0;
+    // The front of the body below the top: how far past the face it reaches (negative: short of it).
+    let front = -Infinity;
+    const p = new THREE.Vector3();
+    for (const { bone, a, b, radius } of only) {
+      const r = radius * new THREE.Vector3().setFromMatrixScale(bone.matrixWorld).y;
+      for (const end of a === b || a.equals(b) ? [a] : [a, b]) {
+        p.copy(end).applyMatrix4(bone.matrixWorld);
+        const past = p.clone().sub(face).setY(0).dot(into) + r + cfg.hold.margin;
+        const below = topY - (p.y - r) + cfg.hold.margin;
+        if (below > 0) front = Math.max(front, past);
+        if (past > 0 && below > 0) { back = Math.max(back, past); up = Math.max(up, below); }
+      }
+    }
+    return back <= up ? { back, up: 0, front } : { back: 0, up, front };
+  }
   // The mixer writes a bone only when the clip's value for it has changed (PropertyMixer.apply
   // skips an unchanged one), so on a held clip the solved pose would stay on the bone and the
   // next solve and the blend would start from it. What was written, and the clip's pose it
   // replaced, are kept: a bone still holding what was written gets its clip's pose back first.
   const written = new Map();
-  const bones = SIDES.flatMap((side) => ['upper', 'lower', 'hand'].map((key) => arms[side][key]));
+  // The legs: a hanging body is seated by its trunk, and a leg that would then reach the face
+  // swings back from the hip (the stand-in stands with a foot forward; a hanging one does not).
+  const LEG = /^(thigh|calf|foot|ball)_/;
+  const trunk = body.filter((c) => !LEG.test(c.bone.name));
+  const legs = SIDES.map((side) => ({
+    thigh: figure.bone(`thigh_${side}`),
+    caps: body.filter((c) => LEG.test(c.bone.name) && c.bone.name.endsWith(`_${side}`)),
+  })).filter((leg) => leg.thigh && leg.caps.length);
+  const bones = [
+    ...SIDES.flatMap((side) => ['upper', 'lower', 'hand'].map((key) => arms[side][key])),
+    ...legs.map((leg) => leg.thigh),
+  ];
+
+  /** Swing each leg back from the hip, a step at a time up to `hold.swing`, until it is clear of the face. */
+  function swingLegs(into, face, topY) {
+    const axis = new THREE.Vector3(0, -1, 0).cross(into.clone().negate()).normalize();
+    const turn = new THREE.Quaternion();
+    for (const { thigh, caps } of legs) {
+      if (clearance(into, face, topY, caps).front <= 0) continue;
+      const from = thigh.getWorldQuaternion(new THREE.Quaternion());
+      const toLocal = thigh.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+      for (let step = 1; step <= cfg.hold.steps; step++) {
+        turn.setFromAxisAngle(axis, (cfg.hold.swing * step) / cfg.hold.steps);
+        thigh.quaternion.copy(toLocal).multiply(turn.clone().multiply(from));
+        thigh.updateMatrixWorld(true);
+        if (clearance(into, face, topY, caps).front <= 0) break;
+      }
+    }
+  }
   const restore = () => {
     for (const bone of bones) {
       const was = written.get(bone);
@@ -181,22 +339,49 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
     weight: () => weight,
     /** Bones still carrying a write of this module's; 0 once the clip's pose is back. */
     held: () => written.size,
+    /** The hold-off on the last frame solved: metres the rig was moved back from the face, or up over the top. */
+    holdOff: () => ({ ...held }),
     /** Each frame. `grip` is the ledge the hands are on, or null. */
-    tick(wallDt, grip) {
+    tick(wallDt, grip, pullingUp = false) {
       ledge = grip;
+      pulling = pullingUp;
       const step = wallDt / cfg.ease;
       weight = weight < (ledge ? 1 : 0) ? Math.min(1, weight + step) : Math.max(ledge ? 1 : 0, weight - step);
     },
     /** After the mesh is placed: solve both arms onto the lip and blend toward the clip's pose by what is left of the weight. */
     apply() {
       restore();
-      figure.root.position.y = 0;
+      figure.root.position.set(0, 0, 0);
+      held = { back: 0, up: 0 };
       if (weight <= 0 || !ledge) return;
       figure.root.updateWorldMatrix(true, true);
+      // The clip's pose of every bone this frame may write, before anything is written.
+      const clip = bones.map((bone) => [bone, bone.quaternion.clone()]);
       const scale = new THREE.Vector3().setFromMatrixScale(figure.root.matrixWorld).y;
       const dir = new THREE.Vector3(ledge.dirX, 0, ledge.dirZ);
       const edge = new THREE.Vector3(-ledge.dirZ, 0, ledge.dirX);
       const lip = new THREE.Vector3(ledge.hitX, ledge.topY, ledge.hitZ).addScaledVector(dir, cfg.inset);
+      // The parent's frame: a world move of the rig is turned and scaled into it.
+      const parent = figure.root.parent;
+      const toParent = (world) => world.clone().applyQuaternion(parent.getWorldQuaternion(new THREE.Quaternion()).invert())
+        .divide(new THREE.Vector3().setFromMatrixScale(parent.matrixWorld));
+      // The hold-off: the clip's body is not the body the capsule hangs as (a 1m climb
+      // stand-in leans into the wall, and the chase lags the capsule over the top), so
+      // before the arms are solved the drawn rig comes out of the solid it climbs, the
+      // shorter way - back from the face, or up over the top - by the weight. Like the lift,
+      // presentation only: the capsule is where it was.
+      const { into, face } = faceOf(ledge, dir);
+      const out = clearance(into, face, ledge.topY);
+      // Hanging, the body is seated against the face by its trunk: the front of the pelvis,
+      // chest and head `margin` off it, brought in or held back (a hanging body is under its
+      // hands), and the legs swing back clear of it. Pulling up, it comes out the shorter way.
+      const front = clearance(into, face, ledge.topY, trunk).front;
+      const seat = !pulling && Number.isFinite(front) ? Math.max(-cfg.hold.most, Math.min(cfg.hold.most, front)) : Math.min(out.back, cfg.hold.most);
+      held = { back: seat * weight, up: pulling ? Math.min(out.up, cfg.hold.most) * weight : 0 };
+      if (held.back !== 0) figure.root.position.add(toParent(into.clone().multiplyScalar(-held.back)));
+      figure.root.updateWorldMatrix(true, true);
+      if (!pulling) swingLegs(into, face, ledge.topY);
+      figure.root.updateWorldMatrix(true, true);
       // The shoulder on the +edge side takes the +edge target.
       const leftSign = at(arms.l.upper).sub(at(arms.r.upper)).dot(edge) >= 0 ? 1 : -1;
       const palms = {};
@@ -206,19 +391,20 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       // hands take hold. The capsule and `hangDrop` are untouched; this is only where the
       // skeleton is drawn.
       const need = Math.max(...SIDES.map((side) => stretchFor(arms[side], aim(arms[side], palms[side], scale, dir).wrist, scale)));
-      const lift = Math.max(0, Math.min(cfg.lift, need)) * weight;
-      figure.root.position.y = lift / (new THREE.Vector3().setFromMatrixScale(figure.root.parent.matrixWorld).y || 1);
+      // The hold-off's way up over the top is a rise too: the rig takes the larger.
+      const lift = Math.max(Math.max(0, Math.min(cfg.lift, need)) * weight, held.up);
+      figure.root.position.y = lift / (new THREE.Vector3().setFromMatrixScale(parent.matrixWorld).y || 1);
       figure.root.updateWorldMatrix(true, true);
       // The hands hold while the arms can reach: a pull-up carries the shoulders up past the
       // lip, further than any arm, and the hands let go over `letGo` metres of overreach (the
       // body clears the edge on its own) rather than drag the arms down the clip.
       const over = Math.max(...SIDES.map((side) => overreach(arms[side], aim(arms[side], palms[side], scale, dir).wrist, scale)));
       const hold = weight * Math.max(0, Math.min(1, 1 - over / cfg.letGo));
-      const clip = bones.map((bone) => [bone, bone.quaternion.clone()]);
       for (const side of SIDES) solve(arms[side], palms[side], side === 'l' ? leftSign : -leftSign, scale, dir, edge);
       if (hold < 1) {
         for (const [bone, was] of clip) bone.quaternion.slerp(was, 1 - hold);
         for (const side of SIDES) arms[side].upper.updateMatrixWorld(true);
+        for (const leg of legs) leg.thigh.updateMatrixWorld(true);
       }
       for (const [bone, was] of clip) written.set(bone, { clip: was, solved: bone.quaternion.clone() });
     },

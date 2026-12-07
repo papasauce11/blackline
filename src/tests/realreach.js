@@ -26,7 +26,13 @@
  *     are the clip's pose: each is within `ARM_SAME` radians of the clip's own
  *     track evaluated at the action's time;
  * (d) the look the check found is the look it leaves, and the capsule ends the
- *     climb where classic leaves it (the IK is presentation: no body number moves).
+ *     climb where classic leaves it (the IK is presentation: no body number moves);
+ * (e) every frame of the grab, the hang and the pull-up, no vertex of the drawn
+ *     body - the skinned figure as the GPU draws it, and the hood - is more than
+ *     `BODY_INSIDE` inside the solid it climbs (that box's own bounds), the
+ *     forearms, hands and fingers aside, which hold the lip by design. Josh, on
+ *     the first frames of this job: "the body is inside the crate". The deepest
+ *     vertex, its bone and the hold-off at the hang are printed.
  *
  * The distances are printed, not only judged. If the mannequin's arms cannot
  * reach the lip at a full hang, (a) reports the residual: moving the body to
@@ -43,6 +49,8 @@
  * stand-in clip puts them); (c) and (d) cannot move, since nothing is written
  * and the capsule is untouched. (b) then reads the clip's own elbows, which
  * nobody has measured: it is the clause to watch when the break is made.
+ * **(e)'s break:** `CONFIG.look.realShade.reach.hold.most` set to 0 (no
+ * hold-off) reds (e) at the hang with the stand-in's lean into the wall.
  *
  * It drives `updateVisual`, so the censuses name it: `breathcensus.js` (the
  * `root` proof, as `rigfigure.js`: the breath and the gait are written on the
@@ -84,6 +92,11 @@ const ARM_SAME = 1e-2;
 /** (d) the most a capsule number may differ from classic's. */
 const SAME = 1e-9;
 
+/** (e) metres a vertex of the drawn body may be inside the solid it climbs. */
+const BODY_INSIDE = 0.01;
+/** (e) the bones whose flesh is on the lip by design: the forearms, the hands and the fingers. */
+const ON_THE_LIP = /^(lowerarm|hand|index|middle|pinky|ring|thumb)_/;
+
 const LEFT = ['upperarm_l', 'lowerarm_l', 'hand_l'];
 const ARMS = [...LEFT, 'upperarm_r', 'lowerarm_r', 'hand_r'];
 
@@ -104,7 +117,7 @@ function read(rig, shade, ledge) {
   // The body's left as it faces the wall: up x dir.
   const left = new THREE.Vector3(ledge.dirZ, 0, -ledge.dirX);
   const lip = new THREE.Vector3(ledge.hitX, ledge.topY, ledge.hitZ).addScaledVector(dir, K.inset);
-  const out = { weight: rig.reach.weight(), hands: {}, elbows: {}, slack: Infinity };
+  const out = { weight: rig.reach.weight(), hands: {}, elbows: {}, slack: Infinity, holdOff: rig.reach.holdOff() };
   for (const side of ['l', 'r']) {
     const hand = world(figure.bone(`hand_${side}`));
     const palm = hand.clone().add(world(figure.bone(`middle_01_${side}`)).sub(hand).multiplyScalar(K.palm));
@@ -122,13 +135,60 @@ function read(rig, shade, ledge) {
 }
 
 /**
+ * (e) The drawn body against the solid it climbs, vertex by vertex in the frame just drawn:
+ * every vertex of the skinned figure (not its outline hull) and of the headgear, skinned on
+ * the CPU the way the GPU draws it, tested against the solid's own box. A vertex inside is as
+ * deep as its nearest way out of the box. The forearms, hands and fingers are left out - they
+ * hold the lip by design, and (a) and (b) judge them.
+ * @returns {{depth: number, bone: string, inside: number}} the deepest vertex, its bone, and how many are inside
+ */
+function bodyInside(rig, shade, box) {
+  shade.mesh.updateMatrixWorld(true);
+  const worst = { depth: 0, bone: '', inside: 0 };
+  const v = new THREE.Vector3();
+  const test = (bone) => {
+    if (v.x <= box.min.x || v.x >= box.max.x || v.y <= box.min.y || v.y >= box.max.y || v.z <= box.min.z || v.z >= box.max.z) return;
+    const depth = Math.min(v.x - box.min.x, box.max.x - v.x, v.y - box.min.y, box.max.y - v.y, v.z - box.min.z, box.max.z - v.z);
+    worst.inside++;
+    if (depth > worst.depth) { worst.depth = depth; worst.bone = bone; }
+  };
+  rig.figure.root.traverse((o) => {
+    if (o.isSkinnedMesh && !o.userData.isOutline) {
+      const { position, skinIndex, skinWeight } = o.geometry.attributes;
+      for (let i = 0; i < position.count; i++) {
+        let best = 0;
+        for (let k = 1; k < 4; k++) if (skinWeight.getComponent(i, k) > skinWeight.getComponent(i, best)) best = k;
+        const bone = o.skeleton.bones[skinIndex.getComponent(i, best)].name;
+        if (ON_THE_LIP.test(bone)) continue;
+        v.fromBufferAttribute(position, i);
+        o.applyBoneTransform(i, v);
+        v.applyMatrix4(o.matrixWorld);
+        test(bone);
+      }
+    } else if (o.isMesh && o.userData.isHeadgear) {
+      const { position } = o.geometry.attributes;
+      for (let i = 0; i < position.count; i++) { v.fromBufferAttribute(position, i).applyMatrix4(o.matrixWorld); test('headgear'); }
+    }
+  });
+  return worst;
+}
+
+/**
  * Tap-climb the lip at `spot`: reach, hang for `SETTLE` frames, pull up, land.
  * With a `rig` the three poses are read as they pass; without one (classic) only
  * the capsule is followed.
  */
 function climb(h, rig, spot) {
   const shade = h.shade;
-  const result = { reads: {}, ledge: null, states: new Set(), feet: NaN };
+  const result = { reads: {}, ledge: null, states: new Set(), feet: NaN, inside: {} };
+  // (e) every frame of each phase: the deepest the drawn body went into the solid.
+  const watch = (phase) => {
+    if (!rig || !result.ledge?.box) return;
+    const got = bodyInside(rig, shade, result.ledge.box);
+    const was = result.inside[phase];
+    if (!was || got.depth > was.depth) result.inside[phase] = { ...got, frame: i };
+  };
+  let i = 0;
   shade.reset({ position: { x: spot.x, y: CONFIG.map.groundY, z: spot.z }, yaw: spot.yaw });
   h.stepFrames(2);
   h.input.clearAll();
@@ -137,7 +197,7 @@ function climb(h, rig, spot) {
   let pressed = false;
   let tapping = false;
   let landed = 0;
-  for (let i = 0; i < 400; i++) {
+  for (i = 0; i < 400; i++) {
     if (i === 5) { h.input.heldCodes.add('Space'); h.input.pressedCodes.add('Space'); tapping = true; }
     frame(h, shade);
     // A tap: down for the one step, up after it.
@@ -147,9 +207,11 @@ function climb(h, rig, spot) {
       result.ledge ??= { ...shade._hangLedge };
       // Overwritten every frame of the grab: what is left is its last.
       if (rig) result.reads.grab = read(rig, shade, result.ledge);
+      watch('grab');
     } else if (shade.state === SHADE_STATE.HANG) {
       if (hung === 0) h.input.clearAll();
       hung++;
+      watch('hang');
       if (hung === SETTLE) {
         if (rig) result.reads.hang = read(rig, shade, result.ledge);
         result.feet = shade.feetY;
@@ -163,6 +225,7 @@ function climb(h, rig, spot) {
       // hands let go there; so the pull-up is read at the LAST frame the arms can reach (`SLACK`
       // to spare), and that frame's progress is reported and must be past `HELD_INTO`.
       const move = shade._move;
+      watch('pullup');
       if (rig && move) {
         const got = read(rig, shade, result.ledge);
         if (got.slack >= SLACK) { result.reads.pullup = got; result.pullProgress = move.timer / move.duration; }
@@ -182,7 +245,7 @@ function climb(h, rig, spot) {
  * @returns {{worst: number, found: number}} the worst angle in radians, over `found` bones
  */
 function armsAgainstClip(rig) {
-  const rest = { weight: rig.reach.weight(), held: rig.reach.held(), lift: rig.figure.root.position.y };
+  const rest = { weight: rig.reach.weight(), held: rig.reach.held(), lift: rig.figure.root.position.length() };
   const action = rig.figure.action(rig.figure.activeClip());
   const tracks = action.getClip().tracks;
   let worst = 0;
@@ -222,7 +285,7 @@ export function register(debugTools) {
           // Nothing to hang from on this map: the ground state is all there is to read.
           for (let i = 0; i < LAND; i++) frame(h, shade);
           const { worst, found, held, lift } = armsAgainstClip(rig);
-          if (held !== 0 || lift !== 0) problems.push(`standing, the IK holds ${held} bones and lifts the rig ${lift}m, want 0 and 0`);
+          if (held !== 0 || lift !== 0) problems.push(`standing, the IK holds ${held} bones and moves the rig ${lift}m off its seat, want 0 and 0`);
           if (found < ARMS.length) problems.push(`standing, the clip holds a quaternion track for ${found} of the ${ARMS.length} arm bones, so the arms were not all read`);
           if (rig.reach.weight() !== 0) problems.push(`standing, the IK weight is ${rig.reach.weight()}, want 0`);
           if (worst > ARM_SAME) problems.push(`standing, an arm bone is ${worst.toExponential(1)}rad off the clip's pose, want under ${ARM_SAME}`);
@@ -246,9 +309,18 @@ export function register(debugTools) {
           notes.push(phase === 'pullup' ? `${words} (last reachable frame, at ${(real.pullProgress * 100).toFixed(0)}% of the pull-up)` : words);
         }
 
+        // (e) The drawn body is out of the solid it climbs, every frame of each phase.
+        for (const phase of ['grab', 'hang', 'pullup']) {
+          const got = real.inside[phase];
+          if (!got) { problems.push(`(e) the climb never reached its ${phase}, so the body was not read there`); continue; }
+          if (got.depth > BODY_INSIDE) problems.push(`(e) at the ${phase} the drawn body is ${got.depth.toFixed(3)}m inside the solid it climbs (${got.inside} vertices in, the deepest on ${got.bone}, climb frame ${got.frame}), want within ${BODY_INSIDE}`);
+        }
+        const off = real.reads.hang?.holdOff;
+        notes.push(`(e) deepest into the solid: ${['grab', 'hang', 'pullup'].map((phase) => `${phase} ${real.inside[phase] ? real.inside[phase].depth.toFixed(3) : '-'}m`).join(', ')}; the hang held ${off ? off.back.toFixed(3) : '-'}m back, ${off ? off.up.toFixed(3) : '-'}m up`);
+
         // (c) Back on the ground: the weight is spent and the arms are the clip's.
         const { worst, found, held, lift } = armsAgainstClip(rig);
-        if (held !== 0 || lift !== 0) problems.push(`(c) ${LAND} frames after the climb the IK still holds ${held} bones and lifts the rig ${lift}m, want 0 and 0 (every bone it wrote given back)`);
+        if (held !== 0 || lift !== 0) problems.push(`(c) ${LAND} frames after the climb the IK still holds ${held} bones and moves the rig ${lift}m off its seat, want 0 and 0 (every bone it wrote given back)`);
         if (found < ARMS.length) problems.push(`(c) the clip holds a quaternion track for ${found} of the ${ARMS.length} arm bones, so the arms were not all read`);
         if (rig.reach.weight() !== 0) problems.push(`(c) ${LAND} frames after the climb the IK weight is ${rig.reach.weight()}, want 0`);
         if (worst > ARM_SAME) problems.push(`(c) after the climb an arm bone is ${worst.toExponential(1)}rad off the clip's pose, want under ${ARM_SAME}`);

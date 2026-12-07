@@ -555,8 +555,8 @@ export const CONFIG = {
         slide: 'Slide_Loop',
         vault: { clip: 'ClimbUp_1m', loop: false, clamp: true },
         mantle: { clip: 'ClimbUp_1m', loop: false, clamp: true },
-        grab: { clip: 'ClimbUp_1m', loop: false, clamp: true },
-        hang: { clip: 'ClimbUp_1m', loop: false, clamp: true },
+        grab: 'Idle_Loop',
+        hang: 'Idle_Loop',
         pullup: { clip: 'ClimbUp_1m', loop: false, clamp: true },
         death: { clip: 'Death01', loop: false, clamp: true },
         hit: { clip: 'Hit_Chest', loop: false, clamp: true },
@@ -638,6 +638,13 @@ export const CONFIG = {
         lift: 0.35,
         ease: 0.08,
         letGo: 0.15,
+        /**
+         * The hold-off: the drawn body (each bone's flesh, measured off the skinned mesh)
+         * is moved out of the solid it climbs, back from the face or up over the top,
+         * whichever is shorter, to `margin` metres clear; never more than `most` metres.
+         * Josh, 2026-12-07, on R12's frames: "the body is inside the crate".
+         */
+        hold: { margin: 0.02, most: 0.6, swing: 1.2, steps: 12 },
       },
     },
     /**
