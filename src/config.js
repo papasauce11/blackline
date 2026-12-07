@@ -713,6 +713,8 @@ export const CONFIG = {
         stunned: { clip: 'Hit_Chest', loop: false, clamp: true },
         // R1d: combat's reload clock (1.67s of clip against reloadTime 2.2: the last pose holds), and the flinch played once over any state.
         reload: { clip: 'Pistol_Reload', loop: false, clamp: true },
+        // R1e: the defuse, the kneel the Shade's plant plays.
+        defuse: 'Fixing_Kneeling',
         hit: { clip: 'Hit_Knockback', loop: false, clamp: true },
         death: { clip: 'Death01', loop: false, clamp: true },
         fallback: 'Pistol_Idle_Loop',

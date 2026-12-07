@@ -75,6 +75,9 @@ export function locomotionScale(clip, speed) {
  * The clip-map key for what the Warden is doing: the states a player sees her in.
  * The reload clock is `combat`'s, not hers: `warden.rigCues.reloading` (rigcues.js,
  * boot's wiring) reads it, and a run does not stop to reload (the sprint wins).
+ * The defuse is a kneel (R1e, `warden.rigCues.defusing`): above aim, idle and walk, as
+ * the Shade's plant is, and below the stun, the fall and the death; he does not
+ * kneel while he moves.
  */
 export function wardenClipState(warden) {
   if (warden.ragdolled || warden.state === WARDEN_STATE.DEAD) return 'death';
@@ -82,6 +85,7 @@ export function wardenClipState(warden) {
   if (warden.state === WARDEN_STATE.AIR) return 'fall';
   const band = warden.movementBand;
   if (band !== 'sprint' && warden.rigCues && warden.rigCues.reloading()) return 'reload';
+  if (band === 'still' && warden.rigCues && warden.rigCues.defusing && warden.rigCues.defusing()) return 'defuse';
   if (warden.ads) return 'aim';
   if (band === 'sprint') return 'sprint';
   return band === 'walk' ? 'walk' : 'idle';

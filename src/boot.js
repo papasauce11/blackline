@@ -242,6 +242,8 @@ export async function bootWorld({
     emitter, shade, warden,
     planting: () => objective.round.plantProgress > 0,
     reloading: () => combat.weapon.reloading,
+    // The defuse is proximity, not a held key (objective.js): it gains progress and tops the retain clock up in the same step, and a step that does not gain lets the clock fall, so a full clock is "gaining now".
+    defusing: () => objective.round.defuseProgress > 0 && objective.round.defuseRetain >= CONFIG.round.defuseRetainTime,
   });
 
   // The HUD, the scoreboard, the menu and the briefing, and what their

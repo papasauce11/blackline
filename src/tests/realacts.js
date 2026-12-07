@@ -26,7 +26,11 @@
  *     under `turn.restDead`, is held (the heading moves under `HELD`);
  * (f) the capsules (position and yaw, both actors) end where the same scripts
  *     leave them in classic, where no rig exists; the Warden's yaw is read before
- *     his first round (recoil is rng-driven; see the comment in the check).
+ *     his first round (recoil is rng-driven; see the comment in the check);
+ * (g) (R1e) while his defuse gains progress, standing at a planted charge, the
+ *     Warden plays the clip `clipMap.defuse` names, and his capsule and frame
+ *     count end where the same script leaves them in classic. The defuse is
+ *     proximity (objective.js), not a held key, so nothing is held.
  *
  * The camera's turn is `shade.look(yaw, 0)`, the very call the mouse delta
  * makes in `cameraowner.js`; the mouse is read in a rendered frame, and a
@@ -37,7 +41,8 @@
  * `turn = wrap(turn);` reds (e) (the rig snaps with the camera);
  * `if (shot.age >= shot.length || currentState === 'death') endShot();` in
  * rigfigure.js with `if (currentState === 'death') endShot();` reds (b) and (c)
- * (the flinch never ends).
+ * (the flinch never ends); `if (band === 'still' && warden.rigCues` in
+ * wardenrig.js with `if (false && warden.rigCues` reds (g) (he never kneels).
  *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
@@ -237,6 +242,39 @@ function wardenScript(h, rig, problems, notes) {
   return { x: warden.position.x, y: warden.position.y, z: warden.position.z, yaw: warden.yaw, pre };
 }
 
+/**
+ * (g) The Warden's defuse, the same in classic and real: a charge planted at his
+ * feet (the round state set as defuseline.js sets it, the plant itself being the
+ * Shade's and read in (a)), and `SETTLE` frames of him standing there.
+ */
+function defuseScript(h, rig, problems, notes) {
+  h.initMatch({ mode: 'competitive', role: 'warden', ai: false, objective: true });
+  h.menu.hide();
+  h.input.clearAll();
+  const warden = h.warden;
+  const objective = h.objective;
+  objective.resetRound(1);
+  let frames = 0;
+  const step = () => { frame(h, rig, warden); frames++; };
+  for (let i = 0; i < SETTLE; i++) step();
+  const round = objective.round;
+  round.charge = CHARGE.PLANTED;
+  round.chargeAt = { x: warden.position.x, y: warden.feetY, z: warden.position.z };
+  const site = objective.siteNear({ x: round.chargeAt.x, y: round.chargeAt.y + CONFIG.shade.standHeight / 2, z: round.chargeAt.z });
+  if (site) round.site = site.id;
+  round.detonationTimer = CONFIG.round.detonationTime;
+  const from = round.defuseProgress;
+  for (let i = 0; i < SETTLE; i++) step();
+  if (rig) {
+    const clip = rig.figure.activeClip();
+    const weight = rig.figure.action(clip).getEffectiveWeight();
+    if (!(round.defuseProgress > from) || round.charge !== CHARGE.PLANTED) problems.push(`(g) the defuse is not in progress after ${SETTLE} frames (progress ${round.defuseProgress}, charge ${round.charge}), so no clip was read`);
+    if (clip !== clipOf(W, 'defuse') || weight < BACK) problems.push(`(g) defusing, the Warden plays "${clip}" at weight ${weight.toFixed(2)}, the clip map names "${clipOf(W, 'defuse')}" (want ${BACK} or more)`);
+    notes.push(`defusing plays ${clip} at progress ${round.defuseProgress.toFixed(2)}s`);
+  }
+  return { x: warden.position.x, y: warden.position.y, z: warden.position.z, yaw: warden.yaw, frames };
+}
+
 export function register(debugTools) {
   debugTools.registerAutoTest({
     id: 'the-real-figures-kneel-flinch-reload-and-turn-at-rest',
@@ -247,11 +285,13 @@ export function register(debugTools) {
       const notes = [];
       try {
         setLook('classic');
-        const classic = { shade: shadeScript(h, null, problems, notes), warden: wardenScript(h, null, problems, notes) };
+        const classic = { shade: shadeScript(h, null, problems, notes), warden: wardenScript(h, null, problems, notes), defuse: defuseScript(h, null, problems, notes) };
         setLook('real');
         for (const actor of ['shade', 'warden']) if (h[actor]._rigPending) await h[actor]._rigPending;
         if (!h.shade._rig || !h.warden._rig) return { pass: false, detail: `a figure has no rig after the switch to real (Shade ${Boolean(h.shade._rig)}, Warden ${Boolean(h.warden._rig)})` };
-        const real = { shade: shadeScript(h, h.shade._rig, problems, notes), warden: wardenScript(h, h.warden._rig, problems, notes) };
+        const real = { shade: shadeScript(h, h.shade._rig, problems, notes), warden: wardenScript(h, h.warden._rig, problems, notes), defuse: defuseScript(h, h.warden._rig, problems, notes) };
+        // (g) The defuse leaves the capsule and the frame count where classic does.
+        for (const key of ['x', 'y', 'z', 'yaw', 'frames']) if (Math.abs(classic.defuse[key] - real.defuse[key]) > SAME) problems.push(`(g) the defusing Warden's ${key} is ${real.defuse[key]} in real and ${classic.defuse[key]} in classic`);
         // (f) The capsules do not know the rig is there.
         // The human Warden's yaw after a round is the shot's recoil (`combat.js` writes it through
         // `warden.look`, scaled by an `rng` draw), which two runs of one seed did not reproduce to
