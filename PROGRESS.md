@@ -29821,3 +29821,17 @@ A builder is building R10a tonight on branch `job/R10a`, for the 17:00 run to pr
 - **Proof (on the branch, overnight):** the twelve Block R checks and the census set, 36/36 on both maps on a classic page; the twelve green on a real page. **Break:** `setLook('real')` in `cameraease.js`'s finally reds the guard on both maps (*"left the look "real", found "classic""*); restored from a copy.
 - **Smoke at the merged tip (P30.2):** plain 36/36 on both maps, exit 0, 0 console errors; real 34/36, the only reds the two breath censuses (`every-check-that-poses-a-body...`, `every-check-that-draws-a-body...`), which read the procedural figure's pixels and are on R10's list.
 - **Left:** R10b, the suite once per map on a real page, now unblocked.
+
+## H145: the breath census's table moves out (2026-12-07)
+
+`48a9bbe` (built on `job/H145` as `c8bddc5` in Josh's second session). `POSED` moved verbatim to `src/tests/breathposed.js` (`cmp` identical); `breathcensus.js` 600 -> 469, so R12's and R13's census rows have room. The new module is not in `OWN_FILES` (that list wants every entry to pose a body). **Proof:** the census set green on both maps, plain and real, at R13's merged tips (`dae02a9`, `cb49e41`). Its own break is the census itself: R13's first run reddened it on a missing `POSED` row, which shows the moved table is read. The ceiling now names `difficulty.js` at 600.
+
+## R13: the ragdoll on the real figures' bones (2026-12-07)
+
+`7cd4fb4` `6aeb790` `380a211` `4017207` `cb49e41` (from `job/R13` `c722582`).
+- J3's limb turns go on `Head`, `upperarm_l/r` and `thigh_l/r`; no death clip while a ragdoll owns the mesh. Check `the-real-figures-fall-once-with-their-limbs-on-the-bones`.
+- **(b), found:** the last 1-3e-4 rad of miss was `angleTo` (2*acos(dot)) on quaternions off unit length. The mixer's blends leave root, neck and Head up to 3.7e-4 off, and the files' bones carry scales 6e-8 off one. That reads as turn, and on the non-unit root and neck it shears the chain under them. `freeze()` normalises every bone once (the pose is frozen from there), `trail()` writes a unit quaternion, and the check takes its base and its angle unit. **The 1e-4 bound is unchanged.** Ruled out first, by probe: the squash and `fit` (the gap was identical at the tick read and the fit read).
+- **(e), found:** a game bug. The Warden's ragdoll turned the opposite limb. J3's armL group sits at his mesh's -x; the male file's `upperarm_l` hangs at +x (the Shade's file takes a half turn, his does not). `look.realWarden.ragdollBones` maps by side, and `createRigFigure` takes the map.
+- **Breaks:** `bone.quaternion.copy(Q_DELTA.normalize())` commented out reds (b) at 8e-2 to 2e-1 rad; `armL: 'upperarm_l'` in the Warden's map reds (e).
+- **Smoke at the merged tip (P30.2):** R13's check, J3's two ragdoll checks, realacts, rigfigure, realshade, wardenreal, wardenrig, headgear and the census set. Plain 33/33 on both maps; real 31/33, the two allowed breath censuses. The first landing (`dae02a9`, before the side fix) was red on (e) and came back out.
+- **Left:** the Warden's rifle is on `hand_r`, at his mesh -x: whether that is the hand meant is a look for Josh. R13's non-unit finding is the likely source of H174's floor.
