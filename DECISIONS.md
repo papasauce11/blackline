@@ -215,6 +215,14 @@ Josh, in his second session of 2026-12-06, answered three of D139's open questio
 
 ---
 
+### D145 — Josh's evening sitting: five hours with the team doubled, a temporary override of D81 (2026-12-07)
+Josh, 17:57 local: *"Go for the next 5 hours. Use double the team members."* Asked whether the lead may hold some jobs back past the verify rather than force six in at once: *"Yes - I'm trying to max out usage.."* (17:59).
+**decided:** for this sitting only (2026-12-07 17:57 to about 22:57 local), up to **six jobs in parallel and ten agents at once**, the lead included, in place of D81's three and five. Everything else stands: the lead designs and reviews and never probes; builders in their own worktrees; a runner proves each job and smokes each landing at its merged tip on both maps, plain and real (P30); one full verify per batch, with the landing freeze; nothing reaches `phases-14-45` on `origin` without a green verify; RUN-LOG.md; the closing checklist with both routines enabled. Jobs that cannot be proved and landed before the verify starts stay on their `job/` branches for the next run. D81 returns at the sitting's close.
+
+### D146 — The real look becomes the default, toward a believable mix of real and fiction; and R12's new climb frames are accepted (2026-12-07)
+Asked by the coordinator whether the real look should become the default and whether the new climb hang frames were OK, Josh, 17:59 local: *"Yes it should be a healthy mix of real and fiction. It doesn't need to be simulation, but should feel believable and immersive."*
+**decided:** (1) **D143 stands and is reaffirmed:** `real` becomes the default (R10), still only after R10b's list is worked and a green full verify. The direction for every Block R call from here: **believable and immersive, a mix of real and fiction, not a simulation.** So a check's rule that keeps the game legible (lit pools against dark gaps, a vent's mouth, a silhouette) is kept in the real look and the look is fixed to meet it, rather than the rule bent to the look. (2) **R12's new hang, grab and pull-up frames (`job/R12` `ffd0849`, the wall fix) are accepted**, so R12 lands on its proof and break (RUN-LOG has its brief).
+
 ## Provisional — done as recommended, override any time
 
 ### D144 — the plant's north duct is read against a crate darkened in the real look, not against a darkened duct (2026-12-07, the 17:00 run)
