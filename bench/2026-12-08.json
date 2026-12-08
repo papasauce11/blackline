@@ -1,0 +1,411 @@
+{
+  "date": "2026-12-08",
+  "runs": [
+    {
+      "at": "2026-12-08T22:14:42.125Z",
+      "commit": "9f5f104",
+      "branch": "phases-14-45",
+      "machine": {
+        "platform": "win32",
+        "cpu": "Intel(R) Core(TM) i7-2600 CPU @ 3.40GHz",
+        "logicalCpus": 8,
+        "memGb": 13
+      },
+      "browser": {
+        "channel": "chrome",
+        "headless": false,
+        "viewport": [
+          1280,
+          720
+        ]
+      },
+      "gpu": {
+        "renderer": "ANGLE (NVIDIA, NVIDIA GeForce GTX 1060 6GB (0x00001C03) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+        "vendor": "Google Inc. (NVIDIA)",
+        "unmasked": true
+      },
+      "maps": [
+        "plant",
+        "yard"
+      ],
+      "levels": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "checks": [
+        {
+          "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+          "benchOnly": true,
+          "reason": "Times the draw at 92 viewpoints against an 8.33ms ceiling, which is a reading about this machine's GPU. Headless draws with SwiftShader, a software rasteriser, at roughly 400ms a frame, so the gate cannot ask the question at all. `npm run bench` asks it in a headed Chrome on the real GPU, on every map at every level, and writes the answer to bench/<date>.json."
+        },
+        {
+          "id": "frame-budget-under-the-check-29-load",
+          "benchOnly": false,
+          "reason": "Not bench-only: the gate runs it and counts everything in it that is clock-free - the load assembling, Section 15's caps, the pools, the runtime assertions. What the bench adds is the verdict on the frame cost. A wall clock round a draw on a software rasteriser reads the submission and not the drawing (H36), so `npm run bench` asks for `?timedVerdict=1` on the real GPU and the CPU median is asserted there - with the GPU half beside it, which needs a real driver for EXT_disjoint_timer_query_webgl2 (H41)."
+        }
+      ],
+      "asked": 9,
+      "minSamples": 5,
+      "undersampled": [],
+      "ok": true,
+      "consoleErrors": [],
+      "scenes": [
+        {
+          "map": "plant",
+          "level": "low",
+          "repeat": 1,
+          "buffer": [
+            896,
+            503
+          ],
+          "devicePixelRatio": 1,
+          "quality": {
+            "level": "low",
+            "from": "?quality=low",
+            "pin": "low",
+            "pixelRatio": 0.7,
+            "buffer": [
+              896,
+              503
+            ],
+            "shadowMapSize": 512,
+            "post": false,
+            "postRow": true,
+            "impactSparks": 2,
+            "outlines": {
+              "shown": 0,
+              "hidden": 13
+            },
+            "source": "?quality=low",
+            "hold": null,
+            "probe": {
+              "pick": "high",
+              "medianMs": 3.2,
+              "samples": 40,
+              "skipped": 10,
+              "why": "3.20ms median CPU over 40 frames, against the 8.33ms a CPU frame is allowed"
+            }
+          },
+          "contextLosses": 0,
+          "samples": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "asked": 9,
+              "leanest": 9
+            }
+          ],
+          "checks": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "pass": true,
+              "ms": 1419,
+              "detail": "92 viewpoints across 23 places, 828 timed draws (median of 9-9): mean 1.47ms, worst 4.40ms at \"hall-north@1\" (340 calls) against a 8.33ms draw ceiling; busiest hall-north@1 4.40, site-a@1 4.10, stair-hall-foot@1 3.90; worst single draw 5.40ms at \"hall-south@1\", reported not asserted (H36); peak 360 calls / 8790 triangles"
+            },
+            {
+              "id": "frame-budget-under-the-check-29-load",
+              "pass": true,
+              "ms": 469,
+              "detail": "180 frames with 100 smoke sprites, a live flashbang, a ragdoll and 26 rounds: CPU 1.60ms median / 2.20ms p95, GPU 1.72ms against a 16.67ms budget; peak 233 draw calls, 6570 triangles, 115 live effects; pools held and drained to 0"
+            }
+          ]
+        },
+        {
+          "map": "plant",
+          "level": "medium",
+          "repeat": 1,
+          "buffer": [
+            1280,
+            720
+          ],
+          "devicePixelRatio": 1,
+          "quality": {
+            "level": "medium",
+            "from": "?quality=medium",
+            "pin": "medium",
+            "pixelRatio": 1,
+            "buffer": [
+              1280,
+              720
+            ],
+            "shadowMapSize": 1024,
+            "post": true,
+            "postRow": true,
+            "impactSparks": 5,
+            "outlines": {
+              "shown": 13,
+              "hidden": 0
+            },
+            "source": "?quality=medium",
+            "hold": null,
+            "probe": {
+              "pick": "medium",
+              "medianMs": 4.9,
+              "samples": 40,
+              "skipped": 10,
+              "why": "4.90ms median CPU over 40 frames, against the 8.33ms a CPU frame is allowed"
+            }
+          },
+          "contextLosses": 0,
+          "samples": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "asked": 9,
+              "leanest": 9
+            }
+          ],
+          "checks": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "pass": true,
+              "ms": 2103,
+              "detail": "92 viewpoints across 23 places, 828 timed draws (median of 9-9): mean 2.21ms, worst 5.60ms at \"hall-north@1\" (368 calls) against a 8.33ms draw ceiling; busiest hall-north@1 5.60, hall-south@1 5.50, site-a@1 5.30; worst single draw 7.20ms at \"site-a@1\", reported not asserted (H36); peak 388 calls / 10950 triangles"
+            },
+            {
+              "id": "frame-budget-under-the-check-29-load",
+              "pass": true,
+              "ms": 571,
+              "detail": "180 frames with 100 smoke sprites, a live flashbang, a ragdoll and 26 rounds: CPU 2.10ms median / 3.80ms p95, GPU 2.33ms against a 16.67ms budget; peak 250 draw calls, 8084 triangles, 133 live effects; pools held and drained to 0"
+            }
+          ]
+        },
+        {
+          "map": "plant",
+          "level": "high",
+          "repeat": 1,
+          "buffer": [
+            1600,
+            900
+          ],
+          "devicePixelRatio": 1,
+          "quality": {
+            "level": "high",
+            "from": "?quality=high",
+            "pin": "high",
+            "pixelRatio": 1.25,
+            "buffer": [
+              1600,
+              900
+            ],
+            "shadowMapSize": 2048,
+            "post": true,
+            "postRow": true,
+            "impactSparks": 5,
+            "outlines": {
+              "shown": 13,
+              "hidden": 0
+            },
+            "source": "?quality=high",
+            "hold": null,
+            "probe": {
+              "pick": "high",
+              "medianMs": 4.1,
+              "samples": 40,
+              "skipped": 10,
+              "why": "4.10ms median CPU over 40 frames, against the 8.33ms a CPU frame is allowed"
+            }
+          },
+          "contextLosses": 0,
+          "samples": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "asked": 9,
+              "leanest": 9
+            }
+          ],
+          "checks": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "pass": true,
+              "ms": 1665,
+              "detail": "92 viewpoints across 23 places, 828 timed draws (median of 9-9): mean 1.74ms, worst 6.10ms at \"stair-hall-foot@1\" (386 calls) against a 8.33ms draw ceiling; busiest stair-hall-foot@1 6.10, stair-hall-foot@0 4.90, hall-south@1 3.90; worst single draw 7.10ms at \"stair-hall-foot@1\", reported not asserted (H36); peak 388 calls / 10950 triangles"
+            },
+            {
+              "id": "frame-budget-under-the-check-29-load",
+              "pass": true,
+              "ms": 630,
+              "detail": "180 frames with 100 smoke sprites, a live flashbang, a ragdoll and 26 rounds: CPU 2.20ms median / 4.60ms p95, GPU 2.59ms against a 16.67ms budget; peak 250 draw calls, 8084 triangles, 133 live effects; pools held and drained to 0"
+            }
+          ]
+        },
+        {
+          "map": "yard",
+          "level": "low",
+          "repeat": 1,
+          "buffer": [
+            896,
+            503
+          ],
+          "devicePixelRatio": 1,
+          "quality": {
+            "level": "low",
+            "from": "?quality=low",
+            "pin": "low",
+            "pixelRatio": 0.7,
+            "buffer": [
+              896,
+              503
+            ],
+            "shadowMapSize": 512,
+            "post": false,
+            "postRow": true,
+            "impactSparks": 2,
+            "outlines": {
+              "shown": 0,
+              "hidden": 13
+            },
+            "source": "?quality=low",
+            "hold": null,
+            "probe": {
+              "pick": "high",
+              "medianMs": 3.2,
+              "samples": 40,
+              "skipped": 10,
+              "why": "3.20ms median CPU over 40 frames, against the 8.33ms a CPU frame is allowed"
+            }
+          },
+          "contextLosses": 0,
+          "samples": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "asked": 9,
+              "leanest": 9
+            }
+          ],
+          "checks": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "pass": true,
+              "ms": 1152,
+              "detail": "96 viewpoints across 24 places, 864 timed draws (median of 9-9): mean 1.16ms, worst 2.40ms at \"gate@0\" (254 calls) against a 8.33ms draw ceiling; busiest gate@0 2.40, bay-b-north@3 2.40, mid-east@3 2.30; worst single draw 4.90ms at \"gate@0\", reported not asserted (H36); peak 269 calls / 7468 triangles"
+            },
+            {
+              "id": "frame-budget-under-the-check-29-load",
+              "pass": true,
+              "ms": 297,
+              "detail": "180 frames with 100 smoke sprites, a live flashbang, a ragdoll and 26 rounds: CPU 1.10ms median / 1.60ms p95, GPU 1.13ms against a 16.67ms budget; peak 131 draw calls, 4936 triangles, 115 live effects; pools held and drained to 0"
+            }
+          ]
+        },
+        {
+          "map": "yard",
+          "level": "medium",
+          "repeat": 1,
+          "buffer": [
+            1280,
+            720
+          ],
+          "devicePixelRatio": 1,
+          "quality": {
+            "level": "medium",
+            "from": "?quality=medium",
+            "pin": "medium",
+            "pixelRatio": 1,
+            "buffer": [
+              1280,
+              720
+            ],
+            "shadowMapSize": 1024,
+            "post": true,
+            "postRow": true,
+            "impactSparks": 5,
+            "outlines": {
+              "shown": 13,
+              "hidden": 0
+            },
+            "source": "?quality=medium",
+            "hold": null,
+            "probe": {
+              "pick": "high",
+              "medianMs": 3.7,
+              "samples": 40,
+              "skipped": 10,
+              "why": "3.70ms median CPU over 40 frames, against the 8.33ms a CPU frame is allowed"
+            }
+          },
+          "contextLosses": 0,
+          "samples": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "asked": 9,
+              "leanest": 9
+            }
+          ],
+          "checks": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "pass": true,
+              "ms": 1692,
+              "detail": "96 viewpoints across 24 places, 864 timed draws (median of 9-9): mean 1.67ms, worst 5.50ms at \"mid-east@3\" (291 calls) against a 8.33ms draw ceiling; busiest mid-east@3 5.50, site-a@1 5.40, bay-c-rear@2 4.10; worst single draw 8.90ms at \"lane@3\", reported not asserted (H36); peak 302 calls / 9676 triangles"
+            },
+            {
+              "id": "frame-budget-under-the-check-29-load",
+              "pass": true,
+              "ms": 398,
+              "detail": "180 frames with 100 smoke sprites, a live flashbang, a ragdoll and 26 rounds: CPU 1.50ms median / 2.60ms p95, GPU 1.62ms against a 16.67ms budget; peak 147 draw calls, 6438 triangles, 133 live effects; pools held and drained to 0"
+            }
+          ]
+        },
+        {
+          "map": "yard",
+          "level": "high",
+          "repeat": 1,
+          "buffer": [
+            1600,
+            900
+          ],
+          "devicePixelRatio": 1,
+          "quality": {
+            "level": "high",
+            "from": "?quality=high",
+            "pin": "high",
+            "pixelRatio": 1.25,
+            "buffer": [
+              1600,
+              900
+            ],
+            "shadowMapSize": 2048,
+            "post": true,
+            "postRow": true,
+            "impactSparks": 5,
+            "outlines": {
+              "shown": 13,
+              "hidden": 0
+            },
+            "source": "?quality=high",
+            "hold": null,
+            "probe": {
+              "pick": "high",
+              "medianMs": 3.9,
+              "samples": 40,
+              "skipped": 10,
+              "why": "3.90ms median CPU over 40 frames, against the 8.33ms a CPU frame is allowed"
+            }
+          },
+          "contextLosses": 0,
+          "samples": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "asked": 9,
+              "leanest": 9
+            }
+          ],
+          "checks": [
+            {
+              "id": "the-frame-budget-holds-everywhere-not-just-at-site-a",
+              "pass": true,
+              "ms": 1857,
+              "detail": "96 viewpoints across 24 places, 864 timed draws (median of 9-9): mean 1.86ms, worst 4.80ms at \"store-west-yard@2\" (232 calls) against a 8.33ms draw ceiling; busiest store-west-yard@2 4.80, store-west-lane@1 4.60, store-west@1 4.30; worst single draw 5.90ms at \"site-c@2\", reported not asserted (H36); peak 302 calls / 9676 triangles"
+            },
+            {
+              "id": "frame-budget-under-the-check-29-load",
+              "pass": true,
+              "ms": 442,
+              "detail": "180 frames with 100 smoke sprites, a live flashbang, a ragdoll and 26 rounds: CPU 1.60ms median / 2.40ms p95, GPU 1.74ms against a 16.67ms budget; peak 147 draw calls, 6438 triangles, 133 live effects; pools held and drained to 0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
