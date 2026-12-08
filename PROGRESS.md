@@ -30208,3 +30208,62 @@ The morning sitting proved the cloud tester and left it on its branch, frozen ou
 - **R10-flip (S)** is `DEFAULT_LOOK = 'real'` and nothing else, blocked on the other two, the bench and a green verify on each. D143 already gave the flip Josh's word.
 
 **The split is the lead's and is recorded as Provisional.** P30.7 sends a split to the PM, and D79 tells the lead to split an L that will not fit the hour; here the two do not conflict, because R10's entry had already decided *that* it splits and named the pieces. What was left was writing them down.
+
+### R10-cheap — the cheap picture stops drawing the fine shadow map
+
+The flip's cost, answered before the flip rather than after it. R3b measured the
+shape of it on 2026-12-06: `cheapPicture` cuts the drawing buffer to 320x180 and
+turns the post off, and it has never touched the key's shadow map — so the day
+`real` is the default, every pixel-free check draws a depth pass at the real
+look's doubled map size, against a verify already at 97 minutes of P28's 120.
+
+**What it does.** `setShadowMap`, `applyKeyShadowMap` and `keyShadowMapSize` leave
+`src/quality.js` (598 of the 600 cap, now 565) for a new `src/keyshadow.js` (71),
+which imports only `config.js` and `look.js`, so `quality.js` importing it is
+downward and there is no cycle. `keyshadow.js` holds a `cheap` flag;
+`harness.cheapPicture` sets it in its `try` and puts back whatever it found in
+its `finally`, so a scope inside a scope restores the outer one's state and a
+throw does not leave the map folded. In classic the two sizes are equal,
+`setShadowMap` returns early and nothing moves. A check that reads pixels does
+not take the scope and keeps the fine map.
+
+**The hazard it had to answer, which is the interesting part.** `keyshadow.js`
+cannot import `quality.js`, so `base` lost its `= qualityPreset().shadowMapSize`
+default and became a required argument. A caller that forgets it computes
+`undefined * shadowMapScale`, which is `NaN`, and `light.shadow.mapSize.set(NaN,
+NaN)` — a shadow map sized `NaN`, in the real look only, where today's classic
+default could never see it. Three landed callers were exactly such callers
+(`lookatmos.js` twice, `src/tests/map.js` once). So the job's new clause reads the
+live key map against the one owner's answer **in both looks**:
+`each-quality-preset-changes-what-a-frame-costs` draws each level in classic,
+takes the look to real with no frame in between — so the size read is the
+switch's own and not `applyQuality`'s, which would re-size it correctly and hide
+the fault — and hands the look back in a `finally`.
+
+**Four things the lead checked rather than took on trust**, each of which would
+have left the clause true but empty: `qualityReadings().shadowMapSize` reads the
+live light and not the preset's number; `setLook` calls its listeners inline, so
+`toReal`'s `applyKeyShadowMap` has run by the next line; `drawAt` does not
+restore the level it pins, so the live preset at the switch really is the level
+compared against; and the check does not run inside `cheapPicture`, so the
+`cheap` flag is false and the scaled size is what it wants.
+
+**How it was proved — the first job proved entirely off this PC.** In the cloud
+at `646c5fd` (H178, D149), 34 id prefixes: the 24-check census set, the five
+quality checks, the cheap-picture check, `exactly-one-shadow-caster`, the
+look-atmosphere check, the key-from-behind wall and the post check. **34 of 34
+green on the plant in both looks, 33 of 34 on the yard in both** (the
+thirty-fourth is plant-only), 0 console errors, four GitHub jobs at once.
+**Break 1** — the `setKeyShadowCheap(true, ...)` line dropped — reds clause (g)
+on both looks: *"inside the scope the real look's key map read 2048, not the
+preset's 1024: the scope did not fold the scale out"*, with the other three
+checks green. **Break 2** — the base dropped at `lookatmos.js`'s real call —
+reds the new clause on both looks: *"the real look left low's key map at NaN, not
+1024"*. It also reds three neighbours, `the-real-look-is-foggy-hard-shadowed-...`
+reporting *"GL error during the reads"* and a 0.0-luma shadow step, which is the
+measure of how bad an unnoticed `NaN` would have been and the reason the clause
+is worth its 27 lines.
+
+**Left.** `src/tests/quality.js` is at **576** of 600 and `src/quality.js` at 565:
+the next addition to either wants a split first. R10-flip's remaining blocker is
+R10-list.
