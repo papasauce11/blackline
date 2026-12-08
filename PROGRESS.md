@@ -30156,3 +30156,18 @@ existing real-page reds unchanged.
 `h.beginCheck()` is not the suite - it leaves the grain unheld, and the wall
 check then reads 86 crossings of noise even on code from before R10d. Anyone
 probing these by hand needs `h.beginCheck()` around each check.
+
+## The 02:00 run of 2026-12-08, the batch verify
+
+**Green at `595158f`, two jobs verified: R10e-b (`2e8d422`) and R10d's plant
+half (`7ae7db5` + `6f3c0d6`).** One full two-run suite over both maps: plant
+**318 / 1 / 10** on both runs, yard **300 / 1 / 28** on both - identical to the
+evening sitting's verify at `86180e3`, so nothing was added or lost (R10e-b's
+`ungraded` is a helper and not a check). **0 console errors.** `flaky` empty
+with `flakyMeasured` true, two runs a map. The one red a run is the benched
+frame-budget check, by design: 822.80 / 860.90ms on the plant, 87.90 / 773.80ms
+on the yard, one sample against an 8.33ms ceiling. 5,803,616ms of run time over
+the four runs, about **97 minutes**, under P28's 120. Run-pair spread 3% on the
+plant and 2% on the yard - wider than the evening's 0.4% and 0.8%, and 6,042 and
+8,484ms of that is the renderer's pipeline wait, which is a third of every run
+(H171). Bench still 2026-10-09 (`76c6e50`); it wants running before R10 lands.
