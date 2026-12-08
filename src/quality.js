@@ -59,6 +59,7 @@
 
 import { CONFIG, SETTINGS } from './config.js';
 import { lookIsReal } from './look.js';
+import { applyKeyShadowMap } from './keyshadow.js';
 
 const Q = CONFIG.quality;
 
@@ -259,40 +260,6 @@ export function qualityParticles(count) {
  */
 export function postEnabled() {
   return !!SETTINGS.post && qualityPreset().post;
-}
-
-/**
- * The one shadow caster's map (Section 4.1). three sizes the depth target from
- * `mapSize` the first time it draws the light and never looks again, so the old
- * target has to be disposed and dropped for a new size to take.
- */
-function setShadowMap(light, size) {
-  if (light.shadow.mapSize.x === size && light.shadow.mapSize.y === size) return;
-  light.shadow.mapSize.set(size, size);
-  if (light.shadow.map) {
-    light.shadow.map.dispose();
-    light.shadow.map = null;
-  }
-}
-
-/**
- * The one owner of the key's map size, so the quality level and the look cannot
- * disagree: the preset's size, times the real look's scale (capped) while it is
- * on. `applyQuality` and lookatmos.js both come through here (R3b). The look is
- * passed in, not read, so a switch that is mid-flight cannot disagree with itself.
- */
-export function applyKeyShadowMap(light, real = lookIsReal(), base = qualityPreset().shadowMapSize) {
-  setShadowMap(light, keyShadowMapSize(real, base));
-}
-
-/**
- * The size `applyKeyShadowMap` asks for, as a number, so a check can read what
- * the game asks for from the same owner rather than re-deriving the product
- * (R10c): the look is read live, the preset defaults to the level in force.
- */
-export function keyShadowMapSize(real = lookIsReal(), base = qualityPreset().shadowMapSize) {
-  const N = CONFIG.lookAtmosphere;
-  return real ? Math.min(base * N.shadowMapScale, N.shadowMapMax) : base;
 }
 
 /**

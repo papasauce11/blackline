@@ -30,8 +30,10 @@
 import { CONFIG, SETTINGS, rng } from '../config.js';
 import {
   QUALITY_LEVELS, QUALITY_FALLBACK, activeQuality, applyQuality, createQualityProbe,
-  keyShadowMapSize, pinQuality, pixelRatioNow, qualityPreset, qualityReadings, requestedQuality, syncQuality,
+  pinQuality, pixelRatioNow, qualityPreset, qualityReadings, requestedQuality, syncQuality,
 } from '../quality.js';
+import { keyShadowMapSize } from '../keyshadow.js';
+import { look, setLook } from '../look.js';
 
 const E = CONFIG.effects;
 const PP = CONFIG.render.post;
@@ -288,6 +290,8 @@ export function register(debugTools) {
     },
   });
 
+  // The real look's map is the preset's times the scale, read in both looks: the
+  // real-look clause is what catches a caller that stopped passing the base (R10).
   debugTools.registerAutoTest({
     id: 'each-quality-preset-changes-what-a-frame-costs',
     spec: 'Section 4.1, Section 16 check 29, H10',
@@ -333,6 +337,30 @@ export function register(debugTools) {
         }
       }
       seen.push(`shadow maps ${QUALITY_LEVELS.map((level) => frames[level].shadowMapSize).join(' / ')}`);
+
+      // The same, in the real look. Its map is the preset's times the scale, and
+      // this is the clause that catches a caller of the one owner that stopped
+      // passing the base (`undefined * scale` is NaN, in the real look only).
+      // Each level is drawn in classic and the look taken to real with no frame
+      // after, so the size read is the switch's own and not `applyQuality`'s.
+      const foundLook = look();
+      const real = {};
+      try {
+        for (const level of QUALITY_LEVELS) {
+          setLook('classic');
+          drawAt(h, level);
+          setLook('real');
+          real[level] = qualityReadings().shadowMapSize;
+        }
+      } finally {
+        setLook(foundLook);
+        putBack(h, was);
+      }
+      for (const level of QUALITY_LEVELS) {
+        const want = keyShadowMapSize(true, qualityPreset(level).shadowMapSize);
+        if (real[level] !== want) problems.push(`the real look left ${level}'s key map at ${real[level]}, not ${want}`);
+      }
+      seen.push(`real maps ${QUALITY_LEVELS.map((level) => real[level]).join(' / ')}`);
 
       // The post, the outlines and the particles: low is the level that stops
       // paying for them, and each is read off what the frame did.
