@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # BLACKLINE - tools/cloud/setup.sh
 #
-# H178: a cloud environment (Linux, no GPU) that can run `npm run probe` and
+# H178 (FALLBACK, not the path in use: that is GitHub Actions, see README.md):
+# a Claude cloud container (Linux, no GPU) that can run `npm run probe` and
 # suite subsets the way the PC does. Run once when the environment is made, as
 # its setup script; idempotent, so it is safe to run again on a stale one.
 #

@@ -6,15 +6,22 @@
 #
 #   bash tools/cloud/run.sh --subset "<regex>" [--look classic|real|both]
 #                           [--map plant,yard] [--runs 2] [--out artifacts] [--pull]
+#                           [--channel chromium|chrome]
 #
 #   --subset  the suite's own `--subset` regex over check ids, or `all`
 #   --look    which page to open: `classic` (the default today) or `real`
 #             (`?look=real`); `both` runs classic then real
 #   --runs    runs a map; 2 gives tools/parity.mjs a noise to read, 1 does not
+#   --channel the browser Playwright launches: `chromium` (the default, the
+#             cloud container's own) or `chrome` (GitHub Actions' ubuntu-latest
+#             has Google Chrome stable, as the PC does)
+#   --map     with a map named, the files carry it (details-<map>-<look>.json)
+#             so two maps run as two jobs never collide in one folder
 #   --pull    fetch and fast-forward to the branch's tip first
 #
 # Writes <out>/details-<look>.json, its .meta.json, the stdout report as
-# <out>/report-<look>.json and the stderr as <out>/log-<look>.txt. Exits with
+# <out>/report-<look>.json and the stderr as <out>/log-<look>.txt (all three
+# `-<map>-<look>` when --map is given). Exits with
 # the suite's own code of the last look run (0 green, 1 red, 2 crashed, 3 a
 # second runner); a red subset still leaves its artifact.
 #
@@ -37,7 +44,7 @@
 # and the checks that race a wall clock; those are the ones to read twice.
 set -uo pipefail
 
-SUBSET=""; LOOK="classic"; MAP=""; RUNS=2; OUT="artifacts"; PULL=0
+SUBSET=""; LOOK="classic"; MAP=""; RUNS=2; OUT="artifacts"; PULL=0; CHANNEL="chromium"
 while [ $# -gt 0 ]; do
   case "$1" in
     --subset) SUBSET="$2"; shift 2 ;;
@@ -45,6 +52,7 @@ while [ $# -gt 0 ]; do
     --map) MAP="$2"; shift 2 ;;
     --runs) RUNS="$2"; shift 2 ;;
     --out) OUT="$2"; shift 2 ;;
+    --channel) CHANNEL="$2"; shift 2 ;;
     --pull) PULL=1; shift ;;
     -h|--help) sed -n 2,40p "$0"; exit 0 ;;
     *) echo "run: unknown argument $1" >&2; exit 2 ;;
@@ -56,17 +64,21 @@ case "$LOOK" in classic|real|both) ;; *) echo "run: --look is classic, real or b
 cd "$(dirname "$0")/../.."
 if [ "$PULL" = 1 ]; then git fetch origin && git merge --ff-only "@{u}"; fi
 mkdir -p "$OUT"
-CHROME="$(npx --no-install playwright-core --version 2>/dev/null | head -1)"
+case "$CHANNEL" in
+  chrome) CHROME="$(google-chrome --version 2>/dev/null | head -1)"; CHROME="${CHROME:-google-chrome ?}" ;;
+  *) CHROME="$(npx --no-install playwright-core --version 2>/dev/null | head -1)"; CHROME="playwright-core ${CHROME:-?}" ;;
+esac
 
 STATUS=0
 for look in $( [ "$LOOK" = both ] && echo "classic real" || echo "$LOOK" ); do
-  ARGS=(--channel chromium --cores 0 --cooldown 0 --runs "$RUNS" --details "$OUT/details-$look.json" --query "look=$look")
+  TAG="$look"; [ -z "$MAP" ] || TAG="${MAP//,/+}-$look"
+  ARGS=(--channel "$CHANNEL" --cores 0 --cooldown 0 --runs "$RUNS" --details "$OUT/details-$TAG.json" --query "look=$look")
   [ "$SUBSET" = all ] || ARGS+=(--subset "$SUBSET")
   [ -z "$MAP" ] || ARGS+=(--map "$MAP")
   echo "run: $look, subset $SUBSET, $(git rev-parse --short HEAD)"
-  node scripts/suite.mjs "${ARGS[@]}" > "$OUT/report-$look.json" 2> "$OUT/log-$look.txt"
+  node scripts/suite.mjs "${ARGS[@]}" > "$OUT/report-$TAG.json" 2> "$OUT/log-$TAG.txt"
   STATUS=$?
-  tail -5 "$OUT/log-$look.txt"
-  [ -f "$OUT/details-$look.json" ] && node tools/meta.mjs "$OUT/details-$look.json" --subset "$SUBSET" --look "$look" --chrome "playwright-core ${CHROME:-?}"
+  tail -5 "$OUT/log-$TAG.txt"
+  [ -f "$OUT/details-$TAG.json" ] && node tools/meta.mjs "$OUT/details-$TAG.json" --subset "$SUBSET" --look "$look" --chrome "$CHROME"
 done
 exit $STATUS

@@ -1,0 +1,125 @@
+# BLACKLINE - the cloud tester (H178).
+#
+# A push to a test/** branch runs the suite subset named in
+# tools/cloud/request.json on a GitHub-hosted ubuntu-latest, with the Google
+# Chrome that image carries and the same `--channel chrome` the PC uses, one job
+# a (map, look) so a two-map, two-look request is four machines at once.
+# tools/cloud/send.mjs builds that branch from the PC without touching a working
+# tree, and tools/cloud/collect.mjs downloads what it leaves. Nothing here reads
+# a secret and nothing writes to the repo.
+name: cloud-test
+
+on:
+  push:
+    branches: ['test/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.read.outputs.matrix }}
+      subset: ${{ steps.read.outputs.subset }}
+      runs: ${{ steps.read.outputs.runs }}
+      has_probes: ${{ steps.read.outputs.has_probes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: read
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const r = JSON.parse(fs.readFileSync("tools/cloud/request.json", "utf8"));
+            const include = [];
+            for (const map of r.maps) for (const look of r.looks) include.push({ map, look });
+            const out = {
+              matrix: JSON.stringify({ include }),
+              subset: JSON.stringify(String(r.subset)),
+              runs: JSON.stringify(Number(r.runs) || 1),
+              has_probes: String(Array.isArray(r.probes) && r.probes.length > 0),
+            };
+            fs.appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(out).map(([k, v]) => `${k}=${v}\n`).join(""));
+          '
+          cat "$GITHUB_OUTPUT"
+
+  suite:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJson(needs.plan.outputs.matrix) }}
+    env:
+      MAP: ${{ matrix.map }}
+      LOOK: ${{ matrix.look }}
+      SUBSET: ${{ fromJson(needs.plan.outputs.subset) }}
+      RUNS: ${{ fromJson(needs.plan.outputs.runs) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Versions and the request
+        run: |
+          mkdir -p artifacts
+          { google-chrome --version; echo "node $(node -v)"; nproc; } | tee "artifacts/versions-$MAP-$LOOK.txt"
+          cp tools/cloud/request.json artifacts/request.json
+      - name: Suite
+        run: |
+          set +e
+          bash tools/cloud/run.sh --channel chrome --map "$MAP" --look "$LOOK" --subset "$SUBSET" --runs "$RUNS" --out artifacts
+          echo $? > "artifacts/exit-$MAP-$LOOK.txt"
+          exit 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: suite-${{ matrix.map }}-${{ matrix.look }}
+          path: artifacts
+          retention-days: 7
+      - name: Fail if the suite did
+        run: |
+          code="$(cat "artifacts/exit-$MAP-$LOOK.txt" 2>/dev/null || echo missing)"
+          echo "suite exit: $code"
+          [ "$code" = 0 ]
+
+  probes:
+    needs: plan
+    if: needs.plan.outputs.has_probes == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # A probe is a question, not a gate: each one's exit code is written
+      # beside its output and the job itself stays green, so a failing probe
+      # never turns the suite's verdict red.
+      - name: Probes
+        run: |
+          mkdir -p artifacts/probes
+          google-chrome --version | tee artifacts/probes/versions.txt
+          i=0
+          jq -r '.probes[] | "\(.map) \(.look) \(.file)"' tools/cloud/request.json | while read -r map look file; do
+            i=$((i + 1))
+            tag="$i-$map-$look"
+            npm run probe -- --channel chrome --map "$map" --query "look=$look" --out "artifacts/probes/$tag" "$file" \
+              > "artifacts/probes/$tag.out.txt" 2> "artifacts/probes/$tag.err.txt"
+            echo $? > "artifacts/probes/$tag.exit.txt"
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: probe-results
+          path: artifacts/probes
+          retention-days: 7
