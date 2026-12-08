@@ -30019,3 +30019,65 @@ a second, independent reason the warm key and the lowered sky stay.
 exist; the id is `the-yard-wears-its-decals-on-its-faces-in-two-draw-calls`. The
 lead took that id from HANDOFF's shorthand. A brief's check ids are worth
 grepping before they are written.
+
+## R12-m, the pull-up's one bad frame, and it is the legs
+
+R12's pull-up seat (`72eb0ab`) had a sampled trace and had never been run as a
+check. It has now been, on all four pages, and **it is red - on clause (e), not
+on (a)**, which is the opposite of what two sittings expected.
+
+Clause **(a) is green everywhere**: the palms are 0.008 / 0.000m at the grab,
+0.007 / 0.000m at the hang and 0.000 / 0.000m at the last reachable frame, and
+**the hands hold to 36% of the pull-up against a 5% requirement.** The wall fix
+that cost last night four reseat attempts is no longer the problem. (b), (c),
+(d) and (f) are green too - (f) at 168.5 degrees both elbows, (d) within 1e-9 of
+classic's, so no body number moved.
+
+Clause **(e)** - no vertex of the drawn body more than 0.01m inside the solid,
+every frame of grab, hang and pull-up - reds on **exactly one frame of
+thirty-nine**, and identically on all four pages (the check sets the look
+itself, so how the page booted does not reach it):
+
+> (e) at the pullup the drawn body is 0.041m inside the solid it climbs (164
+> vertices in, the deepest on ball_r, climb frame 94), want within 0.01
+
+**The trace says why, and it is not the trunk.** At that frame, 43.6% of the
+pull-up, `holdOff` reads **back 0, up 0.049** - the trunk is clear and over the
+lip. The deepest vertex is on `ball_r`, a foot. The legs are what is in the
+solid, and the block that exists to lift them,
+`rigreach.js:458`, rises the rig by
+
+```
+Math.min(legUp, cfg.hold.most) * (1 - hold / weight)
+```
+
+`legUp` is read from the legs' own clearance, so it is exactly how far they are
+below the lip - the right amount. It is then **multiplied by how far the hands
+have let go**, and at 43.6% the hands are mid-let-go (right palm 0.237m off,
+left 0.057m), so the rig rises a fraction of what the geometry needs. The frame
+before (41.0%) and the frame after (46.2%) are both clear, the latter because
+the trunk flips back to a back-hold-off and the legs come clear on their own.
+
+**The comment on that block says the proportion is there because "a rise while
+they hold would pull them off the lip", and the code order says otherwise:** the
+rise runs, and then `solve()` re-aims both arms at the lip from the new root
+position. The hands are re-solved after the rise, and whether they can still
+reach is already decided one line above by `overreach` and `cfg.letGo`. The
+proportion is guarding something the solver already handles. **The fix is to
+rise by what the legs need and drop the factor** - sent to the builder as code
+only, unproved, for the next run's runners (the hour's 45-minute line had
+passed, D79). Two frames to watch when it is measured: 33.3%, which already sits
+at 0.005m on `upperarm_l` against the 0.01 bound and has little room, and
+clause (a)'s 5% hold, since an earlier let-go is affordable from 36% but not
+below 5%.
+
+**Not measured, and worth knowing:** `clearance()` and `overreach()` are
+closures inside `rigreach.js` and are not reachable from a check, so the legs'
+clearance in the table above is inferred from the vertex depth rather than read.
+A future job that needs to reason about this block will want them exposed.
+
+**No breaks were run and no frames were saved** - both wait on an all-green
+check, and a frame of a pose the check calls wrong would have misled Josh. He is
+still owed the pull-up frames. The merge of `phases-14-45` into `job/R12` was
+clean, with nothing to resolve; `rigreach.js` 475 lines, `realreach.js` 367,
+`shaderig.js` 225.
