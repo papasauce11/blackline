@@ -248,7 +248,7 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
         if (past > 0 && below > 0) { back = Math.max(back, past); up = Math.max(up, below); }
       }
     }
-    return back <= up ? { back, up: 0, front } : { back: 0, up, front };
+    return back <= up ? { back, up: 0, front, upAll: up } : { back: 0, up, front, upAll: up };
   }
   // The mixer writes a bone only when the clip's value for it has changed (PropertyMixer.apply
   // skips an unchanged one), so on a held clip the solved pose would stay on the bone and the
@@ -261,25 +261,33 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
   const trunk = body.filter((c) => !LEG.test(c.bone.name));
   const legs = SIDES.map((side) => ({
     thigh: figure.bone(`thigh_${side}`),
+    calf: figure.bone(`calf_${side}`),
     caps: body.filter((c) => LEG.test(c.bone.name) && c.bone.name.endsWith(`_${side}`)),
   })).filter((leg) => leg.thigh && leg.caps.length);
   const bones = [
     ...SIDES.flatMap((side) => ['upper', 'lower', 'hand'].map((key) => arms[side][key])),
     ...legs.map((leg) => leg.thigh),
+    ...legs.map((leg) => leg.calf).filter(Boolean),
   ];
 
   /** Swing each leg back from the hip, a step at a time up to `hold.swing`, until it is clear of the face. */
   function swingLegs(into, face, topY) {
     const axis = new THREE.Vector3(0, -1, 0).cross(into.clone().negate()).normalize();
     const turn = new THREE.Quaternion();
-    for (const { thigh, caps } of legs) {
+    // The hip first, then the knee: a leg the pull-up clip has raised, knee forward, is still in
+    // the face after the thigh has swung back, and its calf folds back from the knee the same way.
+    for (const { thigh, calf, caps } of legs) {
       if (clearance(into, face, topY, caps).front <= 0) continue;
-      const from = thigh.getWorldQuaternion(new THREE.Quaternion());
-      const toLocal = thigh.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
-      for (let step = 1; step <= cfg.hold.steps; step++) {
-        turn.setFromAxisAngle(axis, (cfg.hold.swing * step) / cfg.hold.steps);
-        thigh.quaternion.copy(toLocal).multiply(turn.clone().multiply(from));
-        thigh.updateMatrixWorld(true);
+      for (const bone of [thigh, calf]) {
+        if (!bone) continue;
+        const from = bone.getWorldQuaternion(new THREE.Quaternion());
+        const toLocal = bone.parent.getWorldQuaternion(new THREE.Quaternion()).invert();
+        for (let step = 1; step <= cfg.hold.steps; step++) {
+          turn.setFromAxisAngle(axis, (cfg.hold.swing * (pulling ? 2 : 1) * step) / cfg.hold.steps);
+          bone.quaternion.copy(toLocal).multiply(turn.clone().multiply(from));
+          bone.updateMatrixWorld(true);
+          if (clearance(into, face, topY, caps).front <= 0) break;
+        }
         if (clearance(into, face, topY, caps).front <= 0) break;
       }
     }
@@ -398,7 +406,9 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
         figure.root.updateWorldMatrix(true, true);
       }
       const { into, face } = faceOf(ledge, dir);
-      const out = clearance(into, face, ledge.topY);
+      // Pulling up, the trunk alone decides back or over (the legs are folded clear below, not
+      // allowed to push the body, and with it the hands, off the lip).
+      const out = clearance(into, face, ledge.topY, pulling ? trunk : body);
       // Hanging, the body is seated against the face by its trunk: the front of the pelvis,
       // chest and head `margin` off it, brought in or held back (a hanging body is under its
       // hands), and the legs swing back clear of it. Pulling up, it comes out the shorter way.
@@ -407,7 +417,7 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       held = { back: seat * weight, up: pulling ? Math.min(out.up, cfg.hold.most) * weight : 0 };
       if (held.back !== 0) figure.root.position.add(toParent(into.clone().multiplyScalar(-held.back)));
       figure.root.updateWorldMatrix(true, true);
-      if (!pulling) swingLegs(into, face, ledge.topY);
+      swingLegs(into, face, ledge.topY);
       figure.root.updateWorldMatrix(true, true);
       // The shoulder on the +edge side takes the +edge target.
       const leftSign = at(arms.l.upper).sub(at(arms.r.upper)).dot(edge) >= 0 ? 1 : -1;
@@ -442,9 +452,20 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       // body clears the edge on its own) rather than drag the arms down the clip.
       const over = Math.max(...SIDES.map((side) => overreach(arms[side], aim(arms[side], palms[side], scale, dir).wrist, scale)));
       const hold = weight * (pulling ? Math.max(0, Math.min(1, 1 - over / cfg.letGo)) : 1);
+      // Over the top the trunk is clear of the face and the legs trail behind it, still below the
+      // lip and so in the solid: the rig rises the rest of the way until they are over it, in
+      // proportion as the hands have let go (a rise while they hold would pull them off the lip).
+      if (pulling && out.back === 0 && hold < weight) {
+        const legUp = clearance(into, face, ledge.topY, body.filter((c) => LEG.test(c.bone.name))).upAll;
+        figure.root.position.y += (Math.min(legUp, cfg.hold.most) * (1 - hold / weight)) / (new THREE.Vector3().setFromMatrixScale(parent.matrixWorld).y || 1);
+        figure.root.updateWorldMatrix(true, true);
+      }
       for (const side of SIDES) solve(arms[side], palms[side], side === 'l' ? leftSign : -leftSign, scale, dir, edge);
       if (hold < 1) {
-        for (const [bone, was] of clip) bone.quaternion.slerp(was, 1 - hold);
+        // The hands let go: the arms go back toward the clip, the legs stay where they were folded
+        // clear of the solid (theirs is the weight's, not the hands').
+        const armBones = new Set(SIDES.flatMap((side) => ['upper', 'lower', 'hand'].map((key) => arms[side][key])));
+        for (const [bone, was] of clip) bone.quaternion.slerp(was, 1 - (armBones.has(bone) ? hold : weight));
         for (const side of SIDES) arms[side].upper.updateMatrixWorld(true);
         for (const leg of legs) leg.thigh.updateMatrixWorld(true);
       }
