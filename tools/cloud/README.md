@@ -36,8 +36,10 @@ versions) even when red. Probes, if requested, run in a last job and upload
 
 `collect.mjs` waits for the run, downloads it, merges plant's and yard's details
 into `<dir>/details-<look>.json` (sidecar `sha` = the test commit), prints
-`RUN` / per-job `EXIT` and summary / `RED` / `CONSOLE` / `FILES`, and deletes
-`test/<label>` from origin unless `--keep`. Exit 0 green, 1 a red check, 2 a
+`RUN` / per-job `EXIT` and summary / `RED` / `FLAKY` (red in some runs, not
+all) / `BENCHED` (a report.benched check failing; not red) / `CONSOLE` /
+`FILES`, and deletes `test/<label>` from origin unless `--keep`. Exit 0 green,
+1 a red or flaky check, 2 a
 job crashed or an artifact is missing (the branch is kept then). `--from <dir>`
 re-reads a downloaded folder.
 

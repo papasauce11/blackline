@@ -13,10 +13,13 @@
 //   RUN: <url> <conclusion>
 //   <map> <look>: EXIT <n> | suite: OK|FAIL ... | run N (...) ...
 //   RED: <map> <look> <id> :: <detail, verbatim>      (or RED: none)
+//   FLAKY: <map> <look> <id> :: <detail of the failing run> (red in N of M runs)
+//                                                      (or FLAKY: none)
+//   BENCHED: <map> <look> <id> :: <detail>             (only when one fails; not red)
 //   CONSOLE: <console-errors block, or none>
 //   FILES: <dir>/details-classic.json ...
 //
-// Exit 0 all green, 1 any red, 2 a job crashed or an artifact is missing.
+// Exit 0 all green, 1 any red or flaky, 2 a job crashed or an artifact is missing.
 // After a download that was not a crash it deletes test/<name> from origin,
 // unless --keep. `--from <dir>` skips gh and reads a folder already downloaded,
 // for a second reading and for testing this without a cloud.
@@ -118,7 +121,7 @@ if (!cells.length) die(`nothing to read under ${DIR}: no details, report, log or
 const looks = [...new Set(cells.map(c => c.look))];
 
 let crashed = false, red = false;
-const redLines = [], consoleLines = [], cellLines = [];
+const redLines = [], flakyLines = [], benchedLines = [], consoleLines = [], cellLines = [];
 const detailsByLook = new Map(looks.map(l => [l, []]));
 const metaByLook = new Map(looks.map(l => [l, []]));
 
@@ -146,6 +149,33 @@ for (const { map, look } of cells) {
     : Array.isArray(details) ? details.flatMap(run => (run.results || []).filter(r => r.pass === false).map(r => ({ id: r.id, detail: r.detail }))) : [];
   const dedup = new Map(reds.map(r => [r.id, r]));
   for (const r of dedup.values()) { red = true; redLines.push(`RED: ${map} ${look} ${r.id} :: ${r.detail}`); }
+
+  // A check red in some runs and not all is the suite's `flaky` (a disagreement
+  // between runs), which is not `red`: the job still exits 1, so it is read from
+  // the details too, where a run's verdict is a plain pass:false. The benched
+  // list (report.benched: checks the headless gate cannot ask) and the expected
+  // reds are never red or flaky here; a benched check that fails shows as BENCHED.
+  const idsOf = list => new Set((Array.isArray(list) ? list : []).map(x => (typeof x === 'string' ? x : x?.id)));
+  const benched = idsOf(report?.benched), expected = idsOf(report?.expectedRed);
+  const failing = new Map(); // id -> { runs: failing run count, detail: the first failing run's }
+  const runCount = Array.isArray(details) ? details.length : 0;
+  if (Array.isArray(details)) for (const run of details) for (const r of run.results || []) {
+    if (r.pass !== false) continue;
+    const f = failing.get(r.id) ?? { runs: 0, detail: r.detail };
+    f.runs++;
+    failing.set(r.id, f);
+  }
+  for (const [id, f] of failing) {
+    if (benched.has(id)) benchedLines.push(`BENCHED: ${map} ${look} ${id} :: ${f.detail} (failed in ${f.runs} of ${runCount} runs)`);
+    else if (!expected.has(id) && !dedup.has(id) && f.runs < runCount) { red = true; flakyLines.push(`FLAKY: ${map} ${look} ${id} :: ${f.detail} (red in ${f.runs} of ${runCount} runs)`); }
+  }
+  // The report's own flaky list, for what the details do not show (no details).
+  if (Array.isArray(report?.flaky)) for (const f of report.flaky) {
+    if (failing.has(f.id) || benched.has(f.id) || dedup.has(f.id)) continue;
+    const o = Array.isArray(f.outcomes) ? f.outcomes : [];
+    red = true;
+    flakyLines.push(`FLAKY: ${map} ${look} ${f.id} :: ${f.detail} (red in ${o.filter(x => x === false).length} of ${o.length} runs)`);
+  }
 
   if (log) {
     const at = log.findIndex(l => /^\s+console errors: \d+/.test(l));
@@ -186,6 +216,8 @@ for (const look of looks) {
 say(`RUN: ${runInfo.url} ${runInfo.conclusion ?? ''}`.trimEnd());
 for (const l of cellLines) say(l);
 for (const l of redLines.length ? redLines : ['RED: none']) say(l);
+for (const l of flakyLines.length ? flakyLines : ['FLAKY: none']) say(l);
+for (const l of benchedLines) say(l);
 if (consoleLines.length) { say('CONSOLE:'); for (const l of consoleLines) say(l); } else say('CONSOLE: none');
 say(`FILES: ${outFiles.join(' ')}`);
 
