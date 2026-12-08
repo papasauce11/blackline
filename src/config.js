@@ -406,7 +406,7 @@ export const CONFIG = {
        * darkest room, which the check also holds.
        */
       pointScale: 1,
-      pointScaleByTag: { 'vault-1': 5, 'bay-1': 3, 'bay-2': 3, 'bay-3': 3, 'hall-1': 1.6, 'hall-2': 1.6, 'hall-3': 1.6, 'hall-4': 1.6, 'hall-site-a': 1.6 },
+      pointScaleByTag: { 'vault-1': 10, 'bay-1': 2.5, 'bay-2': 2.5, 'bay-3': 2.5 },
     },
     /**
      * The yard: floodlit from masts, so the key keeps the floodlights' warm
@@ -424,7 +424,7 @@ export const CONFIG = {
       keyScale: 1.3,
       hemisphereScale: 0.35,
       fillScale: 0.4,
-      pointScale: 1.8,
+      pointScale: 2.2,
     },
   },
 
