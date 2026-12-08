@@ -428,31 +428,23 @@ export const CONFIG = {
       pointDecayByTag: { 'bay-2': 0 },
     },
     /**
-     * The yard: moonlight, blue-white and hard; the sky's fill is cut harder
-     * because the masts, not the sky, are what light a site.
-     *
-     * **R10d's yard half is held back, and is on `job/R10d`** (R10d-y): the warm
-     * key the floodlights want (`0xffe6bd`, D146) reds
-     * `the-real-look-is-foggy-hard-shadowed-and-graded-and-classic-comes-back`
-     * on a real yard page - the edge scan reads 7px against classic's 4px and
-     * calls the shadow softer, though no shadow map moved. Bisected: the key's
-     * colour alone does it (the cool `0xb4ccff` reads 5px and passes; the lamps
-     * at 1.8 alone and the lowered sky alone each pass). It is the edge scan's
-     * luma profile moving with the key's colour, so the repair is the
-     * instrument's, as R10c's post-centre clause and R10e-b's ungraded read
-     * were - not a looser bound and not a cooler yard. Until then the yard
-     * keeps these numbers in real and its two real-page reds
-     * (`the-yard-is-floodlit-from-masts-at-night`,
-     * `the-yard-is-dark-between-its-pools`) stay as they already are.
+     * The yard: floodlit from masts, so the key keeps the floodlights' warm
+     * (D4, D146: believable - the yard is lit by lamps, not by a moon; the fog
+     * and the grade stay the night's). The sky's fill is cut harder because the
+     * masts, not the sky, are what light a site, and R10d raises the masts: with
+     * every lamp off a site read 6.8-7.6, over a third of the brightest pool, so
+     * the ambient is lowered and the pools lifted until it is night between them.
      */
     yard: {
       fogColor: 0x0f1521,
       fogDensity: 0.03,
       background: 0x0f1521,
-      keyColor: 0xb4ccff,
+      keyColor: 0xffe6bd,
       keyScale: 1.3,
-      hemisphereScale: 0.5,
-      fillScale: 0.6,
+      hemisphereScale: 0.35,
+      fillScale: 0.4,
+      pointScale: 1.8,
+      pointDistanceScale: 0.7,
     },
   },
 

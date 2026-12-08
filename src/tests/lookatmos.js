@@ -30,6 +30,19 @@
  * clause and (ii) red. One check, not a new one: the clauses share the stand,
  * the lens and the classic restore, and a second would repeat all three.
  *
+ * **The edge is read on what the key alone adds (R10d-y).** The scan finds the
+ * step by its slope and walks the 10% and 90% points off the plateaus, so what
+ * it measures is the luma profile, and the profile carries everything that is
+ * not the shadow: the ambient, the fill, the lamps, the floor's texture and the
+ * grade. The yard's warm floodlight key (D146) left a 7 luma step over a 6.8
+ * floor where classic has 13, and the walk read the same shadow map's edge at
+ * 7px against 4px with no map moved; holding the key's colour at classic's did
+ * not move it, so the tint was never the lever. The edge is therefore read on
+ * the difference of two frames, key on minus key at nothing, both ungraded - as
+ * R10c's wall clause reads what the key adds over the key-off wall - which is
+ * the shadow map's edge and nothing else. Every other clause reads the plain
+ * frame, and one reds if the key's intensity or the grade is not put back.
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
@@ -37,6 +50,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { look, setLook } from '../look.js';
 import { createLens, meanLuma, quiesce } from './pixels.js';
+import { ungraded } from './materials.js';
 
 const N = CONFIG.lookAtmosphere;
 
@@ -171,6 +185,29 @@ export function edgeWidth(frame, width, height) {
  *
  * @returns {Generator<{ edge: THREE.Vector3, eye: THREE.Vector3, from: string }>}
  */
+/**
+ * What the key alone adds to the view: the frame with the key on minus the same
+ * view with its intensity at nothing, both with the grade off. The lamp is put
+ * back in a finally (`ungraded` puts the grade back the same way). Clamped at
+ * 0: the key only ever adds.
+ */
+export function keyOnly(h, key, lens) {
+  return ungraded(h, () => {
+    const on = lens.grab();
+    const was = key.intensity;
+    let off;
+    try {
+      key.intensity = 0;
+      off = lens.grab();
+    } finally {
+      key.intensity = was;
+    }
+    const added = new Uint8ClampedArray(on.length);
+    for (let i = 0; i < on.length; i++) added[i] = i % 4 === 3 ? 255 : on[i] - off[i];
+    return added;
+  });
+}
+
 export function* standsFor(h, key) {
   const d = new THREE.Vector3(...key.userData.direction).normalize();
   const up = new THREE.Vector3(0, 1, 0);
@@ -271,13 +308,15 @@ export function register(debugTools) {
       let classicA = null;
       let real = null;
       let realMean = null;
+      let realKey = null;
+      let realGrade = null;
       try {
         let tried = 0;
         for (const candidate of standsFor(h, key)) {
           lens.look(candidate.eye, candidate.edge);
           if (tried === 0) lens.grab(); // the first draw of a view compiles
           const frame = lens.grab();
-          const edge = edgeWidth(frame, lens.width, lens.height);
+          const edge = edgeWidth(keyOnly(h, key, lens), lens.width, lens.height);
           tried++;
           if (edge.px !== null && edge.px <= SANE * (lens.width / 1280) * (1024 / key.shadow.mapSize.x)) {
             stand = candidate;
@@ -320,15 +359,20 @@ export function register(debugTools) {
         if (stand) {
           lens.grab(); // the real look's programs compile on their first draw
           const realFrame = lens.grab();
-          realEdge = edgeWidth(realFrame, lens.width, lens.height);
           realMean = meanLuma(realFrame);
+          // The edge alone is read on what the key adds (see the header).
+          realKey = key.intensity;
+          realGrade = grade.value;
+          realEdge = edgeWidth(keyOnly(h, key, lens), lens.width, lens.height);
+          if (key.intensity !== realKey) problems.push(`the edge read left the key at ${key.intensity}, was ${realKey} in the real look`);
+          if (grade.value !== realGrade) problems.push(`the edge read left gradeAmount at ${grade.value}, was ${realGrade} in the real look`);
           const scale = (lens.width / 1280) * (1024 / key.shadow.mapSize.x);
           const ceiling = Math.ceil(REAL_EDGE_CEILING * scale);
           if (realEdge.px === null) problems.push(`no shadow edge in the real frame (a ${realEdge.span.toFixed(1)} luma step, want ${MIN_STEP})`);
           else if (realEdge.px > ceiling) problems.push(`the real shadow edge is ${realEdge.px}px wide, ceiling ${ceiling}`);
           else if (realEdge.px > REAL_EDGE_HARD * (lens.width / 1280)) problems.push(`the real shadow edge is ${realEdge.px}px wide, hard ceiling ${Math.ceil(REAL_EDGE_HARD * (lens.width / 1280))} (${REAL_EDGE_HARD} at 1280)`);
           if (classicEdge.px === null) problems.push(`no shadow edge in the classic frame (a ${classicEdge.span.toFixed(1)} luma step, want ${MIN_STEP})`);
-          else if (realEdge.px !== null && realEdge.px > classicEdge.px + NO_SOFTER) problems.push(`the real edge (${realEdge.px}px) is softer than classic's (${classicEdge.px}px)`);
+          else if (realEdge.px !== null && realEdge.px > classicEdge.px + NO_SOFTER) problems.push(`the real edge (${realEdge.px}px) is softer than classic's (${classicEdge.px}px; plateaus ${realEdge.dark.toFixed(1)}+${realEdge.span.toFixed(1)} real, ${classicEdge.dark.toFixed(1)}+${classicEdge.span.toFixed(1)} classic)`);
           // R14: the plant's real picture is a little lighter than it was (D141).
           if (h.map.id === 'plant' && (realMean < PLANT_MEAN_LUMA[0] || realMean > PLANT_MEAN_LUMA[1])) {
             problems.push(`the real plant's mean luma is ${realMean.toFixed(1)} from the stand's eye, want ${PLANT_MEAN_LUMA[0]} to ${PLANT_MEAN_LUMA[1]} (D141)`);
