@@ -396,26 +396,8 @@ export const CONFIG = {
       keyScale: 1.25,
       hemisphereScale: 12,
       fillScale: 16,
-      /**
-       * R10d: the lamps' scale in the real look, over the map's own. The
-       * ambient is lifted (D141) and the vault's one lamp is a fifth of a
-       * pendant, so in real it added 1.2 of luma over an ambient 6.8 and the
-       * loading bay 5.2: `lit-pools-and-dark-gaps-are-actually-contrasty` wants
-       * every pool to out-light the sky it stands in. The hall passes as it is.
-       * The ambient is not touched (R14's 30-35 stands); the vault stays the
-       * darkest room, which the check also holds.
-       */
-      pointScale: 1,
-      pointScaleByTag: { 'vault-1': 10, 'bay-1': 2.5, 'bay-2': 2.5, 'bay-3': 2.5 },
     },
-    /**
-     * The yard: floodlit from masts, so the key keeps the floodlights' warm
-     * (D4, D146: believable - the yard is lit by lamps, not by a moon; the fog
-     * and the grade stay the night's). The sky's fill is cut harder because the
-     * masts, not the sky, are what light a site, and R10d raises the masts: with
-     * every lamp off a site read 6.8-7.6, over a third of the brightest pool, so
-     * the ambient is lowered and the pools lifted until it is night between them.
-     */
+    /** The yard: moonlight, blue-white and hard; the sky's fill is cut harder because the masts, not the sky, are what light a site. */
     yard: {
       fogColor: 0x0f1521,
       fogDensity: 0.03,
@@ -424,7 +406,6 @@ export const CONFIG = {
       keyScale: 1.3,
       hemisphereScale: 0.5,
       fillScale: 0.6,
-      pointScale: 2.2,
     },
   },
 

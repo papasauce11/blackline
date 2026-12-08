@@ -61,10 +61,9 @@ function rigOf(scene, keyLight) {
  * @param {object} root.post the post pipeline (post.js): its composite's uniforms carry the grade
  * @param {string} root.mapId which map's numbers (`CONFIG.lookAtmosphere[mapId]`)
  * @param {THREE.DirectionalLight} root.keyLight the map's one shadow caster
- * @param {object[]} [root.lamps] the map's destructible lamps (`map.lights`): the records, whose `intensity` is the classic one
  * @returns {{ apply: (real: boolean) => void, dispose: () => void }}
  */
-export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight, lamps = [] }) {
+export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }) {
   const N = CONFIG.lookAtmosphere;
   const M = N[mapId];
   // A map with no numbers draws its classic atmosphere in either look rather
@@ -97,16 +96,6 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight, 
     });
   };
 
-  // The lamps are the pools (D4): the real look cuts the ambient and fogs the
-  // air, so the map's own lamp no longer out-lights the sky it was balanced
-  // against, and a lamp is scaled up to the pool the checks ask of it. The
-  // record's `intensity` is what detection reads and stays the map's, so only
-  // what is drawn moves. A shot-out lamp is 0 in either look.
-  const lampScale = (record) => (M.pointScaleByTag && M.pointScaleByTag[record.tag]) || M.pointScale || 1;
-  const setLamps = (real) => {
-    for (const record of lamps) record.light.intensity = record.broken ? 0 : record.intensity * (real ? lampScale(record) : 1);
-  };
-
   const scaleOf = (light) => (light === keyLight ? M.keyScale : light.isHemisphereLight ? M.hemisphereScale : M.fillScale);
 
   const toReal = () => {
@@ -120,7 +109,6 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight, 
       light.intensity = intensity * scaleOf(light);
       if (light === keyLight) light.color.set(M.keyColor);
     }
-    setLamps(true);
     grade.gradeAmount.value = 1;
   };
 
@@ -136,7 +124,6 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight, 
       light.color.copy(color);
       light.intensity = intensity;
     }
-    setLamps(false);
     grade.gradeAmount.value = 0;
   };
 
