@@ -21,7 +21,7 @@ import { CONFIG } from '../config.js';
 import { look } from '../look.js';
 import { lookTexturesSettled } from '../maptextures.js';
 import { createLens, difference, meanLumaIn, quiesce, SITE_SAMPLE_OFFSET } from './pixels.js';
-import { hideActors, rampLevels, readGrain, readRealDressing, withoutGrain, GRAIN_SPREAD, GRAIN_DARKENS, STAIN_DIMS, PROBE } from './materials.js';
+import { hideActors, rampLevels, readGrain, readRealDressing, ungraded, withoutGrain, GRAIN_SPREAD, GRAIN_DARKENS, STAIN_DIMS, PROBE } from './materials.js';
 
 const P = CONFIG.palette;
 const F = CONFIG.map.yardFinishes;
@@ -255,9 +255,9 @@ export function register(debugTools) {
         stains++;
         const p = stain.position;
         lens.look({ x: p.x, y: p.y + 2.2, z: p.z + 0.01 }, { x: p.x, y: p.y, z: p.z });
-        const shown = meanLumaIn(lens.grab(), lens.width, lens.height, 0.3);
+        const shown = ungraded(h, () => meanLumaIn(lens.grab(), lens.width, lens.height, 0.3));
         show(false);
-        const hidden = meanLumaIn(lens.grab(), lens.width, lens.height, 0.3);
+        const hidden = ungraded(h, () => meanLumaIn(lens.grab(), lens.width, lens.height, 0.3));
         show(true);
         readings.push(`${stain.tag} ${hidden.toFixed(1)} -> ${shown.toFixed(1)}`);
         if (!(hidden - shown >= hidden * STAIN_DIMS)) {
