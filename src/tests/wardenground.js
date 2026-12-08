@@ -386,8 +386,12 @@ export function register(debugTools) {
       h.input.clearAll();
       h.input.heldCodes.add('KeyW');
       h.input.heldCodes.add('ShiftLeft');
+      // The hunt ends when the AI has been through SEARCH, or at 20s. The Shade's ground handling
+      // is the look's (R9), so the same circles sight the Warden at a different second under
+      // `real` - 16s on the yard against classic's none by 20 - and a fixed 20s drew 133 values
+      // from a gunfight the check is not about. What it needs from the hunt is the AI off its route.
       const hunt = Math.round(20 / dt);
-      for (let i = 0; i < hunt; i += 30) {
+      for (let i = 0; i < hunt && !states.has(AI_STATE.SEARCH); i += 30) {
         h.shade.yaw += 0.9;
         watch(i === 0 ? 'hunt' : `hunt+${i}`, Math.min(30, hunt - i));
       }
