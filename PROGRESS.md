@@ -30194,3 +30194,17 @@ Breaks, caught in the cloud with the PC's own numbers: R10d's lamp reach undone 
 **What it cost.** The PC went offline at 12:53 with the first verify 85% through and green so far, and it ran again from 14:52. The real plant page held twice under load (R10h's breaks beside H177's probes; the bundle's two-map real run, alone) and passed run one map at a time with `--stall 600`. The lead ran the frames' shot script itself once, which is the runner's job.
 
 **The verify is green: exit 0 at `9f5f104`** (14:52-16:31 local, about 97 minutes of run time, 5,831,346ms over the four runs, under P28's 120). Plant **319 / 1 / 10** on both runs, yard **301 / 1 / 28** on both - one more pass a map than `595158f`, which is R12's `the-real-shades-hands-are-on-the-lip-through-grab-hang-and-pull-up` (`src/tests/realreach.js`). The 1 a run is the benched frame budget, by design. **0 console errors; `flaky` empty with `flakyMeasured` true.** Run-pair spread: plant 10,758ms (1%), yard 4,892ms (0%) - back inside the evening's range after the 02:00 run's 3% and 2%. The ceiling line still names `src/tests/difficulty.js` at 600 (0 left), 14 modules within 50, of 316 loaded; `visual.js` is at 599.
+
+## The 17:00 run of 2026-12-08 - H178 lands, and R10's last preconditions go out at once
+
+The morning sitting proved the cloud tester and left it on its branch, frozen out of the batch by the verify. This run's first act was to land it, and its second was to use it for the one thing the PC has never managed.
+
+**H178 landed (`ce15750`).** A clean merge of `job/H178` (`7ccf09c`) into `phases-14-45`: eight files, all under `tools/` and `.github/`, outside every census root. Nothing in it is game code, and its proof is the morning's - parity at `007d2f2` with 0 verdicts differing on 82 checks a look across both maps and both looks, three breaks caught in the cloud with the PC's own numbers, and `parity.mjs` exiting 1 on a flipped verdict and 2 on a mismatched sha. What landing it changes is where testing happens: `send.mjs --tooling` now defaults to the main checkout, so a proof is a push of a `test/**` branch and a wait, and the PC is free for the one instrument that must stay trusted (D149).
+
+**R10's L is split (D79), into the three preconditions it already named.** R10's own entry has said since 2026-12-06 that it must be split on R10b's list before it is taken - 24 rewrites and 28 re-measures is not an hour's work - and the three pieces were written into that entry one at a time as each precondition was found, so the split invents nothing:
+
+- **R10-cheap (M)** is R3b's cost. `cheapPicture` cuts the buffer and turns the post off and has never touched the shadow map, so with `real` the default every pixel-free check draws a full-size depth pass at the doubled map - against a verify at 97 minutes of P28's 120. Taken this run.
+- **R10-list (M)** is the declared list worked (P27), blocked on R10b's plant half.
+- **R10-flip (S)** is `DEFAULT_LOOK = 'real'` and nothing else, blocked on the other two, the bench and a green verify on each. D143 already gave the flip Josh's word.
+
+**The split is the lead's and is recorded as Provisional.** P30.7 sends a split to the PM, and D79 tells the lead to split an L that will not fit the hour; here the two do not conflict, because R10's entry had already decided *that* it splits and named the pieces. What was left was writing them down.

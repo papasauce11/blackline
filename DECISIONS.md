@@ -229,6 +229,35 @@ R10b's yard list found `the-warden-never-leaves-its-ground` red on a real page (
 
 ## Provisional — done as recommended, override any time
 
+### D152 — R10 is split into R10-cheap, R10-list and R10-flip, and the split is the lead's (2026-12-08, the 17:00 run)
+Taken by the lead; a queue-shape call, nothing a player sees.
+
+**Why it came up.** R10 is the flip - `real` becomes the default look - and three
+preconditions have accumulated in its entry, each found by a different job: the
+cost `cheapPicture` pays once the finer shadow map is the default (R3b, 2026-12-06),
+the declared list of checks that assert classic-only facts (P27, drafted 2026-12-06
+and measured by R10b), and the GPU bench, which has not run since 2026-10-09.
+Taken whole it is 24 rewrites and 28 re-measures: an L, which D79 says does not fit
+the hour.
+
+**The options.** (a) Take R10 whole and run long, which D79 forbids while the four
+tiers are on trial. (b) Send the split to the PM, which P30.7's list names as a PM
+call. (c) Split it in the queue as D79 instructs the lead to, into the three pieces
+the entry already names.
+
+**(c), and the reason the two rules do not actually conflict.** P30.7 sends *whether*
+to split to the PM, because a split can quietly abandon work or reorder a block. This
+split decides neither: R10's own entry has said since 2026-12-06 that it must be
+*"split on R10b's list before it is taken (D79)"*, so the decision was already taken,
+and the three pieces are the three preconditions the entry had already written down
+one at a time. What was left was transcription, and spending a Fable call on
+transcription is the cost P2 names. The block's order does not move, nothing is
+abandoned, and `R10` stays in the queue as the umbrella. **Override it** by folding
+the pieces back together, or by having the PM re-cut them on R10b's measured list
+when that list is in hand - which is the one place a real design choice is still
+open, and R10-list says so.
+
+
 ### D151 — the shadow edge is read on what the key alone adds, in both looks, and the yard's warm floodlight key lands with it (2026-12-08, Josh's morning sitting)
 Taken by the lead; an instrument call and a styling value, the second Josh's to
 overrule. **Why it came up:** R10d's yard half (`0xffe6bd`, the warm floodlight
