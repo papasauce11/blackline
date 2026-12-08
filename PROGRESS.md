@@ -29960,3 +29960,62 @@ Today: `_posture` fills a pose record; `reactEase`/`easePose` ease the limb grou
 ## 5. Must land first
 R10 (the flip: real look default) and its full verify on both maps, with R10f in. Then **two verified runs on the real default** before R11d (P27: the figure stays a fallback until the flip has held), though R11a to R11c can land behind it on classic-compatible code. Also needed: R10b's open real-plant problems (warm-up GPU stall, the 23 plant checks never run on real) resolved, since deleting classic removes the only page that runs those checks quickly.
 
+
+## R10e-b, the grade was hiding the stain
+
+`the-yard-wears-its-decals-on-its-faces-in-two-draw-calls` red on a real-booted
+yard page since R10e: `oil-store-west` read 7.5 with its stain hidden and 6.9
+with it shown, a 9.3% fall against the 10% the rule asks. The stain was not the
+problem and neither was the bound. **The real look's grade lifts black by about
+6.6 of 255, so a floor that reads 7.5 through the grade has 0.9 of room above
+the lift and can lose at most 0.7 of it to any stain however black.** The check
+was reading what the grade let through rather than what the stain did to the
+floor.
+
+So the read moves in front of the grade. `ungraded(h, read)` in
+`src/tests/materials.js` holds the composite's `gradeAmount` at 0 for one read
+and puts it back in a `finally`, as R10c's post-centre clause already does for
+the vignette, and both decal checks - the plant's and the yard's - read their
+hidden and shown frames through it. **No bound moved.** Classic's `gradeAmount`
+is already 0, so classic's reading is arithmetically the same one it was: both
+maps were measured with the commit and without it at `f79bcfb` and every stain
+reads **identically**, which is what makes this an instrument repair and not a
+loosening.
+
+Ungraded, the yard's `oil-store-west` reads **1.4 hidden to 0.3 shown, a 78%
+fall** (classic 5.5 to 2.7, 51%); `oil-bay-b` 11.6 to 6.0 and `oil-walkway`
+19.6 to 11.5 on the real page. The plant's ten leaks fall by a third to a half
+in both looks (real `deck-leak-north` 28.2 to 15.4, `vault-leak` 16.1 to 11.4).
+
+**One clause added beyond the brief, and it is the one worth having:** a check
+that holds the grade off and forgets to put it back would silently un-grade
+every check after it on that page, which is the leak R10a was written for. Both
+decal checks now record `gradeAmount` on entry and red with *"the grade was left
+at 0, not put back to 1"* if it differs - compared against the value the check
+found, not a hard-coded 1, so the clause holds in either look.
+
+**Proved** (builder's probe, one browser at a time, both maps, classic-booted
+and real-booted - four pages): the two decal checks and the two finish checks
+green on all four, `gradeAmount` back at 0 on classic and 1 on real after each.
+**Break (a)**, the repair removed (`amount.value = 0` to `void 0`), reds the
+yard's decal clause on a real page at exactly the baseline fault, verbatim:
+*"oil-store-west leaves the ground at 6.9 against 7.5 bare; a stain that does
+not darken is not drawn"*. **Break (b)**, the `finally` dropped, reds the new
+clause: *"the grade was left at 0, not put back to 1"*. `git diff` empty after
+each restore. `src/tests/materials.js` 453 lines, `src/tests/yardmaterials.js`
+285, both well clear of 600.
+
+**Found, and not this job's:** the builder's probe ran every yard check on the
+real page and two lighting checks are red there -
+`the-yard-is-floodlit-from-masts-at-night` (*"the key is #b4ccff, not the
+floodlight's warm #ffe6bd"*) and `the-yard-is-dark-between-its-pools` (*"site A
+still reads 7.6 from the sky"*). Both are green on a classic yard page, which is
+why no verify has seen them, and both are exactly what **R10d**'s yard half
+does. They went to R10d's builder as two more checks its work must turn green -
+a second, independent reason the warm key and the lowered sky stay.
+
+**Also noted:** the brief named the check
+`the-yard-wears-its-decals-and-a-stain-darkens-what-it-lies-on`, which does not
+exist; the id is `the-yard-wears-its-decals-on-its-faces-in-two-draw-calls`. The
+lead took that id from HANDOFF's shorthand. A brief's check ids are worth
+grepping before they are written.
