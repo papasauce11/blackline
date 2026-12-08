@@ -30171,3 +30171,26 @@ the four runs, about **97 minutes**, under P28's 120. Run-pair spread 3% on the
 plant and 2% on the yard - wider than the evening's 0.4% and 0.8%, and 6,042 and
 8,484ms of that is the renderer's pipeline wait, which is a third of every run
 (H171). Bench still 2026-10-09 (`76c6e50`); it wants running before R10 lands.
+
+## Josh's morning sitting of 2026-12-08 - the testers leave the PC, and four Block R jobs land
+
+Asked through the coordinator at 08:17 local: put H178's cloud testers into use, then *"Can test everything now"* - the backlog on its branches, bundled, one verify, live on green. RUN-LOG.md has the minute-by-minute.
+
+**The cloud tester is GitHub Actions (H178, D149).** The plan written on 2026-12-07 was a Claude cloud container; the only route to one from here, the Agent tool's remote isolation, ran in a local worktree on the PC. GitHub Actions fits better: `ubuntu-latest` carries Chrome stable, so the cloud runs `--channel chrome` as the PC does, four vCPU and 16 GB a job, twenty jobs at once, free on a public repo, no Claude usage. `tools/cloud/send.mjs` builds the test commit on a **temporary index** - the ref's tree, the tooling laid over it, a break as `--patch`, `request.json` - so the shared checkout never moves, and pushes `test/<name>`; the workflow runs one job a map and look and uploads the details whatever the verdict; `tools/cloud/collect.mjs` waits, downloads, merges and prints RED, FLAKY and BENCHED lines, then deletes the branch. It needed the gh token's `workflow` scope; Josh added it at about 14:50.
+
+**Parity, H178's done-when, at `007d2f2`** (the census set, the twelve Block R checks and six pixel-heavy ones; both maps; classic and real; the PC at `--runs 1`, the cloud at `--runs 2`; PC Chrome 157.0.8103.79, cloud 158.0.8127.88):
+
+| Look | Checks | Readings compared | Verdicts that differ | Beyond noise |
+|---|---|---|---|---|
+| classic | 82 | 1,079 | **0** | audio sample rate 48,000 / 44,100 (both maps); yard meter body pixels 19,405 / 18,948.5 (2.4%) |
+| real | 82 | 1,061 | **0** | audio sample rate only |
+
+Breaks, caught in the cloud with the PC's own numbers: R10d's lamp reach undone reds `lip-bay` at **0.44** (the PC read 0.45); R12's proportional leg rise reds (e) at **0.041m, 164 vertices, climb frame 94** on both maps, the PC's reading to the vertex; R10-sd's `finally` dropped reds *"the grade was left at 0, found at 1"*. `parity.mjs` exits 1 on a flipped verdict and refuses another sha with 2. **The cloud's full suite at `9f5f104` took 37 minutes against the PC's 100:** plant 319 / 1 / 10 on both runs (the benched frame budget, as on the PC); yard 300 / 2 on run 1 and 302 / 0 on run 2 - two checks the PC has never failed, `the-real-shade-wears-the-real-figure-and-moves-like-it` (*"the feet are 0.981m from the root's origin"*) and `the-ear-is-the-players-own-and-turns-with-the-camera`, each red once in two. So cloud verdicts now count for subsets, smokes and breaks (P34 (4)), and the PC's full verify stays the gate until a cloud full suite matches one without those two.
+
+**R10-sd** (`70defa4`, D150): the meter check's dark end, read ungraded, still put the real plant's hidden Shade at 108.2 against a lit 221.3 - R14's fill, not the grade, holds her up - so the near-black is now a share of the same body lit, bound 0.55 (classic 0.38, real plant 0.49, real yard 0.40). **R10d-y** (`8518d4c`, D151): the bisection's culprit was wrong - holding the key at classic's colour left the real yard's edge at 7px, because the step was 7.1 luma against 13; the edge is read on the key's own light (key-on minus key-off, ungraded) in both looks, and the yard's warm floodlights land. **R12** (`1e7eb49`): the pull-up's legs clear the wall, (e) 0.005m; Josh has the frames. **R10h** (`614b29f`): replays in their own look, eye moves per look, the kick at onset plus ease. All four were green on all four pages at tier 1 and as one bundle (`1c3c2a6`), with every break caught.
+
+**Parked:** H177's warm page reads the edge scan differently from a cold classic-booted page (the floor photographs a warm page has already loaded, most likely). H176 is probably red on its own tip (`warmupcost.js` clause (b) counts beats). Both stay on their branches.
+
+**What it cost.** The PC went offline at 12:53 with the first verify 85% through and green so far, and it ran again from 14:52. The real plant page held twice under load (R10h's breaks beside H177's probes; the bundle's two-map real run, alone) and passed run one map at a time with `--stall 600`. The lead ran the frames' shot script itself once, which is the runner's job.
+
+**The verify is green: exit 0 at `9f5f104`** (14:52-16:31 local, about 97 minutes of run time, 5,831,346ms over the four runs, under P28's 120). Plant **319 / 1 / 10** on both runs, yard **301 / 1 / 28** on both - one more pass a map than `595158f`, which is R12's `the-real-shades-hands-are-on-the-lip-through-grab-hang-and-pull-up` (`src/tests/realreach.js`). The 1 a run is the benched frame budget, by design. **0 console errors; `flaky` empty with `flakyMeasured` true.** Run-pair spread: plant 10,758ms (1%), yard 4,892ms (0%) - back inside the evening's range after the 02:00 run's 3% and 2%. The ceiling line still names `src/tests/difficulty.js` at 600 (0 left), 14 modules within 50, of 316 loaded; `visual.js` is at 599.
