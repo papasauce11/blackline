@@ -1,0 +1,16 @@
+{
+  "name": "r10b-full-1208",
+  "ref": "ce157502100eb127f55750a53aa69ae5bff8a5de",
+  "subset": "all",
+  "maps": [
+    "plant",
+    "yard"
+  ],
+  "looks": [
+    "classic",
+    "real"
+  ],
+  "runs": 1,
+  "patches": [],
+  "probes": []
+}
