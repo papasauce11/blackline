@@ -1805,3 +1805,50 @@ message typed at the shell is substituted, and `git commit -F <file>` or a
 quoted heredoc is the way. Grep a script for a backtick before running it: if
 the script's own text contains one and it is not escaped, it is not the script
 you wrote.
+
+## A builder that hands back twice is wedged, and its measurements are gone
+
+**2026-12-08, the 02:00 run, cost R10h a whole run's proof.** A builder started
+a long probe, reported an **interim** hand-back ("not finished; ignore if a later
+report arrives"), carried on measuring, and then tried to hand back again. The
+harness refuses a second hand-back — *"one report per result"* — so **everything
+it measured after the interim was unrecoverable.** Asking it twice by
+`SendMessage` did not help: the reply never reaches the lead either, because the
+agent keeps calling the hand-back rather than answering in the message, and each
+attempt returns the same notification saying its newer findings "did not reach
+you". Its branch was intact and its code reviewed, so nothing was lost but the
+readings — which were the whole job.
+
+**So, in every builder brief that includes a long probe:** say that the builder
+gets **one** report, that it must therefore **report once, at the end, with
+everything in it**, and that an interim hand-back spends that one report. If a
+builder does send an interim, treat the run as having no verdict from it:
+its job does not land, its branch is pushed for the next run, and the next
+builder re-measures. Do not spend two `SendMessage` round trips finding this
+out, as this run did.
+
+A wedged builder is **not** a PM call (P30.7): it is harness plumbing, not a
+decision the protocol leaves open, and the PM can no more extract the reading
+than the lead can.
+
+## A worktree beside the project cannot run the suite; one inside it can
+
+**2026-12-08, the 02:00 run.** An attribution run was set up in
+`../blackline-wt-attrib`, a worktree **beside** the project, and died at module
+load in under a minute: *"Cannot find package 'playwright-core' imported from
+...\scripts\suite.mjs"*. Nothing was wrong with the worktree or the commit. Node
+resolves `node_modules` by walking **up** the directory tree from the importing
+file, and a sibling of the project walks up into `Projects\` and finds nothing.
+
+**A builder's worktree works for exactly this reason:** it lives at
+`.claude\worktrees\agent-*` **inside** the project, so the walk reaches the
+project root and its `node_modules`. That is why builders can `npm run probe`
+in their own trees and why nobody had hit this before.
+
+**So: a worktree that must run anything from `package.json` goes inside the
+project** (`.claude\worktrees\<name>`), not beside it. The `../blackline-wt-*`
+trees that already exist are fine for what they are used for - `git` work and
+`node --check`, which need no packages - and `../blackline-wt-int`'s dry run on
+2026-12-07 passed only because it checked syntax and never ran the suite. Do not
+`npm install` in a worktree to work around this: it duplicates a large install
+per tree.

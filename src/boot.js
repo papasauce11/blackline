@@ -346,7 +346,7 @@ export async function bootWorld({
   // return value would replace that record with the thinner one it hands back.
   installQuality({ renderer, post, scene, map, debugState, onProbed: () => saveSettings() });
   // R3: the real look's fog, hard shadows and grade, put on and taken off by `look.js` - after the quality preset, whose shadow map it leaves alone.
-  installLookAtmosphere({ renderer, scene, post, mapId, keyLight: map.keyLight });
+  installLookAtmosphere({ renderer, scene, post, mapId, keyLight: map.keyLight, lamps: map.lights });
   // R6: the real look's props, drawn over the solids that are already crates and cabinets; `map.lookProps` is what a check reads them from.
   map.lookProps = installLookProps({ map });
   // R4, R5: the real look's CC0 surfaces on the map's finishes, put on and taken off by `look.js` the same way.
