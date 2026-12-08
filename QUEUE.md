@@ -1810,6 +1810,19 @@ the end of this list, never ahead of a game-facing job.
   *done-when:* `git worktree list` names the repo and the harness's agent trees
   only, and no `wt-*` branch survives whose contribution is not either in
   `phases-14-45` byte for byte or recorded here as abandoned and why.
+  **2026-12-08, the 17:00 run: the five named trees are all still there, and the
+  harness's own have gone from one to nineteen.** `git worktree list` names **27**
+  trees: the repo, the five this entry names, two job trees held on purpose
+  (`h176-m`, `h177-m`) and **19** `.claude/worktrees/agent-*`, one per builder
+  this org has ever run. Only the main checkout was dirty, so none is a human's
+  work in progress. This entry tells a run to leave the agent trees alone, which
+  was written when there was one of them; at nineteen full checkouts the H109
+  hazard they carry is the same nineteen times over and the disk cost is real on
+  a 12 GB machine. **So the job gains one question to answer first:** whether the
+  harness's trees are still out of scope, or whether a run should remove the ones
+  whose agent has reported and whose branch is an ancestor of `phases-14-45` or
+  byte-identical to it. Filed as a finding, not opened: P28 allows no new hygiene
+  job during Block R.
 
 
 - [x] **H154 (S)** The voice plumbing is its own module - done 2026-12-02, under Done (`973c042`, with `9450bd7` for the clause that named the realtime constructor and so reddened the sole-owner census). `src/systems/audiovoices.js` 105 lines importing config only; `audio.js` 588 -> 528, so N2's ~19 lines fit. `_destination` stays as a three-line seam - `audio-spatialises-everything-but-ui` and `tests/occlusion.js` both reach it by name - and the `occlusionFor` call stayed with it, which is why the new module needs no sibling. Sole-owner census still names `audio.js` alone (3 lines of 274 modules scanned). Near-cap cluster 16 -> 15.
