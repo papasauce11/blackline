@@ -1046,6 +1046,16 @@ the end of this list, never ahead of a game-facing job.
   trap with the idiom (compare the report's `FILES` path and the commit it was
   started at against HEAD before acting on it), and a full verify after the
   edit is green, since three checks `fetch` that file.
+  **Seen again 2026-12-08, the 17:00 run, with a second shape to warn about:** two
+  cloud runners re-delivered their *own, correct* reports after handing back,
+  because each had armed more than one marker watch and every one of them fired
+  on the same line. Not a stale verdict this time — the same verdict twice — so
+  it cost the lead's context rather than its judgement, about 2,500 tokens a
+  copy, which is the thing delegating the suite exists to protect. **The cheap
+  mitigation, found in the moment:** `TaskStop` on a runner whose report is
+  already read and acted on, which ends its leftover watches at once. Worth a
+  line in this job beside the stale-report rule, since the two faults share a
+  cause (a finished agent that is still armed) and one sentence covers both.
 - [ ] **H108 (S)** The ceiling summary names a module that has crept back
   above the length it was split to (D77, decided 2026-11-04: option 3). Today
   the runner's `ceiling:` line prints the cluster within 50 of 600 and
