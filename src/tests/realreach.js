@@ -54,8 +54,9 @@
  * stand-in clip puts them); (c) and (d) cannot move, since nothing is written
  * and the capsule is untouched. (b) then reads the clip's own elbows, which
  * nobody has measured: it is the clause to watch when the break is made.
- * **(f)'s break is the old seat:** the `if (!pulling) {` that slides the hanging rig along the
- * edge to its hands in `rigreach.js` (the one with `off`) to `if (false) {` reds (f) and nothing else.
+ * **(f)'s break is the old seat:** `const pick = pulling ? Math.max : Math.min;` in `rigreach.js`
+ * to `const pick = Math.max;` (the lift for the arm that needs most) reds (f) alone: the probe read
+ * the right elbow at 157 degrees against the fixed seat's 168.5 on both.
  * **(e)'s break is the old lean:** `clipMap.grab` and `clipMap.hang` back to
  * `{ clip: 'ClimbUp_1m', loop: false, clamp: true }` and `reach.hold.most` 0 (no
  * hold-off) red (e) at the hang: the probe read the head 0.126m and the hood

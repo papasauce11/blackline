@@ -220,6 +220,10 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
   let held = { back: 0, up: 0 };
   // Whether the climb is in its pull-up (the body is going over the top) or still hanging.
   let pulling = false;
+  // The turn the hang added to the rig's yaw (squaring the shoulders to the wall), and the yaw
+  // it left: shaderig writes the facing afresh every tick, so a yaw still as left is ours to undo.
+  let squared = 0;
+  let squaredYaw = NaN;
 
   /**
    * How far the drawn body is inside the solid it climbs: each BODY capsule (both ends,
@@ -356,6 +360,8 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
     /** After the mesh is placed: solve both arms onto the lip and blend toward the clip's pose by what is left of the weight. */
     apply() {
       restore();
+      if (squared !== 0 && figure.root.rotation.y === squaredYaw) figure.root.rotation.y -= squared;
+      squared = 0;
       figure.root.position.set(0, 0, 0);
       held = { back: 0, up: 0 };
       if (weight <= 0 || !ledge) return;
@@ -373,6 +379,24 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       // The hold-off (the header's paragraph): the drawn rig is placed against or out of the
       // solid it climbs before the arms are solved. Like the lift, presentation only: the
       // capsule is where it was.
+      // Hanging, the shoulders are squared to the wall first, about the middle of them: the idle's
+      // chest is turned a little, so one arm's shoulder stands nearer the lip than the other's and
+      // the lift that straightens the far arm leaves the near one bent (123 degrees on the plant's
+      // lip, the far arm at 168). Turned square, both are the same distance from their palms.
+      if (!pulling) {
+        const across = at(arms.l.upper).sub(at(arms.r.upper)).setY(0);
+        const want = edge.clone().multiplyScalar(Math.sign(across.dot(edge)) || 1);
+        const turn = Math.atan2(want.x, want.z) - Math.atan2(across.x, across.z);
+        const a = Math.max(-Math.PI / 3, Math.min(Math.PI / 3, Math.atan2(Math.sin(turn), Math.cos(turn)))) * weight;
+        const mid = at(arms.l.upper).add(at(arms.r.upper)).multiplyScalar(0.5).setY(0);
+        const root0 = figure.root.getWorldPosition(new THREE.Vector3()).setY(0);
+        const moved = mid.clone().add(root0.clone().sub(mid).applyAxisAngle(new THREE.Vector3(0, 1, 0), a)).sub(root0);
+        figure.root.rotation.y += a;
+        squared = a;
+        squaredYaw = figure.root.rotation.y;
+        figure.root.position.add(toParent(moved));
+        figure.root.updateWorldMatrix(true, true);
+      }
       const { into, face } = faceOf(ledge, dir);
       const out = clearance(into, face, ledge.topY);
       // Hanging, the body is seated against the face by its trunk: the front of the pelvis,
@@ -404,7 +428,11 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       // drawn rig rises to meet it, by the shortfall (at most `lift`) and by the weight, as the
       // hands take hold. The capsule and `hangDrop` are untouched; this is only where the
       // skeleton is drawn.
-      const need = Math.max(...SIDES.map((side) => stretchFor(arms[side], aim(arms[side], palms[side], scale, dir).wrist, scale)));
+      // Hanging, the rig is seated by the arm that needs least, so that one is at full stretch
+      // and the other, a centimetre short of its palm, is clamped straight at it: the lift for
+      // the arm that needs most would leave the near one bent. Pulling up, the farther arm rules.
+      const pick = pulling ? Math.max : Math.min;
+      const need = pick(...SIDES.map((side) => stretchFor(arms[side], aim(arms[side], palms[side], scale, dir).wrist, scale)));
       // The hold-off's way up over the top is a rise too: the rig takes the larger.
       const lift = Math.max(Math.max(0, Math.min(cfg.lift, need)) * weight, held.up);
       figure.root.position.y = lift / (new THREE.Vector3().setFromMatrixScale(parent.matrixWorld).y || 1);
@@ -413,7 +441,7 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       // lip, further than any arm, and the hands let go over `letGo` metres of overreach (the
       // body clears the edge on its own) rather than drag the arms down the clip.
       const over = Math.max(...SIDES.map((side) => overreach(arms[side], aim(arms[side], palms[side], scale, dir).wrist, scale)));
-      const hold = weight * Math.max(0, Math.min(1, 1 - over / cfg.letGo));
+      const hold = weight * (pulling ? Math.max(0, Math.min(1, 1 - over / cfg.letGo)) : 1);
       for (const side of SIDES) solve(arms[side], palms[side], side === 'l' ? leftSign : -leftSign, scale, dir, edge);
       if (hold < 1) {
         for (const [bone, was] of clip) bone.quaternion.slerp(was, 1 - hold);
