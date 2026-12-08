@@ -420,7 +420,7 @@ export const CONFIG = {
       fogColor: 0x0f1521,
       fogDensity: 0.03,
       background: 0x0f1521,
-      keyColor: 0xffe6bd,
+      keyColor: 0xb4ccff,
       keyScale: 1.3,
       hemisphereScale: 0.5,
       fillScale: 0.6,
