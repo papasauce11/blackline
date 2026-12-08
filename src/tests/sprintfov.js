@@ -46,6 +46,8 @@ const R = CONFIG.render;
 const W = CONFIG.warden;
 /** Metres of clear floor a sprint, its settle and its release want. */
 const LANE = 20;
+/** Seconds after the body becomes a sprint at which the two frame lengths are compared: inside the ease, where the lens is steepest. */
+const EASE_IN = 0.15;
 
 /** A match with the human on the Shade, nothing else running. */
 function asShade(h) {
@@ -235,10 +237,20 @@ export function register(debugTools) {
         // a second: the lens is at the same place at the same wall time. A
         // kick that stepped per frame would be a quarter of a second late at
         // 30, which at this moment of the ease is two degrees.
+        //
+        // The instant is `EASE_IN` into the ease, which is to say after the
+        // body is a sprint (`trace[on]`, read above off this very lane), and
+        // not a fixed 0.25s from the key: under `real` the speed-up is 16 and
+        // not 42 (R9), the sprint band arrives later than 0.25s, and a lens
+        // read before the kick starts is a lens that had not moved - which is
+        // not the comparison, the sprint had simply not begun (R10h). Classic
+        // is a sprint at 0.10s, so its instant is the 0.25s it always was
+        // (measured) and its trace the very same frames; real is a sprint at
+        // 0.27s and is read at 0.42s.
         // ----------------------------------------------------------------
-        const at = 0.25;
-        const fast = (stand(h, 'shade', lane), sprintFor(h, h.shade, 1 / 60, 0.4, 0));
-        const slow = (stand(h, 'shade', lane), sprintFor(h, h.shade, 1 / 30, 0.4, 0));
+        const at = trace[on].t + EASE_IN;
+        const fast = (stand(h, 'shade', lane), sprintFor(h, h.shade, 1 / 60, at + 0.15, 0));
+        const slow = (stand(h, 'shade', lane), sprintFor(h, h.shade, 1 / 30, at + 0.15, 0));
         const pick = (tr, step) => tr[Math.round(at / step) - 1].fov;
         const gap = Math.abs(pick(fast, 1 / 60) - pick(slow, 1 / 30));
         // One 30Hz frame of the steepest part of the ease: 1.5 * kick / ease

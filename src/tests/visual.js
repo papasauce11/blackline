@@ -20,6 +20,7 @@
 import { CONFIG } from '../config.js';
 import { look, setLook } from '../look.js';
 import { markProblems } from './resetcensus.js';
+import { ungraded } from './materials.js';
 import { createLens, difference, meanLuma, meanLumaIn, brightnessDelta, quiesce, scaledCount,
   REFERENCE_WIDTH, REFERENCE_HEIGHT, SITE_SAMPLE_OFFSET } from './pixels.js';
 
@@ -43,6 +44,8 @@ const SMOKE_COVERS = 5000 / (REFERENCE_WIDTH * REFERENCE_HEIGHT);
  * so this is the width of the arithmetic, not an allowance for drift.
  */
 const ON_ITS_MARK = 1e-6;
+/** "Near-black" at meter 0, as a share of the same body's luma at meter 100. */
+const NEAR_BLACK_SHARE = 0.55;
 
 /** Look at `target` from `distance` away, on a bearing, at eye height. */
 function eyeOn(target, distance, bearing, height = 1.4) {
@@ -199,6 +202,8 @@ export function register(debugTools) {
       h.initMatch({ mode: 'competitive', role: CONFIG.match.humanRole, ai: false, objective: true });
       const lens = createLens(h);
       const shade = h.shade;
+      const grade = h.post.uniforms.composite.gradeAmount;
+      const gradeWas = grade.value;
 
       const site = h.map.sites[0];
       // H83: the eye is three metres from whatever the body is, so a Shade that
@@ -213,13 +218,17 @@ export function register(debugTools) {
 
       // The silhouette, so only the body is measured and not the room behind it.
       shade.mesh.visible = false;
-      const empty = lens.grab();
+      const empty = ungraded(h, () => lens.grab());
       shade.mesh.visible = true;
 
+      // Read before the grade, as the stain checks do (R10-sd): "near-black" is
+      // an absolute luma, and the real grade lifts black (about 6.6 of 255) over
+      // a room R14's fill lights, so on the real look the yardstick did not
+      // travel while the Shade still dimmed. Classic's grade is already 0.
       const at = (meter) => {
         h.detection.smoothed = meter;
         h.detection._applyFeedback(shade);
-        return lens.grab();
+        return ungraded(h, () => lens.grab());
       };
       const dark = at(0);
       const lit = at(CONFIG.detection.meterMax);
@@ -252,7 +261,13 @@ export function register(debugTools) {
       }
       darkLuma /= count;
       litLuma /= count;
-      if (darkLuma > 90) problems.push(`at meter 0 the body reads ${darkLuma.toFixed(1)} — not a near-black silhouette`);
+      // Read against the body's own range on this page, as the sibling reads it
+      // (R10-sd): ungraded, R14's fill still holds the real plant's body at 108
+      // of 221 at meter 100, so no absolute luma travels between looks. Classic
+      // reads 0.38 on both maps, real 0.49 (plant) and 0.40 (yard); the 90 this
+      // replaced was 0.8 of classic's lit body, so 0.55 is the stricter bound there.
+      const shareOfLit = darkLuma / litLuma;
+      if (shareOfLit > NEAR_BLACK_SHARE) problems.push(`at meter 0 the body reads ${darkLuma.toFixed(1)}, ${(shareOfLit * 100).toFixed(0)}% of meter 100's ${litLuma.toFixed(1)} — not a near-black silhouette`);
       if (litLuma <= darkLuma) problems.push('the lit body is no brighter than the hidden one');
 
       // Monotonic across the range, so there is no band where hiding makes you
@@ -271,6 +286,7 @@ export function register(debugTools) {
         if (steps[i] < steps[i - 1] - 0.5) problems.push(`brightness fell from ${steps[i - 1]} to ${steps[i]} as the meter rose`);
       }
       if (lens.glError() !== 0) problems.push('GL error during the reads');
+      if (grade.value !== gradeWas) problems.push(`the grade was left at ${grade.value}, found at ${gradeWas}`);
 
       lens.restore();
       restore();
@@ -278,7 +294,7 @@ export function register(debugTools) {
         pass: problems.length === 0,
         detail: problems.length === 0
           ? `${body.count} body pixels: luma ${steps.join(' -> ')} across meter 0/25/50/75/100, `
-            + `monotonic, near-black (${darkLuma.toFixed(1)}) when hidden`
+            + `monotonic, near-black (${darkLuma.toFixed(1)}, ${(shareOfLit * 100).toFixed(0)}% of meter 100's ${litLuma.toFixed(1)}) when hidden`
           : problems.join('; '),
       };
     },
