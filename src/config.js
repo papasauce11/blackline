@@ -601,8 +601,9 @@ export const CONFIG = {
        * last pose. `fallback` stands in for any state with no row.
        *
        * The free pack is short of climbing, so **stand-ins**: `vault`,
-       * `mantle`, `grab`, `hang` and `pullup` all play `ClimbUp_1m` (one
-       * action, so grab to hang to pull-up carries on and never restarts it).
+       * `mantle` and `pullup` play `ClimbUp_1m`, from its start on the pull-up;
+       * `grab` and `hang` play `Idle_Loop`, a straight body that `rigreach.js`
+       * hangs from the lip (its first frame leaned the head into the wall, R12).
        * `walk` is the jog, because `walkSpeed` is 3.5m/s; `Walk_Loop` is in
        * the file for a slower gait nobody asks for yet. `slide` is
        * `Slide_Loop` alone: `Slide_Start` and `Slide_Exit` need the edges the
@@ -622,8 +623,8 @@ export const CONFIG = {
         slide: 'Slide_Loop',
         vault: { clip: 'ClimbUp_1m', loop: false, clamp: true },
         mantle: { clip: 'ClimbUp_1m', loop: false, clamp: true },
-        grab: { clip: 'ClimbUp_1m', loop: false, clamp: true },
-        hang: { clip: 'ClimbUp_1m', loop: false, clamp: true },
+        grab: 'Idle_Loop',
+        hang: 'Idle_Loop',
         pullup: { clip: 'ClimbUp_1m', loop: false, clamp: true },
         death: { clip: 'Death01', loop: false, clamp: true },
         hit: { clip: 'Hit_Chest', loop: false, clamp: true },
@@ -679,6 +680,40 @@ export const CONFIG = {
        * multiplier on the measured one.
        */
       headgear: { bone: 'Head', offset: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: Math.PI, z: 0 }, scale: 1, fit: 1.2, lift: 0.03 },
+      /**
+       * Climb IK (R12, `entities/rigreach.js`): her hands on the lip through the grab,
+       * the hang and the pull-up. The lip point is where the probe met the face at the
+       * lip's height; the two palms sit `spread` either side of it along the edge and
+       * `inset` onto the top, and the wrist is set back from each palm along the
+       * fingers (`finger`: the horizontal share toward the wall, and the share up), by
+       * `palm` of the hand's measured length (wrist to the middle knuckle), so the
+       * palm and not the wrist is on the edge. `pole` bends the elbows: `back` away
+       * from the wall, `out` away from the body's middle, `down` below the arm's line.
+       * `stretch` is the share of full reach a too-far target is clamped to, so the
+       * arm points straight at it and never locks. `ease` is the seconds the weight
+       * takes to go 0 to 1 and back; `letGo` is the metres of overreach (the wrist target
+       * past the arm's full stretch) the hands let go over, as a pull-up carries the
+       * shoulders up past the lip. Presentation only: no body number reads any of it.
+       */
+      reach: {
+        spread: 0.18,
+        inset: 0.05,
+        palm: 0.6,
+        finger: { over: 1, up: 0.6 },
+        pole: { back: 0.6, out: 0.8, down: 0.2 },
+        stretch: 0.995,
+        /** Metres the drawn rig may rise, by the IK weight, when the arms are short of the lip: the arms at full reach set the lift, this caps it. */
+        lift: 0.35,
+        ease: 0.08,
+        letGo: 0.15,
+        /**
+         * The hold-off: the drawn body (each bone's flesh, measured off the skinned mesh)
+         * is moved out of the solid it climbs, back from the face or up over the top,
+         * whichever is shorter, to `margin` metres clear; never more than `most` metres.
+         * Josh, 2026-12-07, on R12's frames: "the body is inside the crate".
+         */
+        hold: { margin: 0.02, most: 0.6, swing: 1.2, steps: 12 },
+      },
     },
     /**
      * The Warden's twin of `realShade` (R2a, D139, D140, P27): the rigged

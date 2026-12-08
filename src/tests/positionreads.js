@@ -285,6 +285,14 @@ export const CENSUS = [
     note: 'R1b. The feet clause is the rigged figure\'s skinned bounds less the mesh root\'s height, in one frame before anything has ticked: the rig is a child of the mesh, so whatever the chase has done to the mesh it has done to the bounds, and the difference is the feet\'s offset from the root however far the chase has got. The turn clauses read world headings (quaternions), not positions',
   },
   {
+    module: 'realreach.js',
+    reach: 'none',
+    proof: 'sameframe',
+    frames: '1, per pose (grab end, hang after 60, pull-up midpoint)',
+    reads: /bone\.getWorldPosition\(new THREE\.Vector3\(\)\)/,
+    note: 'R12. Each pose\'s clause is a palm or elbow bone\'s world position against the lip point, in the one frame `updateVisual` has just drawn: the arms are solved in the world against the lip after the mesh is placed, so whatever the chase has done to the mesh the solve has carried, and the gap is the IK\'s residual however far the chase has got. The hang is read after 60 frames, past the chase\'s 45',
+  },
+  {
     module: 'headgear.js',
     reach: 'none',
     proof: 'sameframe',
