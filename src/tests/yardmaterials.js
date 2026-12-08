@@ -18,8 +18,10 @@
  */
 
 import { CONFIG } from '../config.js';
+import { look } from '../look.js';
+import { lookTexturesSettled } from '../maptextures.js';
 import { createLens, difference, meanLumaIn, quiesce, SITE_SAMPLE_OFFSET } from './pixels.js';
-import { hideActors, rampLevels, readGrain, GRAIN_SPREAD, GRAIN_DARKENS, STAIN_DIMS, PROBE } from './materials.js';
+import { hideActors, rampLevels, readGrain, readRealDressing, ungraded, withoutGrain, GRAIN_SPREAD, GRAIN_DARKENS, STAIN_DIMS, PROBE } from './materials.js';
 
 const P = CONFIG.palette;
 const F = CONFIG.map.yardFinishes;
@@ -69,10 +71,11 @@ export function register(debugTools) {
     maps: ['yard'],
     spec: 'Section 4 (E5)',
     name: 'Every yard material is on its finish\'s ramp and grime, the containers wear a corrugation that reads as ridges under a floodlight, and the wet ground is darker than the plant\'s concrete in its mid-tones',
-    run: (h) => {
+    run: async (h) => {
       const problems = [];
       const finishes = h.map.finishes;
       if (!finishes) return { pass: false, detail: 'the yard has no finish set' };
+      const real = look() === 'real';
 
       for (const name of ['corrugated', 'wet', 'paint', 'glass']) {
         if (!finishes.get(name)) problems.push(`no "${name}" finish`);
@@ -98,12 +101,21 @@ export function register(debugTools) {
       if (mid < 2) problems.push(`the wet ramp [${wet.join(', ')}] is not lower than concrete's [${plant.join(', ')}] in its mid-tones`);
       if (!F.corrugated.grime.ridges || !(F.corrugated.grime.ridges.depth > 0)) problems.push('the corrugated grime has no ridges');
 
+      // In real the grime is the photograph's (materials.js, `readRealDressing`).
       let materials = 0;
-      for (const [key, material] of h.map.materials.entries()) {
-        materials++;
-        const finish = finishes.of(material.color.getHex());
-        if (material.gradientMap !== finish.ramp) problems.push(`material ${key} is not on ${finish.name}'s ramp`);
-        if (material.map !== finish.grime) problems.push(`material ${key} does not wear ${finish.name}'s grime`);
+      const readings = [];
+      if (real) {
+        const read = await readRealDressing(h);
+        materials = read.materials;
+        problems.push(...read.problems);
+        readings.push(`real: the grime is the photograph's, held in table form by the-real-look-dresses-each-map-in-its-textures-and-classic-takes-them-off and read here as the file, tile, normal scale and gain each material wears (${read.detail})`);
+      } else {
+        for (const [key, material] of h.map.materials.entries()) {
+          materials++;
+          const finish = finishes.of(material.color.getHex());
+          if (material.gradientMap !== finish.ramp) problems.push(`material ${key} is not on ${finish.name}'s ramp`);
+          if (material.map !== finish.grime) problems.push(`material ${key} does not wear ${finish.name}'s grime`);
+        }
       }
       if (materials < 4) problems.push(`only ${materials} materials in the cache`);
 
@@ -115,7 +127,6 @@ export function register(debugTools) {
       lens.grab();
       const corrugated = finishes.get('corrugated');
       const wetFinish = finishes.get('wet');
-      const readings = [];
       const side = { at: { x: -8.6, y: G + 1.5, z: -9.0 }, normal: { x: -1, y: 0, z: 0 } };
       if (corrugated) {
         const grain = readGrain(h, lens, corrugated, side.at, side.normal);
@@ -128,15 +139,16 @@ export function register(debugTools) {
         const eye = { x: side.at.x + side.normal.x * 2.5, y: side.at.y, z: side.at.z + 0.01 };
         lens.look(eye, side.at);
         const textured = lens.grab();
-        const affected = h.map.materials.entries().map(([, m]) => m).filter((m) => m.map === corrugated.grime);
-        for (const m of affected) { m.map = null; m.needsUpdate = true; }
+        const bare = withoutGrain(h, corrugated);
         const plain = lens.grab();
-        for (const m of affected) { m.map = corrugated.grime; m.needsUpdate = true; }
+        bare.give();
         const x0 = Math.floor(lens.width * 0.3);
         const x1 = Math.floor(lens.width * 0.7);
         const rows = [lens.height >> 1, (lens.height >> 1) - 40, (lens.height >> 1) + 40].map((y) => crossings(deltaRow(textured, plain, lens.width, y, x0, x1), RIDGE_BAND));
         readings.push(`ridges: ${rows.join('/')} crossings across the face`);
-        if (Math.max(...rows) < RIDGE_CROSSINGS) problems.push(`the corrugation crosses its mean ${rows.join('/')} times across the face (want ${RIDGE_CROSSINGS}); no ridges on screen`);
+        // The nine ridges are the procedural grime's; the photograph's corrugation is its own count, so real reports the row and does not judge it.
+        if (real) readings.push(`real: the ridge count is classic's design (${RIDGE_CROSSINGS} crossings), read here and not judged`);
+        else if (Math.max(...rows) < RIDGE_CROSSINGS) problems.push(`the corrugation crosses its mean ${rows.join('/')} times across the face (want ${RIDGE_CROSSINGS}); no ridges on screen`);
       }
       if (wetFinish) {
         // The puddles are metres across (an 8m tile, three cells to it),
@@ -170,8 +182,12 @@ export function register(debugTools) {
     maps: ['yard'],
     spec: 'Section 4 and Section 5, amended (E5)',
     name: 'Every yard decal sits on the face of a solid clear of the sites and the light checks\' spots, the rust and the stencil are drawn, a stain darkens the ground, and the lot costs two draw calls',
-    run: (h) => {
+    run: async (h) => {
+      // A classic page switched to real draws the real stains once it is dressed.
+      if (look() === 'real') await lookTexturesSettled();
       const problems = [];
+      const gradeAmount = h.post.uniforms.composite.gradeAmount;
+      const graded = gradeAmount.value;
       const decals = h.map.decals;
       const meshes = h.map.decalMeshes;
       if (!decals || decals.length < 12) return { pass: false, detail: `the yard carries ${decals ? decals.length : 0} decals` };
@@ -241,9 +257,9 @@ export function register(debugTools) {
         stains++;
         const p = stain.position;
         lens.look({ x: p.x, y: p.y + 2.2, z: p.z + 0.01 }, { x: p.x, y: p.y, z: p.z });
-        const shown = meanLumaIn(lens.grab(), lens.width, lens.height, 0.3);
+        const shown = ungraded(h, () => meanLumaIn(lens.grab(), lens.width, lens.height, 0.3));
         show(false);
-        const hidden = meanLumaIn(lens.grab(), lens.width, lens.height, 0.3);
+        const hidden = ungraded(h, () => meanLumaIn(lens.grab(), lens.width, lens.height, 0.3));
         show(true);
         readings.push(`${stain.tag} ${hidden.toFixed(1)} -> ${shown.toFixed(1)}`);
         if (!(hidden - shown >= hidden * STAIN_DIMS)) {
@@ -252,6 +268,8 @@ export function register(debugTools) {
       }
       if (stains === 0) problems.push('no stain on the ground');
       if (lens.glError() !== 0) problems.push('GL error during the reads');
+      // The reads hold the grade off; every check after this one is read through it.
+      if (gradeAmount.value !== graded) problems.push(`the grade was left at ${gradeAmount.value}, not put back to ${graded}`);
 
       unhide();
       lens.restore();

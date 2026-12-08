@@ -61,9 +61,10 @@ function rigOf(scene, keyLight) {
  * @param {object} root.post the post pipeline (post.js): its composite's uniforms carry the grade
  * @param {string} root.mapId which map's numbers (`CONFIG.lookAtmosphere[mapId]`)
  * @param {THREE.DirectionalLight} root.keyLight the map's one shadow caster
+ * @param {object[]} [root.lamps] the map's destructible lamps (`map.lights`): the records, whose `intensity` is the classic one
  * @returns {{ apply: (real: boolean) => void, dispose: () => void }}
  */
-export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }) {
+export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight, lamps = [] }) {
   const N = CONFIG.lookAtmosphere;
   const M = N[mapId];
   // A map with no numbers draws its classic atmosphere in either look rather
@@ -96,6 +97,31 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
     });
   };
 
+  // The lamps are the pools (D4): the real look cuts the ambient and fogs the
+  // air, so the map's own lamp no longer out-lights the sky it was balanced
+  // against, and a lamp is scaled up to the pool the checks ask of it. The
+  // record's `intensity` is what detection reads and stays the map's, so only
+  // what is drawn moves. A shot-out lamp is 0 in either look.
+  const lampScale = (record) => (M.pointScaleByTag && M.pointScaleByTag[record.tag]) || M.pointScale || 1;
+  // Brighter alone is a wider pool, not a better one: the surround rises with
+  // the strip and the route's contrast does not move. So the reach is scaled
+  // too (`pointDistanceScale`), and a lamp that has to light a floor further
+  // from it than the walls beside it takes a flatter fall-off (`pointDecayByTag`):
+  // the near surfaces are the strip's surround and the far floor is the pool.
+  // Cached like the rig's classic intensities, so classic is the map's own
+  // reach and decay exactly and a second `toReal` cannot compound.
+  const classic = new Map(lamps.map((record) => [record, { distance: record.light.distance, decay: record.light.decay }]));
+  const reachScale = (record) => (M.pointDistanceScaleByTag && M.pointDistanceScaleByTag[record.tag]) || M.pointDistanceScale || 1;
+  const decayOf = (record) => (M.pointDecayByTag && M.pointDecayByTag[record.tag] !== undefined ? M.pointDecayByTag[record.tag] : classic.get(record).decay);
+  const setLamps = (real) => {
+    for (const record of lamps) {
+      const was = classic.get(record);
+      record.light.intensity = record.broken ? 0 : record.intensity * (real ? lampScale(record) : 1);
+      record.light.distance = was.distance * (real ? reachScale(record) : 1);
+      record.light.decay = real ? decayOf(record) : was.decay;
+    }
+  };
+
   const scaleOf = (light) => (light === keyLight ? M.keyScale : light.isHemisphereLight ? M.hemisphereScale : M.fillScale);
 
   const toReal = () => {
@@ -109,6 +135,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
       light.intensity = intensity * scaleOf(light);
       if (light === keyLight) light.color.set(M.keyColor);
     }
+    setLamps(true);
     grade.gradeAmount.value = 1;
   };
 
@@ -124,6 +151,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight }
       light.color.copy(color);
       light.intensity = intensity;
     }
+    setLamps(false);
     grade.gradeAmount.value = 0;
   };
 

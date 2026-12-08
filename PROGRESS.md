@@ -29911,3 +29911,263 @@ The run's one verify (P2), the full two-run suite over both maps: **exit 0, `sui
 - **The real page's warm-up is the price R10b measured, now on record from a full suite as well:** 60 frames in **54,831–55,690ms** on the plant and **28,937–30,291ms** on the yard, with one frame of each run at **12,325–15,664ms**. Frame 1 is 8–17ms; the hold is the queue, not the first compile. **H176** is the fix and the flip's prerequisite.
 - **Ceiling:** 14 modules within 50 of 600, nearest `src/tests/difficulty.js` at **600 (0 left)** — a module the next job that touches it cannot add a line to.
 - **The pipeline tail (F11)** is 427,505–550,992ms a run, about a third of each run: still H171's candidate, unchanged by this batch.
+
+## Josh's evening sitting: R10's checks made to hold in both looks (2026-12-07, D145 six jobs and ten agents, D146, D147, P34)
+
+Josh asked for five hours with the team doubled (D145), said yes to the real look as the default as "a healthy mix of real and fiction ... believable and immersive" and to R12's frames with straighter arms (D146), and approved P34's four testing changes. R10b's two lists split R10 six ways, each check made to hold on a classic-booted and a real-booted page:
+- **R10c** (`30fb915` `cc9482e` `2978541` `5eb4243`): the key map 1024 classic / 2048 real against `keyShadowMapSize()`; post's centre 1.00 against the graded reference in real (0.953 yard, 0.903 plant against the raw); the wall's key adds 2 / 0 / 0 crossings in both looks (the raw 81-120 in real is the photograph). Breaks red each clause.
+- **R10e finishes** (`c2eb2e6`): the finish and grain clauses read the real dressing; real grain spreads 1.74-19.8 and darkens 3.6-20.5 against the floors 1.0 and 2.0. Breaks: the gain and the photograph.
+- **R10f** (`e22b3df` `0ed0308`): eight checks pinned to classic through `classicpin.js`; the look guard green after each; the real page keeps its rigs and its 121 / 211 textured materials.
+- **R10g** (`af62793`): the warden-ground hunt ends at the first SEARCH; real yard 133 draws -> 1. The cause was the Shade's real feel (with it forced to classic's: 1 draw and DEFEND); the guard has always moved on its own `CONFIG.warden` (D147 corrects the premise the lead first put to Josh).
+- **Not landed:** R10d (reverted from the bundle: lip-bay's route strip at 0.45 contrast and the wall's swing clause on a real plant), R10e-b (the stain under the grade's lift), R10h (breaks owed), R12 (the pull-up), H176/H177/H178 and R10 prep, all on their `job/` branches; QUEUE has each state.
+- **The bundle smoke** (P34) at `e778b01`: plain plant 45/45 and yard 45/45; real plant 42/3 and yard 44/1, the plant's three R10d's and the yard's the stain; after R10d's revert the real plant read 10/1, the one lit-pools as before.
+- **Measured about the machine:** 12 GB, three or four browsers and another project's vitest run were enough to hold even a plain plant page in warm-up (RUN-LOG 20:00); testing, not building, is the limit (P34).
+
+## R11's plan: retiring the procedural figure (2026-12-07, from a read of `851e08b`, no code)
+## 0. What is true today
+`agent.mesh` / `warden.mesh` = `buildShadeMesh/buildWardenMesh` (agentmesh.js 306, wardenmesh.js 315, parts.js 122, skeleton.js 135). That Group is the actor's **body host**: it holds the world position (`_updateVisual` writes `mesh.position/rotation.y/scale.y`), the camera rig, the ground blob, the headgear/rifle attach points, `userData.parts` (torso/head/armL/armR/legL/legR, Warden `chest`), `userData.materials` (body, outline) and `userData.rim`. The real rig is a child of it (`shaderig.js`, `wardenrig.js`); `_animate` (agentvisual.js 150-190) keeps posing the hidden limb groups every frame; `rigfigure.js` (R13) reads those groups' deltas to steer bones in a ragdoll. So R11 is a redesign of the host and the pose layer, not a deletion.
+
+## 1. The invisible body host
+Keep one Group per actor, built by a new `entities/bodyhost.js` (about 80 lines), the single owner of what other code reads:
+- `mesh` (Group) with `position`, `rotation.y`, `scale.y` exactly as written now (camera, ground blob, `fit`, squash unchanged).
+- `mesh.userData.materials = { body, outline }` and `mesh.userData.rim`: the *real* figure's shared toon material, outline material and rim uniforms. These are created once by the host (today `rigfigure.js` builds them and `shaderig` swaps them in); `detection.js:388` keeps writing them, unchanged. This removes the `procedural` vs `real` swap in `shaderig.js`/`wardenrig.js`.
+- `mesh.userData.parts` is **replaced by** `mesh.userData.rig` (the `rigfigure` handle, or null until the glTF loads) plus `mesh.userData.attach = { head, handR, back }`, bone-parented empties headgear and the rifle use. Nothing reads `parts.*` rotations any more.
+- The camera rig, ground blob and `buildGroundBlob` stay (they are not figure parts; move `buildGroundBlob` to the host).
+- Until the rig loads, the host draws nothing (a one-frame pop on a fresh page; the boot screen already waits on assets, so make `rigPending` part of the boot gate and the pop disappears).
+
+## 2. The pose layer: what moves, what retires
+Today: `_posture` fills a pose record; `reactEase`/`easePose` ease the limb groups to it; `idleLife`, scuff and knife timers write arm angles; `hoodYaw` turns the torso; breath lifts `torso.position.y`; ragdoll deltas are read off the groups.
+- **Retire with the look (the rig's clips already do them):** gait leg swing, arm swing, lean/crouch posture, breath lift, hood yaw, the idle fidget in `idlemotion.js`, the scuff hands-up and knife arc *as limb angles*. The state -> clip table in rigfigure/shaderig/wardenrig is the replacement; `pose.js` shrinks to `positionSmoothing`, `blendFactor`, `headBobLift` (the camera's, not the body's).
+- **Stay as gameplay timers, drive a clip instead of an angle:** `_scuffTimer`, `_swingTimer`, reload/stun/hit flinch (`rig.flinch`, already R1d). The timers are simulation-visible (feel and combat checks read them); only their writes to `parts.arm*` go.
+- **Moves onto bones:** the ragdoll. `ragdolllimbs.js` today builds per-limb records from `parts` groups and the rig copies the delta. New: `ragdolllimbs.js` records the bone chains the config's `look.ragdollBones` already names, tumbles proxy nodes under the host, and `rigfigure` reads those proxies (same math, the proxies replace the hidden groups). `effects.ragdoll` keeps its API (mesh in, settle out).
+- `reactions.js` (167): the flinch *value tables* feed `rig.flinch`; `reactEase`'s limb writes retire. `idlemotion.js` (157): delete the fidget; keep nothing.
+- Deleted outright: `parts.js`, `skeleton.js`, the procedural builders in agentmesh/wardenmesh (keep `addRimLight`/`createRimUniforms`, the `WARDEN_FIGURE` constants, `buildGroundBlob` and the `withoutBloom` helper), the hull construction, `setLook`'s figure subscribers. `look.js` itself and the classic *map* dressing stay (separate call).
+
+## 3. The 41 test modules (all under src/tests)
+- **Deleted with the figure (assert only procedural parts/hulls/bones):** `skeleton.js` (282), `figure.js`'s two checks (silhouette of parts/hulls; keep exported helpers `standAndEyes`/`flatShadeSilhouette` that `breath*`/others import, or move them to `lanes.js`), `outline.js` (192), `warden.js`'s `outlines-sit-on-the-body-they-outline`, `breath.js` (the hood ratio), `animation.js` (limb-rotation clauses, 6 parts reads), `idlelife.js`, `scuff.js` limb clauses, `strikedrive.js`/`strikerepeat.js` arm-angle clauses, `reactions.js` (limb eases), `hang.js` pose clauses, `classicpin.js` and every R10f use. The real-figure siblings (`rigfigure`, `realshade`, `wardenreal`, `realacts`, `realragdoll`, `headgear`) already cover clip, flinch, ragdoll and hull on the rig.
+- **Re-based onto the rig (assert the same claim through `userData.rig`/`attach`/`materials`):** `ragdollsettle.js`, `realragdoll.js`, `wardenrig.js`, `wardenreal.js`, `realshade.js`, `headgear.js`, `detection.js` (materials read, host-owned now), `mapprops.js` (shadow-casting list), `hang.js` (keep the grab/hang geometry clauses; they use `updateVisual`).
+- **Untouched (call `updateVisual` for camera/position, which stay):** `barks`, `bufferscale`, `cameraclip`, `cameraease`, `camerasettings`, `crouchcam`, `crouchfeet`, `deathcam`, `feel`, `grabslide`, `grabworld`, `look`, `poseeye`, `quiescesites`, `smallwindow`, `sourcetext`, `realacts`, `resetcensus` (drop its outline row), `positioncensus`/`positionreads`.
+- **Censuses that change:** `breathcensus.js` and `breathdrawn.js` (the whole breath on limb groups retires: delete both and their `SELF` rows, plus `breathposed.js`'s table), `posecriterion.js` (the pose-proxy discovery loses its subject; the criterion and its instrument go with `breathcensus`), `resetcensus.js` EXPOSED row for outline, `positioncensus`'s declared readers (re-read), `quiesce` census rows naming deleted modules, `tests/index.js` imports. Suite count drops by roughly 10-12; no bound anywhere else moves.
+- **Judgement calls:** (a) `breathcensus`/`breathdrawn` guard the *camera not riding the breath* (`1m of body moves the camera 1.00m, a breath <0.0001m`) and "reset keeps the phases" (D66): move the camera clause into `camerasettings.js` before deleting; the phases die with the breath. (b) `figure.js`'s Warden-vs-Shade silhouette tells the two apart at 25m: re-base it onto the rig's flat silhouette rather than delete, since "told apart" is a player-facing claim (Josh's call on whether it stays). (c) `animation.js` gait-phase-by-distance is a feel claim: replace with the clip `timeScale`-follows-speed check in rigfigure (already exists as `locomotion`), then delete.
+
+## 4. Jobs (each <= about an hour, D79), landing order
+1. **R11a body host (code, small).** `bodyhost.js`, host owns materials/rim/attach/ground blob; `shaderig`/`wardenrig` stop swapping. Procedural children still built behind a flag. *done-when:* the real-look subset is green on both maps and classic is byte-identical.
+2. **R11b rig-native ragdoll.** `ragdolllimbs.js` proxies + `rigfigure` read them; re-base `ragdollsettle`, `realragdoll`. *done-when:* both green on real; the hidden limb groups no longer read.
+3. **R11c retire the pose writes.** `_animate` loses the `parts` eases; scuff/knife/reload timers drive clips; delete `idlemotion`, `reactEase` limb writes; move the camera-not-breathing clause. *done-when:* `feel`, `combat`, `scuff`, `strike*` green; no source reads `userData.parts`.
+4. **R11d delete the figure and its checks.** `parts.js`, `skeleton.js`, procedural builders, hulls; delete the section-3 list and `classicpin.js`; update `index.js` and the census rows. *done-when:* grep for `buildShadeMesh|userData.parts|classicPin` is empty; suite green both maps, no check weakened (the removals are listed in the commit).
+5. **R11e classic look's map dressing, `look.js`** (separate call, after Josh's verify of the flip).
+
+## 5. Must land first
+R10 (the flip: real look default) and its full verify on both maps, with R10f in. Then **two verified runs on the real default** before R11d (P27: the figure stays a fallback until the flip has held), though R11a to R11c can land behind it on classic-compatible code. Also needed: R10b's open real-plant problems (warm-up GPU stall, the 23 plant checks never run on real) resolved, since deleting classic removes the only page that runs those checks quickly.
+
+
+## R10e-b, the grade was hiding the stain
+
+`the-yard-wears-its-decals-on-its-faces-in-two-draw-calls` red on a real-booted
+yard page since R10e: `oil-store-west` read 7.5 with its stain hidden and 6.9
+with it shown, a 9.3% fall against the 10% the rule asks. The stain was not the
+problem and neither was the bound. **The real look's grade lifts black by about
+6.6 of 255, so a floor that reads 7.5 through the grade has 0.9 of room above
+the lift and can lose at most 0.7 of it to any stain however black.** The check
+was reading what the grade let through rather than what the stain did to the
+floor.
+
+So the read moves in front of the grade. `ungraded(h, read)` in
+`src/tests/materials.js` holds the composite's `gradeAmount` at 0 for one read
+and puts it back in a `finally`, as R10c's post-centre clause already does for
+the vignette, and both decal checks - the plant's and the yard's - read their
+hidden and shown frames through it. **No bound moved.** Classic's `gradeAmount`
+is already 0, so classic's reading is arithmetically the same one it was: both
+maps were measured with the commit and without it at `f79bcfb` and every stain
+reads **identically**, which is what makes this an instrument repair and not a
+loosening.
+
+Ungraded, the yard's `oil-store-west` reads **1.4 hidden to 0.3 shown, a 78%
+fall** (classic 5.5 to 2.7, 51%); `oil-bay-b` 11.6 to 6.0 and `oil-walkway`
+19.6 to 11.5 on the real page. The plant's ten leaks fall by a third to a half
+in both looks (real `deck-leak-north` 28.2 to 15.4, `vault-leak` 16.1 to 11.4).
+
+**One clause added beyond the brief, and it is the one worth having:** a check
+that holds the grade off and forgets to put it back would silently un-grade
+every check after it on that page, which is the leak R10a was written for. Both
+decal checks now record `gradeAmount` on entry and red with *"the grade was left
+at 0, not put back to 1"* if it differs - compared against the value the check
+found, not a hard-coded 1, so the clause holds in either look.
+
+**Proved** (builder's probe, one browser at a time, both maps, classic-booted
+and real-booted - four pages): the two decal checks and the two finish checks
+green on all four, `gradeAmount` back at 0 on classic and 1 on real after each.
+**Break (a)**, the repair removed (`amount.value = 0` to `void 0`), reds the
+yard's decal clause on a real page at exactly the baseline fault, verbatim:
+*"oil-store-west leaves the ground at 6.9 against 7.5 bare; a stain that does
+not darken is not drawn"*. **Break (b)**, the `finally` dropped, reds the new
+clause: *"the grade was left at 0, not put back to 1"*. `git diff` empty after
+each restore. `src/tests/materials.js` 453 lines, `src/tests/yardmaterials.js`
+285, both well clear of 600.
+
+**Found, and not this job's:** the builder's probe ran every yard check on the
+real page and two lighting checks are red there -
+`the-yard-is-floodlit-from-masts-at-night` (*"the key is #b4ccff, not the
+floodlight's warm #ffe6bd"*) and `the-yard-is-dark-between-its-pools` (*"site A
+still reads 7.6 from the sky"*). Both are green on a classic yard page, which is
+why no verify has seen them, and both are exactly what **R10d**'s yard half
+does. They went to R10d's builder as two more checks its work must turn green -
+a second, independent reason the warm key and the lowered sky stay.
+
+**Also noted:** the brief named the check
+`the-yard-wears-its-decals-and-a-stain-darkens-what-it-lies-on`, which does not
+exist; the id is `the-yard-wears-its-decals-on-its-faces-in-two-draw-calls`. The
+lead took that id from HANDOFF's shorthand. A brief's check ids are worth
+grepping before they are written.
+
+## R12-m, the pull-up's one bad frame, and it is the legs
+
+R12's pull-up seat (`72eb0ab`) had a sampled trace and had never been run as a
+check. It has now been, on all four pages, and **it is red - on clause (e), not
+on (a)**, which is the opposite of what two sittings expected.
+
+Clause **(a) is green everywhere**: the palms are 0.008 / 0.000m at the grab,
+0.007 / 0.000m at the hang and 0.000 / 0.000m at the last reachable frame, and
+**the hands hold to 36% of the pull-up against a 5% requirement.** The wall fix
+that cost last night four reseat attempts is no longer the problem. (b), (c),
+(d) and (f) are green too - (f) at 168.5 degrees both elbows, (d) within 1e-9 of
+classic's, so no body number moved.
+
+Clause **(e)** - no vertex of the drawn body more than 0.01m inside the solid,
+every frame of grab, hang and pull-up - reds on **exactly one frame of
+thirty-nine**, and identically on all four pages (the check sets the look
+itself, so how the page booted does not reach it):
+
+> (e) at the pullup the drawn body is 0.041m inside the solid it climbs (164
+> vertices in, the deepest on ball_r, climb frame 94), want within 0.01
+
+**The trace says why, and it is not the trunk.** At that frame, 43.6% of the
+pull-up, `holdOff` reads **back 0, up 0.049** - the trunk is clear and over the
+lip. The deepest vertex is on `ball_r`, a foot. The legs are what is in the
+solid, and the block that exists to lift them,
+`rigreach.js:458`, rises the rig by
+
+```
+Math.min(legUp, cfg.hold.most) * (1 - hold / weight)
+```
+
+`legUp` is read from the legs' own clearance, so it is exactly how far they are
+below the lip - the right amount. It is then **multiplied by how far the hands
+have let go**, and at 43.6% the hands are mid-let-go (right palm 0.237m off,
+left 0.057m), so the rig rises a fraction of what the geometry needs. The frame
+before (41.0%) and the frame after (46.2%) are both clear, the latter because
+the trunk flips back to a back-hold-off and the legs come clear on their own.
+
+**The comment on that block says the proportion is there because "a rise while
+they hold would pull them off the lip", and the code order says otherwise:** the
+rise runs, and then `solve()` re-aims both arms at the lip from the new root
+position. The hands are re-solved after the rise, and whether they can still
+reach is already decided one line above by `overreach` and `cfg.letGo`. The
+proportion is guarding something the solver already handles. **The fix is to
+rise by what the legs need and drop the factor** - sent to the builder as code
+only, unproved, for the next run's runners (the hour's 45-minute line had
+passed, D79). Two frames to watch when it is measured: 33.3%, which already sits
+at 0.005m on `upperarm_l` against the 0.01 bound and has little room, and
+clause (a)'s 5% hold, since an earlier let-go is affordable from 36% but not
+below 5%.
+
+**Not measured, and worth knowing:** `clearance()` and `overreach()` are
+closures inside `rigreach.js` and are not reachable from a check, so the legs'
+clearance in the table above is inferred from the vertex depth rather than read.
+A future job that needs to reason about this block will want them exposed.
+
+**No breaks were run and no frames were saved** - both wait on an all-green
+check, and a frame of a pose the check calls wrong would have misled Josh. He is
+still owed the pull-up frames. The merge of `phases-14-45` into `job/R12` was
+clean, with nothing to resolve; `rigreach.js` 475 lines, `realreach.js` 367,
+`shaderig.js` 225.
+
+## R10d, brighter and tighter - a pool that does not light the route beside it
+
+R10d landed on 2026-12-07 and came straight back out on its bundle smoke: on a
+real plant page the bays' lamps at scale 3 reddened
+`every-route-reads-lit-from-its-foot` (`lip-bay` contrast 0.45 against a 0.5
+bound) and the swing clause of
+`a-wall-the-key-lights-from-behind-reads-plain`. Both reds were one fault, and
+naming it was the whole job: **a lamp scaled up by intensity alone widens its
+pool as much as it brightens it**, so a route's surround rises with its strip
+and the contrast *ratio* does not move. Scaling harder would never have fixed
+it.
+
+So the real look now scales three things per lamp, not one. `setLamps` in
+`src/lookatmos.js` sets a lamp's intensity, its **reach** (`pointDistanceScale`
+over the lamp's classic 18m, `pointDistanceScaleByTag` where one lamp lights
+something it should not) and, in one place, its **fall-off**
+(`pointDecayByTag`). Each lamp's classic `distance` and `decay` are cached per
+record in a Map beside the intensities, so a second `toReal()` cannot compound
+and classic is restored exactly; the record's `intensity` - what detection reads
+- is untouched, and a shot-out lamp stays 0 in either look.
+
+**The third lever was necessary, and that is the finding worth keeping.** The
+`lip-bay` surround and site B's pool are lit by the same lamp, and the surround
+surfaces are *nearer* it than site B's floor is (6.3m), so any steep fall-off
+over-lights them: tuned by reach and intensity alone, the contrast and the pool
+fell on one line (B at 30.4 gave 0.48, B at 33 gave 0.46 - neither passes). That
+lamp now has **decay 0 and a tenth of the intensity**: flat to its reach, which
+lifts the far floor without touching the near walls. The cost is a physically
+odd lamp, and it is **D148** (Provisional, the lead's). Two more readings drove
+the tune: the vault's lamp was lighting `lip-bay`'s surround from 15m away, and
+the first bay lamp is what lights the fire escape's first flight
+(`fire-escape-roof`, contrast 0.25), so it rose to 8 at a 0.7 reach.
+
+**Proved** on four pages, all green: real plant pools A 38.7 / B 31.6 / C 30.7
+over ambients 11.8 / 9.9 / 15.0 with the vault still the darkest room;
+`lip-bay` **0.52**; the wall's row 200 swings **4.3x** against a 2.5x bound and
+the key adds 2 / 0 / 0 crossings of a ceiling of 6; the outlier pose and the
+R3/R14 grade check green; classic unchanged (the grade check's "classic back"
+read shows 17 lights and 3,686,400 bytes of pixels identical). **The plant's
+real shot mean is 31.55, inside D141's 30-35** - which closes the brightness
+question that was with Josh since 2026-12-07 without needing his answer, and it
+was closed by cutting reach rather than by cutting the ambient (R14's
+`hemisphereScale` and `fillScale` were not touched, as the brief forbade). The
+stand eye reads 20.2 against a 19.5-24 band: 0.8 off the floor, a margin to
+watch. **The break** (`pointDistanceScale` 1, the reach unscaled) reds the new
+clause verbatim - *"vault-1 is 4.4x brighter in the real look and reaches 18m
+against classic's 18m: brighter and no tighter"* - and reds `lip-bay` back to
+0.45, which is the proof that the reach and not the intensity is what fixed it.
+
+**The new clause** is on `lit-pools-and-dark-gaps-are-actually-contrasty`: it
+flips the look and reads each lamp's drawn `distance` in both, requiring
+classic's to equal the record's range, real's to equal range x the tag's scale,
+and **any lamp brighter in real to reach less far than in classic**. A reverted
+R10d leaves the two reaches equal and the clause reds.
+`src/tests/visual.js` is **583 of 600** after it (was 556) - tight, and D77's
+subject already.
+
+**The yard half did not land.** It reds a third check, and that is R10d-y
+(QUEUE): the warm key `0xffe6bd` makes
+`the-real-look-is-foggy-hard-shadowed-and-graded-and-classic-comes-back` read
+the real yard's shadow edge at **7px against classic's 4px** and call it softer,
+**though no shadow map moved**. Bisected with a scratch config: the key's colour
+alone does it; the cool `0xb4ccff` reads 5px and passes, and the lamps at 1.8
+and the lowered sky each pass alone. The edge scan's 10%/90% luma walk moves
+with the key's colour - **the third instrument in this block confounded by the
+real look**, after R10c's post-centre clause and R10e-b's decal read, and the
+repair belongs to the scan, not to a looser bound or a cooler yard. So the
+plant half landed alone and the yard keeps its pre-R10d numbers, with its two
+existing real-page reds unchanged.
+
+**One method note the builder paid for:** probing a real-booted page **without**
+`h.beginCheck()` is not the suite - it leaves the grain unheld, and the wall
+check then reads 86 crossings of noise even on code from before R10d. Anyone
+probing these by hand needs `h.beginCheck()` around each check.
+
+## The 02:00 run of 2026-12-08, the batch verify
+
+**Green at `595158f`, two jobs verified: R10e-b (`2e8d422`) and R10d's plant
+half (`7ae7db5` + `6f3c0d6`).** One full two-run suite over both maps: plant
+**318 / 1 / 10** on both runs, yard **300 / 1 / 28** on both - identical to the
+evening sitting's verify at `86180e3`, so nothing was added or lost (R10e-b's
+`ungraded` is a helper and not a check). **0 console errors.** `flaky` empty
+with `flakyMeasured` true, two runs a map. The one red a run is the benched
+frame-budget check, by design: 822.80 / 860.90ms on the plant, 87.90 / 773.80ms
+on the yard, one sample against an 8.33ms ceiling. 5,803,616ms of run time over
+the four runs, about **97 minutes**, under P28's 120. Run-pair spread 3% on the
+plant and 2% on the yard - wider than the evening's 0.4% and 0.8%, and 6,042 and
+8,484ms of that is the renderer's pipeline wait, which is a third of every run
+(H171). Bench still 2026-10-09 (`76c6e50`); it wants running before R10 lands.

@@ -396,8 +396,55 @@ export const CONFIG = {
       keyScale: 1.25,
       hemisphereScale: 12,
       fillScale: 16,
+      /**
+       * R10d: the lamps in the real look, over the map's own. The ambient is
+       * lifted (D141) and the vault's one lamp is a fifth of a pendant, so in
+       * real it added 1.2 of luma over an ambient 6.8 and the loading bay 5.2:
+       * `lit-pools-and-dark-gaps-are-actually-contrasty` wants every pool to
+       * out-light the sky it stands in, and the vault to stay the darkest room.
+       * The ambient is not touched (R14's 30-35 stands).
+       *
+       * A lamp scaled up by intensity alone widens its pool as much as it
+       * brightens it, and the bays' scale 3 lit a route's surround as much as
+       * its strip (`every-route-reads-lit-from-its-foot`, lip-bay 0.45). So the
+       * reach is cut too: `pointDistanceScale` over the lamp's classic 18m, and
+       * per tag where a lamp lights something it should not. The bay's one lamp
+       * that carries the pool is the exception that needed the third lever: its
+       * floor is farther from it (6.3m) than the walls the strip stands on, which
+       * are nearer, so it takes no fall-off at all (`pointDecayByTag`, three's
+       * 0 is a flat lamp to its reach) and a tenth of the intensity; the first
+       * bay lamp lights the fire escape's first flight and is raised for that.
+       * The plant's real shot mean stays 30-35 (31.5; 32.8 with the lamps as
+       * the map has them).
+       */
+      pointScale: 1,
+      pointScaleByTag: {
+        'vault-1': 4.4,
+        'bay-1': 8, 'bay-2': 0.1, 'bay-3': 1,
+        'hall-1': 1, 'hall-2': 2.3, 'hall-3': 1, 'hall-4': 2.3, 'hall-site-a': 2.3,
+      },
+      pointDistanceScale: 0.6,
+      pointDistanceScaleByTag: { 'bay-1': 0.7, 'hall-1': 0.5, 'hall-3': 0.5 },
+      pointDecayByTag: { 'bay-2': 0 },
     },
-    /** The yard: moonlight, blue-white and hard; the sky's fill is cut harder because the masts, not the sky, are what light a site. */
+    /**
+     * The yard: moonlight, blue-white and hard; the sky's fill is cut harder
+     * because the masts, not the sky, are what light a site.
+     *
+     * **R10d's yard half is held back, and is on `job/R10d`** (R10d-y): the warm
+     * key the floodlights want (`0xffe6bd`, D146) reds
+     * `the-real-look-is-foggy-hard-shadowed-and-graded-and-classic-comes-back`
+     * on a real yard page - the edge scan reads 7px against classic's 4px and
+     * calls the shadow softer, though no shadow map moved. Bisected: the key's
+     * colour alone does it (the cool `0xb4ccff` reads 5px and passes; the lamps
+     * at 1.8 alone and the lowered sky alone each pass). It is the edge scan's
+     * luma profile moving with the key's colour, so the repair is the
+     * instrument's, as R10c's post-centre clause and R10e-b's ungraded read
+     * were - not a looser bound and not a cooler yard. Until then the yard
+     * keeps these numbers in real and its two real-page reds
+     * (`the-yard-is-floodlit-from-masts-at-night`,
+     * `the-yard-is-dark-between-its-pools`) stay as they already are.
+     */
     yard: {
       fogColor: 0x0f1521,
       fogDensity: 0.03,

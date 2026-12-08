@@ -42,7 +42,12 @@ const HALO_STEP = 3;
  * (the squares reach well inside the corner). A tenth off is the floor.
  */
 const BAND_RATIO_MAX = 0.9;
-/** The centre 10% is left alone, within this of unchanged. */
+/**
+ * The centre 10% is left alone, within this of unchanged - by the vignette.
+ * The real look's grade darkens the dark middle of a frame on purpose (a power
+ * about 18% grey), so the reference is the frame the grade leaves, not the
+ * ungraded raw one (R10c): see `graded` below.
+ */
 const CENTRE_RATIO_MIN = 0.97;
 /** The hit marker's bounds may move this many pixels between the raw frame and the composite before it counts as bloomed. */
 const MARKER_SLOP = 3;
@@ -212,9 +217,30 @@ export function register(debugTools) {
         const floorPost = lens.grab();
         const band = bandRatio(floorRaw, floorPost, width, height, 0.06, 10);
         const bandFloor = scaledCount(lens, BAND_PIXELS);
-        const centreRaw = centreMean(floorRaw, width, height, 0.1);
+        // What the vignette does to the middle is read against the same pass with
+        // the vignette and the bloom at nothing, where a grade is live (R10c):
+        // the grade is the look's and the rule is about the vignette. In classic
+        // `gradeAmount` is 0, the reference stays the raw frame and the reading is
+        // the one this check has always taken, the same bytes by the same path.
+        const composite = post.uniforms.composite;
+        let centreRef = floorRaw;
+        let graded = false;
+        if (composite.gradeAmount.value > 0) {
+          const kept = [composite.vignetteStrength.value, composite.strength.value];
+          try {
+            composite.vignetteStrength.value = 0;
+            composite.strength.value = 0;
+            centreRef = lens.grab();
+            graded = true;
+          } finally {
+            [composite.vignetteStrength.value, composite.strength.value] = kept;
+          }
+        }
+        const centreRaw = centreMean(centreRef, width, height, 0.1);
+        const centreUngraded = centreMean(floorRaw, width, height, 0.1);
         const centrePost = centreMean(floorPost, width, height, 0.1);
-        readings.push(`the corners of site ${site.id}'s floor at ${band.median.toFixed(3)}x over ${band.count} pixels, the centre ${centreRaw.toFixed(1)} -> ${centrePost.toFixed(1)}`);
+        readings.push(`the corners of site ${site.id}'s floor at ${band.median.toFixed(3)}x over ${band.count} pixels, the centre ${centreRaw.toFixed(1)} -> ${centrePost.toFixed(1)}`
+          + `${graded ? ` (against the graded frame without vignette or bloom; the raw frame reads ${centreUngraded.toFixed(1)})` : ''}`);
         if (band.count < bandFloor) problems.push(`only ${band.count} pixels of the corners of a ${width}x${height} buffer read 10 or more raw, want ${bandFloor}; the vignette cannot be read here`);
 
         // -------------------------------------------------------------------
@@ -236,7 +262,7 @@ export function register(debugTools) {
           if (onPasses !== passes) problems.push(`with the post on the frame reports ${onPasses} passes, not ${passes}`);
           if (!(haloPost - haloRaw >= HALO_STEP)) problems.push(`the ring round the fixture reads ${haloRaw.toFixed(1)} raw and ${haloPost.toFixed(1)} with the post; no bloom`);
           if (band.count >= bandFloor && !(band.median <= BAND_RATIO_MAX)) problems.push(`the corners read ${band.median.toFixed(3)}x with the post on; no vignette`);
-          if (centreRaw > 1 && centrePost / centreRaw < CENTRE_RATIO_MIN) problems.push(`the centre reads ${centrePost.toFixed(1)} against ${centreRaw.toFixed(1)} raw; the vignette reaches the middle`);
+          if (centreRaw > 1 && centrePost / centreRaw < CENTRE_RATIO_MIN) problems.push(`the centre reads ${centrePost.toFixed(1)} against ${centreRaw.toFixed(1)} ${graded ? 'graded without the vignette' : 'raw'}; the vignette reaches the middle`);
         }
 
         // The hit marker draws over the composite: its bounds are the same

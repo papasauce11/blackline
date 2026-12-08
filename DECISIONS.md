@@ -229,6 +229,27 @@ R10b's yard list found `the-warden-never-leaves-its-ground` red on a real page (
 
 ## Provisional — done as recommended, override any time
 
+### D148 — one lamp in the plant's loading bay is flat to its reach in the real look (2026-12-08, the 02:00 run)
+Taken by the lead on the builder's measurements; a styling detail, not Josh's
+ground to decide but his to overrule. **Why it came up:** R10d needs every lit
+pool to out-light the ambient it stands in *and* every route's strip to read
+against its surround. The `lip-bay` surround and site B's pool are lit by the
+same bay lamp, and the surround surfaces are **nearer** that lamp than site B's
+floor is (6.3m), so any steep fall-off over-lights them. **Options measured:**
+reach and intensity alone put the contrast and the pool on one line - site B at
+30.4 gave `lip-bay` 0.48 and B at 33 gave 0.46, and the bound is 0.5, so no pair
+of values passes both; a second lamp in the bay is new geometry the map does not
+have; **flatten that one lamp's fall-off** (`pointDecayByTag: { 'bay-2': 0 }`)
+and cut its intensity to a tenth, which lifts the far floor and leaves the near
+walls alone - `lip-bay` 0.52 and the pool 31.6 over an ambient 9.9, both clear.
+**Taken:** the third. **The cost, stated plainly:** three.js decay 0 is a lamp
+that does not fall off at all out to its reach, which is not how a lamp behaves,
+and at a tenth of its intensity it is dimmer than the classic lamp at the strip.
+It is one line of `CONFIG.lookAtmosphere.plant` and one tag, so overruling it is
+one edit; `lit-pools-and-dark-gaps-are-actually-contrasty` and
+`every-route-reads-lit-from-its-foot` are what hold whatever replaces it.
+**decided:** nothing waits on this.
+
 ### D144 — the plant's north duct is read against a crate darkened in the real look, not against a darkened duct (2026-12-07, the 17:00 run)
 Taken by the lead; a styling detail, not Josh's ground to decide but his to
 overrule — he has R14's frames. **Why it came up:** D141's lighter fill lifted
@@ -6067,3 +6088,10 @@ Called by the lead at 15:59 UTC after Josh's "keep going..." (15:57) extended th
 **Conditions.** (1) The verify starts as soon as R14 is landed and smoked, and no later than 19:45 UTC. (2) R14 joins only if by 19:30 UTC it is proved, neighbour-checked and smoked on both pages at the merged tip (P30.1, P30.2), with the shadow-edge and `vent-low-north` checks green on a real page and no floor moved; otherwise it stays on `job/R14` and the verify goes without it. (3) R10b's diagnosis has the machine until the verify starts, then reading and writing only (D108); R10b does not land this sitting. (4) The tip is frozen from the verify's start to the push; only record commits go on top. (5) Green: `Record batch`, push `phases-14-45`, delete the verified job branches on `origin`, remove their worktrees, and a RUN-LOG line naming the verified commit so the routine's gate skips and the run starts at R10b. (6) Red: attribute by the landing smokes, revert the attributed job to its branch, no second verify this sitting (P2), nothing pushed; the remainder stays under `## UNVERIFIED BATCH` and the routine's gate runs first as P32 (6) says. (7) Not started by 19:45, or not reported by 21:50 UTC: kill it; the batch stays unverified for the routine's gate and RUN-LOG says so. (8) The sitting is closed (P30.6) by 21:55 UTC, both routines enabled.
 
 **The general rule, amending P32's:** a human sitting takes its own verify when it has landed something a default player sees, or when no routine gate follows within twelve hours, or when it can start the verify early enough to report, record and push at least thirty minutes before the next routine fires. Otherwise it batches. Either way it is one verify per batch.
+
+## P34 - Testing is the bottleneck: bundle the smokes, tier the proofs, keep the browser warm, and move testers off the PC (2026-12-07, Josh)
+
+Josh's evening sitting wrote six jobs in its first forty minutes and then waited two hours on one 12 GB machine, where three browsers and another project's test run were enough to hold even a plain page's warm-up (RUN-LOG 20:00). Asked whether testing could be made more efficient, and offered four changes, Josh (20:59 local): *"Go with all"*.
+
+**(1) Bundles.** Related jobs that touch disjoint check files land together, and the runner smokes the bundle's merged tip once (their checks, their neighbours and the census set; both maps; plain and `--query look=real`) in place of one smoke per landing (P30.2). A red is attributed by its check's file to one job; that job comes back out to its branch and the rest re-smoke. **(2) Tiers.** A quick tier per job, the builder's probe of its own checks on a classic-booted and a real-booted page with its breaks, before it may join a bundle; the deep tier per bundle, the runner's smoke; the full verify unchanged (P2). **(3) A warm browser** (H177): probes and subsets reuse one booted page per map and look with a state reset between, instead of a cold Chrome per run. **(4) Testers off the PC** (H178): headless probes and subsets in a cloud environment, whose verdicts count as proof only after a parity run shows them matching the PC's on the same commit; until then they are advisory. **On this machine meanwhile:** at most three browsers at once, and none beside a suite whose checks read time.
+

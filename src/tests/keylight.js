@@ -14,6 +14,14 @@
  * then takes the fix off at runtime to prove the instrument would have seen
  * the stripes: a smoothness reading that cannot fail is not a reading.
  *
+ * What the ceiling counts is **what the key adds** (R10c). The real look's wall
+ * wears a photograph whose own grain crosses its smoothed copy thirty times a
+ * row, and that is the texture and not the key. So the same wall is drawn a
+ * second time with the key's intensity at 0, and the ceiling holds the crossings
+ * of the difference: with the fix on the key adds nothing to a wall it lights
+ * from behind, the two frames are the same bytes, and the texture cancels
+ * whatever it is. The raw reading is still printed.
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
@@ -128,12 +136,21 @@ export function wallWindow(lens) {
   };
 }
 
-/** Crossings and mean luma per row of the wall in `frame`. */
-function readWall(frame, lens) {
+/**
+ * Crossings and mean luma per row of the wall in `frame`, and with a `base`
+ * frame of the same view the key's part of it: the crossings of the row's
+ * difference from the base's, which is what the key added.
+ */
+function readWall(frame, lens, base = null) {
   const window = wallWindow(lens);
   return window.rows.map((y) => {
     const row = lumaRow(frame, lens.width, y, window.x0, window.x1);
-    return { y, ...residuals(row), mean: row.reduce((a, b) => a + b, 0) / row.length };
+    const reading = { y, ...residuals(row), mean: row.reduce((a, b) => a + b, 0) / row.length };
+    if (base) {
+      const under = lumaRow(base, lens.width, y, window.x0, window.x1);
+      reading.added = residuals(row.map((value, i) => value - under[i])).crossings;
+    }
+    return reading;
   });
 }
 
@@ -165,9 +182,21 @@ export function register(debugTools) {
       lens.look(EYE, AT);
       lens.grab(); // the first draw of a view compiles
       const window = wallWindow(lens);
-      const fixed = readWall(lens.grab(), lens);
+      const keyed = lens.grab();
+      // The same view with the key's light at nothing: the wall's own texture,
+      // lit by everything but the key. Put back in a finally, so a throw in a
+      // grab leaves the lamp as it was found.
+      const wasIntensity = key ? key.intensity : 0;
+      let bare;
+      try {
+        if (key) key.intensity = 0;
+        bare = lens.grab();
+      } finally {
+        if (key) key.intensity = wasIntensity;
+      }
+      const fixed = readWall(keyed, lens, bare);
       for (const row of fixed) {
-        if (row.crossings > CEILING) problems.push(`row ${row.y} crosses its smoothed copy ${row.crossings} times with the fix on (ceiling ${CEILING})`);
+        if (row.added > CEILING) problems.push(`row ${row.y}: the key adds ${row.added} crossings of the wall's smoothed copy with the fix on, over the key-off wall (ceiling ${CEILING}; the row itself crosses ${row.crossings})`);
       }
 
       // The other half: take the fix off every map material and the stripes
@@ -178,7 +207,7 @@ export function register(debugTools) {
         material.customProgramCacheKey = () => 'bl-key-from-behind';
         material.needsUpdate = true;
       }
-      const striped = readWall(lens.grab(), lens);
+      const striped = readWall(lens.grab(), lens, bare);
       for (const [material, onBeforeCompile, cacheKey] of saved) {
         material.onBeforeCompile = onBeforeCompile;
         material.customProgramCacheKey = cacheKey;
@@ -211,9 +240,9 @@ export function register(debugTools) {
         pass: problems.length === 0,
         detail: problems.length === 0
           ? `the east shell wall from the bay, columns ${window.x0}-${window.x1} of a ${lens.width}x${lens.height} buffer: rows ${fixed.map((row) => row.y).join('/')} cross their smoothed copy `
-            + `${fixed.map((row) => row.crossings).join('/')} times (ceiling ${CEILING}) and swing ${fixed.map((row) => row.swing.toFixed(2)).join('/')} luma `
+            + `${fixed.map((row) => row.crossings).join('/')} times, the key adding ${fixed.map((row) => row.added).join('/')} (ceiling ${CEILING}), and swing ${fixed.map((row) => row.swing.toFixed(2)).join('/')} luma `
             + `at luma ${fixed.map((row) => row.mean.toFixed(1)).join('/')}; with the key lighting it from behind ${striped.map((row) => row.crossings).join('/')} `
-            + `crossings swinging ${striped.map((row) => row.swing.toFixed(2)).join('/')} at ${striped.map((row) => row.mean.toFixed(1)).join('/')}; `
+            + `crossings (${striped.map((row) => row.added).join('/')} added) swinging ${striped.map((row) => row.swing.toFixed(2)).join('/')} at ${striped.map((row) => row.mean.toFixed(1)).join('/')}; `
             + `${materials.length} map materials patched, the shadow on`
           : problems.join('; '),
       };

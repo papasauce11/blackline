@@ -65,6 +65,7 @@ import { moduleText } from './moduletexts.js';
 import { POSE } from '../entities/agentvisual.js';
 import { quiesce } from './pixels.js';
 import { countByWord } from './censustally.js';
+import { classicPin } from './classicpin.js';
 
 const SELF = 'every-check-that-draws-a-body-declares-what-the-breath-and-the-gait-do-to-it';
 
@@ -342,8 +343,11 @@ export function register(debugTools) {
       }
 
       const { shade, warden } = h;
+      // the procedural figure's check: runs in classic until R11 deletes the figure (P27, R10's declared list)
+      const pin = classicPin(h);
       const restore = quiesce(h);
       try {
+        await pin.on();
         h.initMatch({ mode: 'competitive', role: 'shade', ai: false, objective: false });
         shade.reset(h.map.shadeSpawns[0]);
         h.stepFrames(5);
@@ -510,6 +514,7 @@ export function register(debugTools) {
         h.input.clearAll();
         restore();
         shade.reset(h.map.shadeSpawns[0]);
+        await pin.off();
       }
 
       // Two classes over one set, and the tally holds their sum (H60).
