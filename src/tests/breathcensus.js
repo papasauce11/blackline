@@ -85,6 +85,7 @@ import { POSED } from './breathposed.js';
 import { codeOf } from './sourcetext.js';
 import { poseProxies, classify, criterionProblems, PROXY_HOME } from './posecriterion.js';
 import { countByWord, addsUp, REACHES } from './censustally.js';
+import { classicPin } from './classicpin.js';
 
 const SELF = 'every-check-that-poses-a-body-declares-what-the-breath-and-the-gait-do-to-it';
 /**
@@ -255,8 +256,11 @@ export function register(debugTools) {
       }
 
       const { shade, warden } = h;
+      // the procedural figure's check: runs in classic until R11 deletes the figure (P27, R10's declared list)
+      const pin = classicPin(h);
       const restore = quiesce(h);
       try {
+        await pin.on();
         // ----------------------------------------------------------------
         // 2. Two phases, and reset() clears neither. D66 refused zeroing them
         //    with reasons (it would make the suite repeatable without making
@@ -443,6 +447,7 @@ export function register(debugTools) {
       } finally {
         restore();
         shade.reset(h.map.shadeSpawns[0]);
+        await pin.off();
       }
 
       // The line's own arithmetic (H60). Its total is the set the tree was

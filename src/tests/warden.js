@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { WARDEN_STATE, createWardenIntent } from '../entities/enforcer.js';
 import { clearLane } from './lanes.js';
+import { procedural } from './classicpin.js';
 
 export function register(debugTools) {
   debugTools.registerAutoTest({
@@ -168,7 +169,8 @@ export function register(debugTools) {
     id: 'outlines-sit-on-the-body-they-outline',
     spec: 'Section 4 / reported bug: teal capsules floating at the shoulders',
     name: 'Every inverted-hull outline is coincident with its own mesh',
-    run: (h) => {
+    // the procedural figure's check: runs in classic until R11 deletes the figure (P27, R10's declared list)
+    run: procedural((h) => {
       const strays = [];
       const bodyPosition = new THREE.Vector3();
       const outlinePosition = new THREE.Vector3();
@@ -217,6 +219,6 @@ export function register(debugTools) {
             ? `${bodies.length} body meshes across both actors, ${shadePairs + wardenPairs} outlines, all coincident with the mesh they hull`
             : strays.slice(0, 6).join('; '),
       };
-    },
+    }),
   });
 }

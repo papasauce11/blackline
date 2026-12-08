@@ -34,6 +34,7 @@ import { CONFIG } from '../config.js';
 import { qualityPreset } from '../quality.js';
 import { createLens, difference, brightnessDelta, erode, quiesce, scaledCount } from './pixels.js';
 import { markProblems } from './resetcensus.js';
+import { procedural } from './classicpin.js';
 
 /** Look at `target` from `distance` away, on a bearing, at eye height. */
 function eyeOn(target, distance, bearing, height = 1.4) {
@@ -56,7 +57,8 @@ export function register(debugTools) {
     id: 'the-outline-darkens-the-silhouette-edge',
     spec: 'Section 4',
     name: 'Hiding the inverted hull measurably lightens the body edge, and a level that draws no outlines has them off',
-    run: (h) => {
+    // the procedural figure's check: runs in classic until R11 deletes the figure (P27, R10's declared list)
+    run: procedural((h) => {
       const problems = [];
       const restore = quiesce(h);
       // H74: twenty frames are driven below before the first grab, which is
@@ -185,6 +187,6 @@ export function register(debugTools) {
             + `this level draws ${preset.outlines ? 'outlines, and all of them were on' : 'no outlines, and all of them were off'}`
           : problems.join('; '),
       };
-    },
+    }),
   });
 }

@@ -129,6 +129,18 @@ function grimeMean(finish) {
 
 let installed = null;
 
+/**
+ * What the installed module has put on a material, or null where it is not
+ * dressed (classic, glass, or a material the module did not make): the surface
+ * it wears, the palette colour it was given, and the colour the gain made of it.
+ * The checks that hold a map's materials (tests/materials.js) read the gain
+ * here and not from a literal, so a retuned `tint` or `maxGain` moves the
+ * module and the check together and only a change of what is *on* the material reds.
+ */
+export function dressingOf(material) {
+  return installed ? installed.dressingOf(material) : null;
+}
+
 /** Resolves when the installed module has put the look it was last asked for on. */
 export function lookTexturesSettled() {
   return installed ? installed.pending : Promise.resolve();
@@ -248,6 +260,13 @@ export function installMapTextures({ renderer, mapId, materials, finishes, root 
 
   const api = {
     pending: Promise.resolve(),
+    dressingOf(material) {
+      const was = dressed.get(material);
+      const target = on && was ? targets().find((t) => t.material === material) : null;
+      if (!target) return null;
+      const { surface } = target;
+      return { surface, base: was.color.clone(), gained: gainedColour(was.color, surface.colour, material.userData.finish) };
+    },
     apply(real) {
       want = real;
       if (!real) {

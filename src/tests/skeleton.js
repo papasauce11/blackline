@@ -49,6 +49,7 @@ import { CONFIG } from '../config.js';
 import { buildShadeMesh } from '../entities/agentmesh.js';
 import { buildWardenMesh } from '../entities/wardenmesh.js';
 import { BONE_NAMES, shadeSkeleton, wardenSkeleton } from '../entities/skeleton.js';
+import { inClassic } from './classicpin.js';
 
 const P = CONFIG.palette;
 /** A millimetre: what the queue holds a bone to. */
@@ -235,7 +236,7 @@ export function register(debugTools) {
     id: 'the-skeleton-sits-on-the-joints-the-figures-are-built-on',
     spec: 'Section 4 / O1a',
     name: 'Both figures carry a skeleton as data - one root, no cycle, every bone reachable - each bone within a millimetre of the joint read off the built figure, with nothing added to what is drawn',
-    run: (h) => {
+    run: async (h) => {
       const shade = buildShadeMesh(null);
       const warden = buildWardenMesh(null);
       const problems = [];
@@ -251,14 +252,17 @@ export function register(debugTools) {
           shown.push(`${label} ${bones.length} bones worst ${worst.mm.toFixed(2)}mm ${worst.name}`);
         }
         // (c) The match's own figures, and the scene they stand in.
-        const figures = { shade: h.shade && h.shade.mesh, warden: h.warden && h.warden.mesh };
-        for (const [label, mesh] of Object.entries(figures)) {
-          if (!mesh) { problems.push(`(c) no ${label} in the match`); continue; }
-          problems.push(...onScreen(label, mesh));
-          let bad = 0;
-          top(mesh).traverse((o) => { if (o.isBone || o.isSkinnedMesh) bad++; });
-          if (bad) problems.push(`(c) ${bad} Bone/SkinnedMesh in the scene graph above the ${label}`);
-        }
+        // the procedural figure's check: runs in classic until R11 deletes the figure (P27, R10's declared list)
+        await inClassic(h, () => {
+          const figures = { shade: h.shade && h.shade.mesh, warden: h.warden && h.warden.mesh };
+          for (const [label, mesh] of Object.entries(figures)) {
+            if (!mesh) { problems.push(`(c) no ${label} in the match`); continue; }
+            problems.push(...onScreen(label, mesh));
+            let bad = 0;
+            top(mesh).traverse((o) => { if (o.isBone || o.isSkinnedMesh) bad++; });
+            if (bad) problems.push(`(c) ${bad} Bone/SkinnedMesh in the scene graph above the ${label}`);
+          }
+        });
       } finally {
         for (const root of [shade, warden]) {
           root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });

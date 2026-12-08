@@ -22,10 +22,25 @@
  * The helpers and the thresholds are exported for tests/yardmaterials.js,
  * the yard's copy of these two checks (E5).
  *
+ * **On a page in the real look (R10e)** the procedural ramp-and-grime reading
+ * is classic's design: the photographs (maptextures.js) replace the grime, and
+ * the dressed colour is no longer the palette's, so a material is found by its
+ * finish and not by its colour. There the clause reads the dressing instead -
+ * `readRealDressing`: the file, the repeat, the normal scale and the gain each
+ * material wears, the gain asked of maptextures.js's own `dressingOf` - and
+ * the grain is the photograph against the same surface in its palette colour.
+ * What `the-real-look-dresses-each-map-in-its-textures-and-classic-takes-them-off`
+ * holds is the table; this holds that the table is on the map. The decal clauses
+ * keep every bound; a stain's hidden and shown frames are read before the grade
+ * (`ungraded`), whose black lift would floor what any stain can take off.
+ *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
 
 import { CONFIG } from '../config.js';
+import { loadTexture } from '../assets.js';
+import { look } from '../look.js';
+import { dressingOf, lookTexturesSettled, surfaceFor } from '../maptextures.js';
 import { createLens, difference, meanLumaIn, quiesce, SITE_SAMPLE_OFFSET } from './pixels.js';
 
 const P = CONFIG.palette;
@@ -74,6 +89,112 @@ function lumaDeltaIn(a, b, width, height, fraction) {
   return { mean, spread: Math.sqrt(Math.max(0, sumSq / count - mean * mean)) };
 }
 
+/** The materials a finish's grain is on: its grime in classic, its photograph in real. */
+function grained(h, finish) {
+  const materials = h.map.materials.entries().map(([, material]) => material);
+  return look() === 'real'
+    ? materials.filter((material) => material.userData.finish === finish.name && dressingOf(material))
+    : materials.filter((material) => material.map === finish.grime);
+}
+
+/**
+ * The finish's grain taken off every material that wears it, until `give()`:
+ * its grime in classic; in real the photograph and its normal map, the colour
+ * back at the palette's, so what is subtracted is the same surface bare.
+ */
+export function withoutGrain(h, finish) {
+  const real = look() === 'real';
+  const kept = grained(h, finish).map((material) => ({ material, map: material.map, normalMap: material.normalMap, color: material.color.clone(), base: real ? dressingOf(material).base : null }));
+  for (const { material, base } of kept) {
+    material.map = null;
+    if (real) {
+      material.normalMap = null;
+      material.color.copy(base);
+    }
+    material.needsUpdate = true;
+  }
+  return {
+    count: kept.length,
+    give() {
+      for (const { material, map, normalMap, color } of kept) {
+        material.map = map;
+        if (real) {
+          material.normalMap = normalMap;
+          material.color.copy(color);
+        }
+        material.needsUpdate = true;
+      }
+    },
+  };
+}
+
+/**
+ * The real look's replacement for "every material is on its finish's ramp and
+ * grime" (R10e): every material is on its finish's ramp (the real look never
+ * touches it), and wears the file its row names, at that tile, with the normal
+ * scale and the gained colour maptextures.js says; a finish with no row (glass)
+ * keeps its grime. Waits on the module's own settle first, so a classic page
+ * switched to real is read once it is dressed. The gain is the owner's
+ * (`dressingOf`), not a literal; that it is *applied* is the colour on the
+ * material equal to it and not equal to the palette's.
+ * @returns {Promise<{ problems: string[], materials: number, detail: string }>}
+ */
+export async function readRealDressing(h) {
+  await lookTexturesSettled();
+  const problems = [];
+  const worn = new Map();
+  let materials = 0;
+  const bad = (a, b) => Math.abs(a - b) > 1e-6;
+  for (const [key, material] of h.map.materials.entries()) {
+    materials++;
+    const finish = h.map.finishes.get(material.userData.finish);
+    const label = `material ${key}`;
+    if (material.gradientMap !== finish.ramp) problems.push(`${label} is not on ${finish.name}'s ramp`);
+    const surface = surfaceFor(h.map.id, finish.name, parseInt(String(key), 10));
+    if (!surface) {
+      if (material.map !== finish.grime) problems.push(`${label} has no photograph and does not keep ${finish.name}'s grime`);
+      continue;
+    }
+    const dressing = dressingOf(material);
+    if (!dressing) {
+      problems.push(`${label} is not dressed in ${surface.set}`);
+      continue;
+    }
+    const colour = await loadTexture(surface.colour);
+    const normal = await loadTexture(surface.normal);
+    if (!material.map || material.map.source !== colour.source) problems.push(`${label} does not wear ${surface.colour}`);
+    else if (bad(material.map.repeat.x, 1 / surface.tile) || bad(material.map.repeat.y, 1 / surface.tile)) problems.push(`${label}'s photograph repeats at ${material.map.repeat.x}, want ${1 / surface.tile}`);
+    if (!material.normalMap || material.normalMap.source !== normal.source) problems.push(`${label} does not wear ${surface.normal}`);
+    if (bad(material.normalScale.x, CONFIG.lookTextures.normalScale)) problems.push(`${label}'s normal scale is ${material.normalScale.x}`);
+    const rgb = [material.color.r, material.color.g, material.color.b];
+    if (rgb.some((v, c) => bad(v, dressing.gained[c]))) problems.push(`${label}'s colour is ${rgb.map((v) => v.toFixed(3))}, the gain makes ${dressing.gained.map((v) => v.toFixed(3))}`);
+    const base = [dressing.base.r, dressing.base.g, dressing.base.b];
+    if (!rgb.some((v, c) => Math.abs(v - base[c]) > 1e-3 * Math.max(base[c], 1e-3))) problems.push(`${label} is still the palette's colour: no gain applied`);
+    worn.set(`${finish.name}/${surface.set}`, `x${(dressing.gained[1] / Math.max(base[1], 1e-6)).toFixed(1)}`);
+  }
+  return { problems, materials, detail: [...worn].map(([k, v]) => `${k} ${v}`).join(', ') };
+}
+
+/**
+ * Read with the composite's grade held off, put back in a finally. A stain
+ * multiplies the lit floor before the post, and the real grade lifts black
+ * (`lookAtmosphere.grade.lift`, about 6.6 of 255): a floor at 7.5 can lose at
+ * most 0.7 of it to any stain however black, under the 10% the rule asks.
+ * What the rule asks of the decal is what it does to the floor, so the stain's
+ * hidden and shown frames are read before the grade; classic's `gradeAmount`
+ * is already 0 and its read is the old one.
+ */
+export function ungraded(h, read) {
+  const amount = h.post.uniforms.composite.gradeAmount;
+  const was = amount.value;
+  amount.value = 0;
+  try {
+    return read();
+  } finally {
+    amount.value = was;
+  }
+}
+
 /** Both actors out of every frame. Returns the undo. */
 export function hideActors(h) {
   h.shade.mesh.visible = false;
@@ -105,20 +226,11 @@ export function readGrain(h, lens, finish, at, normal, standOff = STAND_OFF) {
   lens.look(eye, at);
   const textured = lens.grab();
   const luma = meanLumaIn(textured, lens.width, lens.height, CROP);
-  const affected = h.map.materials.entries()
-    .map(([, material]) => material)
-    .filter((material) => material.map === finish.grime);
-  for (const material of affected) {
-    material.map = null;
-    material.needsUpdate = true;
-  }
+  const bare = withoutGrain(h, finish);
   const plain = lens.grab();
-  for (const material of affected) {
-    material.map = finish.grime;
-    material.needsUpdate = true;
-  }
+  bare.give();
   const delta = lumaDeltaIn(textured, plain, lens.width, lens.height, CROP);
-  return { spread: delta.spread, darkens: -delta.mean, luma, materials: affected.length };
+  return { spread: delta.spread, darkens: -delta.mean, luma, materials: bare.count };
 }
 
 export function register(debugTools) {
@@ -130,10 +242,11 @@ export function register(debugTools) {
     maps: ['plant'], // the plant opts in; the yard is E5's
     spec: 'Section 4 (E4)',
     name: 'Every material is on its finish\'s ramp and grime, the ramps differ as configured, and a wall varies across its face more than the same wall untextured',
-    run: (h) => {
+    run: async (h) => {
       const problems = [];
       const finishes = h.map.finishes;
       if (!finishes) return { pass: false, detail: 'the plant has no finish set' };
+      const real = look() === 'real';
 
       // The set: three finishes, the palette sorted into them.
       for (const name of ['concrete', 'paint', 'glass']) {
@@ -163,13 +276,22 @@ export function register(debugTools) {
       }
 
       // Every material the map made is on its finish's ramp and grime, lit
-      // variants and glass included.
+      // variants and glass included. In real the grime is the photograph's:
+      // the dressing is read instead, by finish and not by the gained colour.
       let materials = 0;
-      for (const [key, material] of h.map.materials.entries()) {
-        materials++;
-        const finish = finishes.of(material.color.getHex());
-        if (material.gradientMap !== finish.ramp) problems.push(`material ${key} is not on ${finish.name}'s ramp`);
-        if (material.map !== finish.grime) problems.push(`material ${key} does not wear ${finish.name}'s grime`);
+      let dressing = '';
+      if (real) {
+        const read = await readRealDressing(h);
+        materials = read.materials;
+        problems.push(...read.problems);
+        dressing = `real: the grime is the photograph's, held in table form by the-real-look-dresses-each-map-in-its-textures-and-classic-takes-them-off and read here as the file, tile, normal scale and gain each material wears (${read.detail}); `;
+      } else {
+        for (const [key, material] of h.map.materials.entries()) {
+          materials++;
+          const finish = finishes.of(material.color.getHex());
+          if (material.gradientMap !== finish.ramp) problems.push(`material ${key} is not on ${finish.name}'s ramp`);
+          if (material.map !== finish.grime) problems.push(`material ${key} does not wear ${finish.name}'s grime`);
+        }
       }
       if (materials < 4) problems.push(`only ${materials} materials in the cache`);
 
@@ -205,7 +327,7 @@ export function register(debugTools) {
       return {
         pass: problems.length === 0,
         detail: problems.length === 0
-          ? `${materials} materials on ${finishes.names.length} finishes (${finishes.names.join(', ')}); ${readings.join('; ')}`
+          ? `${materials} materials on ${finishes.names.length} finishes (${finishes.names.join(', ')}); ${dressing}${readings.join('; ')}`
           : problems.join('; '),
       };
     },
@@ -219,8 +341,12 @@ export function register(debugTools) {
     maps: ['plant'], // plantdecals.js is the plant's list
     spec: 'Section 4 and Section 5, amended (E4)',
     name: 'Every decal sits on the face of a solid clear of the sites, a stain darkens the floor under it, a kerb is drawn, and the lot costs two draw calls',
-    run: (h) => {
+    run: async (h) => {
+      // A classic page switched to real draws the real stains once it is dressed.
+      if (look() === 'real') await lookTexturesSettled();
       const problems = [];
+      const gradeAmount = h.post.uniforms.composite.gradeAmount;
+      const graded = gradeAmount.value;
       const decals = h.map.decals;
       const meshes = h.map.decalMeshes;
       if (!decals || decals.length < 12) return { pass: false, detail: `the plant carries ${decals ? decals.length : 0} decals` };
@@ -283,9 +409,9 @@ export function register(debugTools) {
         if (stain.kind !== 'stain' || stain.normal.y < 0.5) continue;
         stains++;
         overhead(stain);
-        const shown = meanLumaIn(lens.grab(), lens.width, lens.height, 0.3);
+        const shown = ungraded(h, () => meanLumaIn(lens.grab(), lens.width, lens.height, 0.3));
         show(false);
-        const hidden = meanLumaIn(lens.grab(), lens.width, lens.height, 0.3);
+        const hidden = ungraded(h, () => meanLumaIn(lens.grab(), lens.width, lens.height, 0.3));
         show(true);
         deepest = Math.max(deepest, hidden - shown);
         readings.push(`${stain.tag} ${hidden.toFixed(1)} -> ${shown.toFixed(1)}`);
@@ -310,6 +436,8 @@ export function register(debugTools) {
         if (changed < KERB_PIXELS) problems.push(`${kerb.tag} changes ${changed} pixels from 2.2m up; the kerb is not drawn`);
       }
       if (lens.glError() !== 0) problems.push('GL error during the reads');
+      // The reads hold the grade off; every check after this one is read through it.
+      if (gradeAmount.value !== graded) problems.push(`the grade was left at ${gradeAmount.value}, not put back to ${graded}`);
 
       unhide();
       lens.restore();

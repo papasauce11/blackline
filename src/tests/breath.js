@@ -56,6 +56,7 @@ import { CONFIG } from '../config.js';
 import { POSE } from '../entities/agentvisual.js';
 import { QUALITY_FALLBACK, pixelRatioNow } from '../quality.js';
 import { createLens, quiesce } from './pixels.js';
+import { procedural } from './classicpin.js';
 import {
   standAndEyes, flatShadeSilhouette, silhouetteFloor, yawToward,
   HOOD_OVER_NECK, HOOD_OVER_ALL_BELOW,
@@ -107,7 +108,8 @@ export function register(debugTools) {
     // same pixel ratio, so nothing is resized and no pipeline is built. The
     // flag is for a check that asserts on `gl.getError()` (F11, D48), and
     // claiming it here would charge the run for a tail already paid.
-    run: (h) => {
+    // the procedural figure's check: runs in classic until R11 deletes the figure (P27, R10's declared list)
+    run: procedural((h) => {
       const problems = [];
       const restore = quiesce(h);
       // H74: five frames are driven below before the lens grab, so this
@@ -190,6 +192,6 @@ export function register(debugTools) {
         + ` as h|top${PROFILE_ROWS} base36|hood/neck-below: ${readings.join(' ')}`
         + `; worst ${worst.toFixed(2)}x of ${best.toFixed(2)}x against ${HOOD_OVER_NECK}x, over-below ${worstBelow.toFixed(2)} against ${HOOD_OVER_ALL_BELOW}`;
       return { pass: problems.length === 0, detail: problems.length === 0 ? line : `${problems.join('; ')} [${line}]` };
-    },
+    }),
   });
 }
