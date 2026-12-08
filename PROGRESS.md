@@ -30081,3 +30081,78 @@ check, and a frame of a pose the check calls wrong would have misled Josh. He is
 still owed the pull-up frames. The merge of `phases-14-45` into `job/R12` was
 clean, with nothing to resolve; `rigreach.js` 475 lines, `realreach.js` 367,
 `shaderig.js` 225.
+
+## R10d, brighter and tighter - a pool that does not light the route beside it
+
+R10d landed on 2026-12-07 and came straight back out on its bundle smoke: on a
+real plant page the bays' lamps at scale 3 reddened
+`every-route-reads-lit-from-its-foot` (`lip-bay` contrast 0.45 against a 0.5
+bound) and the swing clause of
+`a-wall-the-key-lights-from-behind-reads-plain`. Both reds were one fault, and
+naming it was the whole job: **a lamp scaled up by intensity alone widens its
+pool as much as it brightens it**, so a route's surround rises with its strip
+and the contrast *ratio* does not move. Scaling harder would never have fixed
+it.
+
+So the real look now scales three things per lamp, not one. `setLamps` in
+`src/lookatmos.js` sets a lamp's intensity, its **reach** (`pointDistanceScale`
+over the lamp's classic 18m, `pointDistanceScaleByTag` where one lamp lights
+something it should not) and, in one place, its **fall-off**
+(`pointDecayByTag`). Each lamp's classic `distance` and `decay` are cached per
+record in a Map beside the intensities, so a second `toReal()` cannot compound
+and classic is restored exactly; the record's `intensity` - what detection reads
+- is untouched, and a shot-out lamp stays 0 in either look.
+
+**The third lever was necessary, and that is the finding worth keeping.** The
+`lip-bay` surround and site B's pool are lit by the same lamp, and the surround
+surfaces are *nearer* it than site B's floor is (6.3m), so any steep fall-off
+over-lights them: tuned by reach and intensity alone, the contrast and the pool
+fell on one line (B at 30.4 gave 0.48, B at 33 gave 0.46 - neither passes). That
+lamp now has **decay 0 and a tenth of the intensity**: flat to its reach, which
+lifts the far floor without touching the near walls. The cost is a physically
+odd lamp, and it is **D148** (Provisional, the lead's). Two more readings drove
+the tune: the vault's lamp was lighting `lip-bay`'s surround from 15m away, and
+the first bay lamp is what lights the fire escape's first flight
+(`fire-escape-roof`, contrast 0.25), so it rose to 8 at a 0.7 reach.
+
+**Proved** on four pages, all green: real plant pools A 38.7 / B 31.6 / C 30.7
+over ambients 11.8 / 9.9 / 15.0 with the vault still the darkest room;
+`lip-bay` **0.52**; the wall's row 200 swings **4.3x** against a 2.5x bound and
+the key adds 2 / 0 / 0 crossings of a ceiling of 6; the outlier pose and the
+R3/R14 grade check green; classic unchanged (the grade check's "classic back"
+read shows 17 lights and 3,686,400 bytes of pixels identical). **The plant's
+real shot mean is 31.55, inside D141's 30-35** - which closes the brightness
+question that was with Josh since 2026-12-07 without needing his answer, and it
+was closed by cutting reach rather than by cutting the ambient (R14's
+`hemisphereScale` and `fillScale` were not touched, as the brief forbade). The
+stand eye reads 20.2 against a 19.5-24 band: 0.8 off the floor, a margin to
+watch. **The break** (`pointDistanceScale` 1, the reach unscaled) reds the new
+clause verbatim - *"vault-1 is 4.4x brighter in the real look and reaches 18m
+against classic's 18m: brighter and no tighter"* - and reds `lip-bay` back to
+0.45, which is the proof that the reach and not the intensity is what fixed it.
+
+**The new clause** is on `lit-pools-and-dark-gaps-are-actually-contrasty`: it
+flips the look and reads each lamp's drawn `distance` in both, requiring
+classic's to equal the record's range, real's to equal range x the tag's scale,
+and **any lamp brighter in real to reach less far than in classic**. A reverted
+R10d leaves the two reaches equal and the clause reds.
+`src/tests/visual.js` is **583 of 600** after it (was 556) - tight, and D77's
+subject already.
+
+**The yard half did not land.** It reds a third check, and that is R10d-y
+(QUEUE): the warm key `0xffe6bd` makes
+`the-real-look-is-foggy-hard-shadowed-and-graded-and-classic-comes-back` read
+the real yard's shadow edge at **7px against classic's 4px** and call it softer,
+**though no shadow map moved**. Bisected with a scratch config: the key's colour
+alone does it; the cool `0xb4ccff` reads 5px and passes, and the lamps at 1.8
+and the lowered sky each pass alone. The edge scan's 10%/90% luma walk moves
+with the key's colour - **the third instrument in this block confounded by the
+real look**, after R10c's post-centre clause and R10e-b's decal read, and the
+repair belongs to the scan, not to a looser bound or a cooler yard. So the
+plant half landed alone and the yard keeps its pre-R10d numbers, with its two
+existing real-page reds unchanged.
+
+**One method note the builder paid for:** probing a real-booted page **without**
+`h.beginCheck()` is not the suite - it leaves the grain unheld, and the wall
+check then reads 86 crossings of noise even on code from before R10d. Anyone
+probing these by hand needs `h.beginCheck()` around each check.

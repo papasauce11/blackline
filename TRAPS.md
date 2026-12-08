@@ -1805,3 +1805,28 @@ message typed at the shell is substituted, and `git commit -F <file>` or a
 quoted heredoc is the way. Grep a script for a backtick before running it: if
 the script's own text contains one and it is not escaped, it is not the script
 you wrote.
+
+## A builder that hands back twice is wedged, and its measurements are gone
+
+**2026-12-08, the 02:00 run, cost R10h a whole run's proof.** A builder started
+a long probe, reported an **interim** hand-back ("not finished; ignore if a later
+report arrives"), carried on measuring, and then tried to hand back again. The
+harness refuses a second hand-back — *"one report per result"* — so **everything
+it measured after the interim was unrecoverable.** Asking it twice by
+`SendMessage` did not help: the reply never reaches the lead either, because the
+agent keeps calling the hand-back rather than answering in the message, and each
+attempt returns the same notification saying its newer findings "did not reach
+you". Its branch was intact and its code reviewed, so nothing was lost but the
+readings — which were the whole job.
+
+**So, in every builder brief that includes a long probe:** say that the builder
+gets **one** report, that it must therefore **report once, at the end, with
+everything in it**, and that an interim hand-back spends that one report. If a
+builder does send an interim, treat the run as having no verdict from it:
+its job does not land, its branch is pushed for the next run, and the next
+builder re-measures. Do not spend two `SendMessage` round trips finding this
+out, as this run did.
+
+A wedged builder is **not** a PM call (P30.7): it is harness plumbing, not a
+decision the protocol leaves open, and the PM can no more extract the reading
+than the lead can.
