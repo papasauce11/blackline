@@ -453,11 +453,12 @@ export function createReach(figure, cfg = CONFIG.look.realShade.reach) {
       const over = Math.max(...SIDES.map((side) => overreach(arms[side], aim(arms[side], palms[side], scale, dir).wrist, scale)));
       const hold = weight * (pulling ? Math.max(0, Math.min(1, 1 - over / cfg.letGo)) : 1);
       // Over the top the trunk is clear of the face and the legs trail behind it, still below the
-      // lip and so in the solid: the rig rises the rest of the way until they are over it, in
-      // proportion as the hands have let go (a rise while they hold would pull them off the lip).
+      // lip and so in the solid: the rig rises by what they need, whole, the moment the trunk is
+      // over. The arms are solved after this, so the hands follow the body up rather than hold it
+      // down; whether they can still reach is already `over` and `letGo` above.
       if (pulling && out.back === 0 && hold < weight) {
         const legUp = clearance(into, face, ledge.topY, body.filter((c) => LEG.test(c.bone.name))).upAll;
-        figure.root.position.y += (Math.min(legUp, cfg.hold.most) * (1 - hold / weight)) / (new THREE.Vector3().setFromMatrixScale(parent.matrixWorld).y || 1);
+        figure.root.position.y += Math.min(legUp, cfg.hold.most) / (new THREE.Vector3().setFromMatrixScale(parent.matrixWorld).y || 1);
         figure.root.updateWorldMatrix(true, true);
       }
       for (const side of SIDES) solve(arms[side], palms[side], side === 'l' ? leftSign : -leftSign, scale, dir, edge);
