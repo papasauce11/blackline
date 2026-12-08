@@ -1830,3 +1830,25 @@ out, as this run did.
 A wedged builder is **not** a PM call (P30.7): it is harness plumbing, not a
 decision the protocol leaves open, and the PM can no more extract the reading
 than the lead can.
+
+## A worktree beside the project cannot run the suite; one inside it can
+
+**2026-12-08, the 02:00 run.** An attribution run was set up in
+`../blackline-wt-attrib`, a worktree **beside** the project, and died at module
+load in under a minute: *"Cannot find package 'playwright-core' imported from
+...\scripts\suite.mjs"*. Nothing was wrong with the worktree or the commit. Node
+resolves `node_modules` by walking **up** the directory tree from the importing
+file, and a sibling of the project walks up into `Projects\` and finds nothing.
+
+**A builder's worktree works for exactly this reason:** it lives at
+`.claude\worktrees\agent-*` **inside** the project, so the walk reaches the
+project root and its `node_modules`. That is why builders can `npm run probe`
+in their own trees and why nobody had hit this before.
+
+**So: a worktree that must run anything from `package.json` goes inside the
+project** (`.claude\worktrees\<name>`), not beside it. The `../blackline-wt-*`
+trees that already exist are fine for what they are used for - `git` work and
+`node --check`, which need no packages - and `../blackline-wt-int`'s dry run on
+2026-12-07 passed only because it checked syntax and never ran the suite. Do not
+`npm install` in a worktree to work around this: it duplicates a large install
+per tree.
