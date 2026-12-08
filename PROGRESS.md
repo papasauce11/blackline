@@ -30336,3 +30336,40 @@ origin (3cm allowed)"*), a check the PC has never reddened in any verify. Two
 sightings, two waves apart, on a classic page this time. It strengthens D149
 rather than questioning it: the cloud is good enough to attribute a red and not
 good enough to be the gate.
+
+**The tail, and a hypothesis killed — both in the same hour.** Two more cloud
+waves went out at `f62ac23`, which has R10-cheap in.
+
+**The 22 checks are green.** On a real-booted plant page: *22 passed, 0 failed*,
+413s, no console errors, every prefix matched. So all 320 of the real plant's
+checks have now been read, the yard's 302 twice, and **R10b's done-when is met**
+— a day and three PC crashes after it was owed, by a machine this project does
+not own. Nothing was hiding behind the tail: the declared list stands at three
+checks.
+
+**R10-cheap did not clear the hold.** The whole suite on the same page with the
+cheap-picture fold in died at **check 298 of 320, on `a-blast-shakes-the-camera-by-its-distance-and-ends-on-exactly-zero`,
+0 of 24 heartbeat reads answered, the main thread held** — the same check at the
+same index as the run an hour before without the fold. So the doubled depth pass
+under `cheapPicture` is not the hold; H171's unexplained 46-52 seconds and
+R10b's crash are two problems and not one; and R10-cheap stands on the verify's
+minutes, which is what it was built for, and not on this.
+
+**What the pair proves is worth more than the guess was.** The same check, on the
+same page at the same commit, **passes in a 22-check run and hangs at index 298
+of 320.** It is not the check and not the page: it is accumulation over a long
+run. R10b suspected that on 2026-12-07 and could not separate it, and its own
+measurement looked across sixty *warm-up* frames and found programs, textures,
+geometries and draw counts flat. **Nobody has read those counts at depth**, which
+is now the one measurement left and the done-when of **R10-hold**, filed into
+Block R this run.
+
+**And it blocks the flip.** The verify opens plain pages, so the day `real` is the
+default a plain page *is* a real page and the verify becomes two 320-check runs of
+the configuration that has died four times. R10-flip therefore cannot be verified
+as the verify is shaped today. There is a known way through — one map a run with
+`--stall 600` passed the real plant in 640s on 2026-12-08 — but the shape of a
+verify is P2's and P28's, so it is **the PM's call**, written into R10-flip's
+blocker. It was deliberately **not** called this run: R10-list is next and does
+not need it, and a Fable call is spent when the decision is due, not when it is
+foreseen.
