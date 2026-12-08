@@ -468,7 +468,7 @@ async function main() {
         const t0 = Date.now();
         at.run = i + 1;
         at.since = t0;
-        const r = await guard.withDeadline(page, page.evaluate(async ([subsetSource, regression, shapeSource]) => {
+        const r = await guard.withDeadline(page, page.evaluate(async ([subsetSource, regression, shapeSource, waitStallMs]) => {
           const h = window.BLACKLINE;
           const shape = new Function('return ' + shapeSource)();
           // The last run's settled list is not this one's: the watchdog reads it
@@ -492,9 +492,14 @@ async function main() {
           // software rasterising in the GPU process; sixty queued ahead filled
           // Chrome's command buffer after ~16 frames (the 23s at frame 32) and
           // five of seven real plant runs then blocked the thread 240-600s with
-          // no heartbeat answered. A 1x1 `readPixels` returns only when the
-          // frame is drawn, so the queue never runs more than one frame ahead
-          // and `frameMs` below is a drawn frame's cost, not a queued one's.
+          // no heartbeat answered. So the queue never runs more than one frame
+          // ahead and `frameMs` below is a drawn frame's cost, not a queued one's.
+          // WebGL2 waits on a fence, polled with a zero timeout and beating
+          // every 250ms (the drain's own loop, src/ui/autosuite.js), so a frame
+          // the GPU process stalls on keeps the heartbeat alive and is named;
+          // that also means the watchdog cannot see it, so the loop carries its
+          // own ceiling, the runner's --stall-wait. WebGL1 has no fence and
+          // falls back to a synchronous 1x1 `readPixels`.
           const gl = h.renderer && h.renderer.getContext();
           const px = new Uint8Array(4);
           const warmFrames = [];
@@ -503,8 +508,26 @@ async function main() {
             const t = performance.now();
             h.renderFrame(1 / 60);
             if (gl && !gl.isContextLost()) {
-              gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
-              gl.finish();
+              const sync = typeof gl.fenceSync === 'function' ? gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0) : null;
+              if (sync) {
+                gl.flush();
+                let announced = 0;
+                while (gl.clientWaitSync(sync, 0, 0) === gl.TIMEOUT_EXPIRED && !gl.isContextLost()) {
+                  const waited = performance.now() - t;
+                  if (waitStallMs > 0 && waited > waitStallMs) {
+                    throw new Error(`the GPU has not finished warm-up frame ${k + 1} for ${Math.round(waited / 1000)}s (--stall-wait ${waitStallMs / 1000}s); the main thread is not held, the GPU process is`);
+                  }
+                  if (waited - announced >= 250) {
+                    announced = waited;
+                    h.debugTools.suite.beat({ total: 60, done: k, inFlight: 'warm-up', phase: 'pipeline-wait', waitMs: Math.round(waited), warmFrame: k + 1 });
+                  }
+                  await h.debugTools.suite.yieldTask();
+                }
+                gl.deleteSync(sync);
+              } else {
+                gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+                gl.finish();
+              }
             }
             const frameMs = Math.round(performance.now() - t);
             warmFrames.push(frameMs);
@@ -566,7 +589,7 @@ async function main() {
             // a finished entry and one the watchdog carried out are one shape.
             results: res.results.map(shape),
           };
-        }, [SUBSET ? SUBSET.source : null, REGRESSION, shapeResult.toString()]),
+        }, [SUBSET ? SUBSET.source : null, REGRESSION, shapeResult.toString(), WAIT_STALL_MS]),
           `map ${mapId}, run ${i + 1}`,
           // H134: each time the poll finds checks settled, the file is rewritten
           // with them, so a run that is killed keeps the verdicts it earned.
