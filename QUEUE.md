@@ -894,6 +894,8 @@ the end of this list, never ahead of a game-facing job.
   the two counts are different questions, so the next comment cannot quote the
   wrong one.
 
+- [ ] **H177 (M)** **A warm browser for probes and subsets (P34 (3)).** Every probe and subset run launches a cold Chrome and boots the page; on this 12 GB machine that is most of a short proof's minutes and all of its memory risk. *done-when:* `scripts/probe.mjs` (and a suite subset, if the runner's isolation allows it) can keep one page per map and look booted and run several probe scripts against it, with a state reset between (round reset, look restored, the harness's own guards green), and a probe on the warm page reads the same as on a cold one for three Block R checks on both looks. *blocked:* nothing; P34 lifts P28's hold on new hygiene for it.
+- [ ] **H178 (M)** **Testers off the PC (P34 (4)).** A cloud environment that clones `phases-14-45`, runs `npm run probe` and suite subsets headless on its own SwiftShader Chromium, and writes the details file back. *done-when:* a parity run: the same commit, the same subset (the census set plus the Block R checks), both maps, plain and real, on the PC and in the cloud, with every verdict equal and the pixel readings within each check's own noise; the differences are listed. Until parity, cloud verdicts are advisory. Josh starts the cloud environment; the job writes the setup and the parity script. *blocked:* nothing.
 - [ ] **H176 (S)** **The warm-up queues sixty frames the GPU process has not
   drawn, so a slow frame becomes a silent 600-second hold instead of sixty
   honest ones.** Measured by R10b (2026-12-07, PROGRESS *R10b, the real plant's
