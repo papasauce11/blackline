@@ -180,9 +180,10 @@ const EYE_MOVES = {
     // R10h: the yard's `sprint` crosses between the two front eyes (drawn
     // front-left, capsule front-right) at 0.55m, and `walk` does not move -
     // R9 slowed the speed-up under `real`, so the strike lands the lag at a
-    // different place on the lane. The plant has no row: nothing moves there.
-    // Read off R10b's real-page yard reading; the plant's emptiness and the
-    // yard's gap are to be re-read by probe on a real-booted page of each map.
+    // different place on the lane (classic reads sprint at 0.63m with no move
+    // and walk at 0.35m crossing; real reads sprint 0.55m crossing, walk 0.35m
+    // not). The plant has no row: nothing moves there, measured on a
+    // real-booted page of each map (R10h).
     yard: {
       sprint: { drawn: 'front-left', capsule: 'front-right' },
     },
