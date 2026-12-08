@@ -8,7 +8,8 @@
  */
 
 import { CONFIG, SETTINGS } from './config.js';
-import { holdQuality, releaseQuality } from './quality.js';
+import { holdQuality, qualityPreset, releaseQuality } from './quality.js';
+import { setKeyShadowCheap } from './keyshadow.js';
 import { look } from './look.js';
 
 /**
@@ -123,21 +124,36 @@ export function createHarness(live, root) {
      * level still on its own, and is not this call's to release. The size goes
      * in and out divided by the same pixel ratio, so the round trip is exact on
      * a display where the ratio is not 1.
+     *
+     * **The key's shadow map is cut with the buffer (R10).** In the real look
+     * it is the preset's size times `shadowMapScale`, a finer edge for a picture
+     * somebody reads; a cheap picture is read by nobody, and with `real` the
+     * default every pixel-free check would draw that depth pass. So for the
+     * scope's length the map is the preset's own size, and the finer one is
+     * made again on the way out. It is the only cheap thing the look has: in
+     * classic the two sizes are the same, `setShadowMap` returns early, and
+     * nothing moves. A check that reads pixels does not take the scope and
+     * keeps the real map.
      */
     cheapPicture(body) {
       const renderer = live.renderer && live.renderer();
       if (!renderer) return body();
       const post = live.post && live.post();
+      // Read at each end: a body that rebuilds the map has a different light.
+      const keyLight = () => live.map && live.map() && live.map().keyLight;
       const held = holdQuality('a check is drawing a cheap picture');
       const ratio = renderer.getPixelRatio();
       const was = { w: renderer.domElement.width, h: renderer.domElement.height, post: SETTINGS.post };
+      let wasCheap = false;
       try {
         SETTINGS.post = false;
+        wasCheap = setKeyShadowCheap(true, keyLight(), qualityPreset().shadowMapSize);
         renderer.setSize(CONFIG.debug.cheapPicture.width / ratio, CONFIG.debug.cheapPicture.height / ratio, false);
         if (post && post.setSize) post.setSize();
         return body();
       } finally {
         SETTINGS.post = was.post;
+        setKeyShadowCheap(wasCheap, keyLight(), qualityPreset().shadowMapSize);
         renderer.setSize(was.w / ratio, was.h / ratio, false);
         if (post && post.setSize) post.setSize();
         if (held) releaseQuality();

@@ -19,6 +19,14 @@
  * every render target on the post - so "put back exactly" is a character-for-
  * character comparison and not a list of fields somebody forgot one of.
  *
+ * (g) is the key's shadow map (R10): in the real look it is the preset's size
+ * times `shadowMapScale`, and the scope folds that scale out so a pixel-free
+ * check does not draw the finer depth pass, then makes it again on the way out.
+ * It is read from the light itself and not from `qualityReadings()`, and the
+ * look is taken to `real` and handed back as found, so it holds on a page
+ * opened in either. Break it by dropping the `setKeyShadowCheap(true, ...)` line
+ * in `harness.cheapPicture`: the map inside the scope stays the finer one.
+ *
  * Nothing here reads a pixel or a clock. The speedup itself (49.4x, J2c) is a
  * reading of this machine's software renderer, recorded and not asserted.
  *
@@ -30,7 +38,9 @@
  */
 
 import { CONFIG, SETTINGS } from '../config.js';
-import { QUALITY_LEVELS, pinQuality, qualityReadings } from '../quality.js';
+import { QUALITY_LEVELS, pinQuality, qualityPreset, qualityReadings } from '../quality.js';
+import { keyShadowMapSize } from '../keyshadow.js';
+import { look, setLook } from '../look.js';
 
 const FOUR_MS = 0.004;
 const SIXTEEN_MS = 0.016;
@@ -72,6 +82,7 @@ export function register(debugTools) {
       const wasPin = qualityReadings().pin;
       const repin = () => pinQuality(wasPin ? `?quality=${wasPin}` : '');
       let detail = '';
+      const foundLook = look();
       try {
         h.input.clearAll();
         h.menu.hide();
@@ -145,9 +156,24 @@ export function register(debugTools) {
         // (f) The simulation is untouched.
         if (!(inside.steps >= 1)) problems.push(`a 16ms frame inside the scope ran ${inside.steps} fixed steps; the cheap picture must not change the simulation`);
 
-        detail = `pin ${wasPin ?? 'none'}, level moved to ${inside.other} and held at ${inside.level}; buffer ${full} before, ${inside.buffer} inside, ${bufferText(h)} after; post targets inside: ${targetText(inside.targets)}; a 16ms frame inside ran ${inside.steps} step(s)`;
+        // (g) The key's map is the preset's inside the scope in the real look, and the real look's after.
+        setLook('real');
+        const presetMap = qualityPreset().shadowMapSize;
+        const realMap = keyShadowMapSize(true, presetMap);
+        const mapOf = () => h.map.keyLight.shadow.mapSize.x;
+        const realFound = mapOf();
+        let mapInside = null;
+        h.cheapPicture(() => { mapInside = mapOf(); });
+        const mapAfter = mapOf();
+        if (realMap === presetMap) problems.push(`the real look's map is the preset's ${presetMap}, so the fold clause proves nothing`);
+        if (realFound !== realMap) problems.push(`the real look read a ${realFound} key map before the scope, not ${realMap}`);
+        if (mapInside !== presetMap) problems.push(`inside the scope the real look's key map read ${mapInside}, not the preset's ${presetMap}: the scope did not fold the scale out`);
+        if (mapAfter !== realMap) problems.push(`after the scope the real look's key map read ${mapAfter}, not ${realMap}: the scope did not put it back`);
+
+        detail = `key map ${realFound} in real, ${mapInside} inside the scope, ${mapAfter} after; pin ${wasPin ?? 'none'}, level moved to ${inside.other} and held at ${inside.level}; buffer ${full} before, ${inside.buffer} inside, ${bufferText(h)} after; post targets inside: ${targetText(inside.targets)}; a 16ms frame inside ran ${inside.steps} step(s)`;
         if (detail.length > CONFIG.debug.detailBudget) detail = detail.slice(0, CONFIG.debug.detailBudget - 3) + '...';
       } finally {
+        setLook(foundLook);
         SETTINGS.quality = was.quality;
         SETTINGS.post = was.post;
         repin();
