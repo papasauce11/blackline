@@ -18,6 +18,7 @@
  */
 
 import { CONFIG } from '../config.js';
+import { look, setLook } from '../look.js';
 import { markProblems } from './resetcensus.js';
 import { createLens, difference, meanLuma, meanLumaIn, brightnessDelta, quiesce, scaledCount,
   REFERENCE_WIDTH, REFERENCE_HEIGHT, SITE_SAMPLE_OFFSET } from './pixels.js';
@@ -136,6 +137,32 @@ export function register(debugTools) {
         if (value < 1) problems.push(`${where} renders at ${value.toFixed(2)} — indistinguishable from nothing`);
       }
       if (lens.glError() !== 0) problems.push('GL error during the reads');
+
+      // R10d: a brighter lamp alone is a wider pool, so the real look draws a
+      // lamp it raised tighter as well (`pointDistanceScale`) - the strip a
+      // route's lamp lights then stands out of its surround instead of rising
+      // with it. The reach the real look draws is the record's classic one
+      // times the map's scale, per tag, classic draws it back exactly, and a
+      // lamp that is brighter in real reaches less far: brighter and no
+      // tighter is the job reverted, and reads as that.
+      const was = look();
+      const atmosphere = CONFIG.lookAtmosphere[h.map.id];
+      const drawn = {};
+      for (const name of ['classic', 'real']) {
+        setLook(name);
+        drawn[name] = h.map.lights.map((entry) => ({ reach: entry.light.distance, bright: entry.light.intensity / entry.intensity }));
+      }
+      setLook(was);
+      if (atmosphere) {
+        h.map.lights.forEach((entry, i) => {
+          const by = (table) => table && table[entry.tag];
+          const reach = by(atmosphere.pointDistanceScaleByTag) || atmosphere.pointDistanceScale || 1;
+          const raised = (by(atmosphere.pointScaleByTag) || atmosphere.pointScale || 1) > 1;
+          if (drawn.classic[i].reach !== entry.range) problems.push(`${entry.tag} draws ${drawn.classic[i].reach}m in classic, not the map's ${entry.range}m`);
+          if (Math.abs(drawn.real[i].reach - entry.range * reach) > 1e-9) problems.push(`${entry.tag} draws ${drawn.real[i].reach}m in the real look, want ${entry.range} x ${reach}`);
+          if (raised && !(drawn.real[i].reach < drawn.classic[i].reach)) problems.push(`${entry.tag} is ${drawn.real[i].bright.toFixed(1)}x brighter in the real look and reaches ${drawn.real[i].reach}m against classic's ${drawn.classic[i].reach}m: brighter and no tighter`);
+        });
+      }
 
       h.shade.mesh.visible = true;
       h.warden.mesh.visible = true;
