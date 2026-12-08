@@ -1,0 +1,14 @@
+{
+  "name": "r10b-plant-hold",
+  "ref": "f62ac233378f421736e8d4f862cd9b891ffe8193",
+  "subset": "all",
+  "maps": [
+    "plant"
+  ],
+  "looks": [
+    "real"
+  ],
+  "runs": 1,
+  "patches": [],
+  "probes": []
+}
