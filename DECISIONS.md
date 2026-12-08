@@ -229,6 +229,62 @@ R10b's yard list found `the-warden-never-leaves-its-ground` red on a real page (
 
 ## Provisional — done as recommended, override any time
 
+### D151 — the shadow edge is read on what the key alone adds, in both looks, and the yard's warm floodlight key lands with it (2026-12-08, Josh's morning sitting)
+Taken by the lead; an instrument call and a styling value, the second Josh's to
+overrule. **Why it came up:** R10d's yard half (`0xffe6bd`, the warm floodlight
+key D146's direction asks for) reddened
+`the-real-look-is-foggy-hard-shadowed-and-graded-and-classic-comes-back` on a
+real yard page, 7px against classic's 4px. The 02:00 run's bisection blamed the
+key's colour; holding the key at classic's colour for the edge read left it at
+7px, and the plateaus showed why: the real step was **7.1 luma against
+classic's 13**, and a shallow step over a textured floor walks wider. **Taken:**
+the edge is read on key-on minus key-off, both ungraded (R10c's wall clause
+reads the key the same way), in classic and in real, so ambient, fill, lamps,
+the floor's texture and the grade are out of the read; no bound moved. **The
+cost, stated plainly:** classic's edge now reads 11px (yard) and 22px (plant)
+where the old scan read 4, so `NO_SOFTER` (real no softer than classic plus 2)
+binds less than it did and `REAL_EDGE_HARD` (8px) does the work - and the real
+yard reads **8 of 8**, on its bound, on three runs. If it ever reads 9, that is
+the edge and not the instrument. The yard's values (`keyColor` `0xffe6bd`,
+`hemisphereScale` 0.35, `fillScale` 0.4, `pointScale` 1.8,
+`pointDistanceScale` 0.7) are one block of `CONFIG.lookAtmosphere.yard`;
+`the-yard-is-floodlit-from-masts-at-night` holds the warm key.
+**decided:** nothing waits on this.
+
+### D150 — the meter check's "near-black" is a share of the same body lit, read ungraded (2026-12-08, Josh's morning sitting)
+Taken by the lead; an instrument call, with one styling fact for Josh.
+**Why it came up:** R10-sd. On a real plant page the hidden Shade read 118.1
+against an absolute bound of 90, and **108.2 even ungraded**: R14's fill holds
+her up, not only the grade's lift. Its sibling `visibility-feedback-matches-the-meter`
+already reads the body against its own range and passes. **Taken:** the reads
+go through `ungraded()` and the dark end is the body's luma at meter 0 as a
+share of the same body at meter 100 on that page, bound **0.55**: classic 0.38
+on both maps (stricter than the 90, which was about 0.8 of classic's lit body),
+real plant 0.49, real yard 0.40. **The styling fact:** on the real plant the
+hidden Shade is about half as bright as lit, 108 of 255, where classic's is 42 -
+she dims, but she is not near-black there, and that is R14's fill. If Josh wants
+her darker when hidden in the real look, that is the look's to change (D146),
+and this check holds whatever he chooses.
+**decided:** nothing waits on this.
+
+### D149 — the cloud tester is GitHub Actions, not a Claude cloud container (2026-12-08, Josh's morning sitting)
+Taken by the lead; process, not Josh's ground, though it needed one command of
+his. **Why it came up:** H178 was written for a Claude cloud container Josh
+would create; the only route from here, the Agent tool's remote isolation, ran
+in a local worktree on the PC instead. **Taken:** GitHub Actions on the public
+repo - `ubuntu-latest` carries Google Chrome stable, so the cloud runs
+`--channel chrome` as the PC does; four vCPU and 16 GB a job, twenty jobs at
+once, free minutes for a public repo, and no Claude usage. The PC builds each
+test commit on a temporary index (`tools/cloud/send.mjs`: the ref, the tooling
+overlaid, a break as `--patch`, `request.json`) and pushes it as `test/<name>`;
+`.github/workflows/cloud-test.yml` runs one job a map and look;
+`tools/cloud/collect.mjs` brings the details back and deletes the branch. It
+needed the gh token's `workflow` scope, which Josh added on 2026-12-08 (about
+14:50). **Until the parity run is clean, cloud verdicts are advisory** (P34
+(4)); the PC's full verify stays the gate to live until a cloud full suite has
+matched one.
+**decided:** nothing waits on this.
+
 ### D148 — one lamp in the plant's loading bay is flat to its reach in the real look (2026-12-08, the 02:00 run)
 Taken by the lead on the builder's measurements; a styling detail, not Josh's
 ground to decide but his to overrule. **Why it came up:** R10d needs every lit
