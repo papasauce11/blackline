@@ -229,6 +229,27 @@ R10b's yard list found `the-warden-never-leaves-its-ground` red on a real page (
 
 ## Provisional — done as recommended, override any time
 
+### D148 — one lamp in the plant's loading bay is flat to its reach in the real look (2026-12-08, the 02:00 run)
+Taken by the lead on the builder's measurements; a styling detail, not Josh's
+ground to decide but his to overrule. **Why it came up:** R10d needs every lit
+pool to out-light the ambient it stands in *and* every route's strip to read
+against its surround. The `lip-bay` surround and site B's pool are lit by the
+same bay lamp, and the surround surfaces are **nearer** that lamp than site B's
+floor is (6.3m), so any steep fall-off over-lights them. **Options measured:**
+reach and intensity alone put the contrast and the pool on one line - site B at
+30.4 gave `lip-bay` 0.48 and B at 33 gave 0.46, and the bound is 0.5, so no pair
+of values passes both; a second lamp in the bay is new geometry the map does not
+have; **flatten that one lamp's fall-off** (`pointDecayByTag: { 'bay-2': 0 }`)
+and cut its intensity to a tenth, which lifts the far floor and leaves the near
+walls alone - `lip-bay` 0.52 and the pool 31.6 over an ambient 9.9, both clear.
+**Taken:** the third. **The cost, stated plainly:** three.js decay 0 is a lamp
+that does not fall off at all out to its reach, which is not how a lamp behaves,
+and at a tenth of its intensity it is dimmer than the classic lamp at the strip.
+It is one line of `CONFIG.lookAtmosphere.plant` and one tag, so overruling it is
+one edit; `lit-pools-and-dark-gaps-are-actually-contrasty` and
+`every-route-reads-lit-from-its-foot` are what hold whatever replaces it.
+**decided:** nothing waits on this.
+
 ### D144 — the plant's north duct is read against a crate darkened in the real look, not against a darkened duct (2026-12-07, the 17:00 run)
 Taken by the lead; a styling detail, not Josh's ground to decide but his to
 overrule — he has R14's frames. **Why it came up:** D141's lighter fill lifted
