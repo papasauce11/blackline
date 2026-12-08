@@ -30267,3 +30267,72 @@ is worth its 27 lines.
 **Left.** `src/tests/quality.js` is at **576** of 600 and `src/quality.js` at 565:
 the next addition to either wants a split first. R10-flip's remaining blocker is
 R10-list.
+
+### R10b, the real pages measured off this PC — and the hold is not this machine's
+
+R10b's done-when is the suite once per map on a page opened in real, and its
+plant half has been owed since 2026-12-07, when it crashed twice on this PC late
+in the run (checks 293 and 296). H178 landed this run, so the whole suite went to
+GitHub's machines instead: four jobs at `ce15750`, both maps, both looks, one run
+each.
+
+**Plant classic 320 / 0 / 10 clean. Yard classic 301 / 1 / 28. Yard real 302 ran,
+2 red and 1 benched. Plant real crashed at check 298 of 320.**
+
+**The crash is the finding.** Its line is the one the PC's two deaths carried, word
+for word in shape: *"the suite heartbeat stood still for 240s on map plant, run 1;
+the check in flight was `a-blast-shakes-the-camera-by-its-distance-and-ends-on-exactly-zero`
+(298/320, phase running); the page answered 0 of 24 heartbeat reads while it stood
+still; the main thread was held."* Three crashes now, at checks 293, 296 and 298,
+on two machines that share nothing: Windows with Chrome 157 drawing through ANGLE
+on a GTX 1060, and Ubuntu with Chrome 158 on four vCPU of SwiftShader. **So this
+machine is not the cause, and neither is its driver, its OS or its Chrome.** That
+is worth more than a completed run would have been, and it is the first thing the
+cloud bought that the PC could not.
+
+**The check in flight names a mechanism, and it is one we already had a job for.**
+`a-blast-shakes-the-camera-...` is one of H171's three `cheapPicture` checks — the
+three H170 measured at 46-52 seconds each on the plant and could not explain.
+Until R10-cheap landed an hour before this run, a cheap picture in the real look
+cut the colour buffer to 320x180 and **left the key's shadow map at its doubled
+size**: a tiny picture drawn with a full-size depth pass. That is R3b's measured
+cost, and it is the same shape as the GPU-process block R10b measured on 2026-12-07
+(about 1.43s of software rasterising a frame, Chrome's command buffer filling after
+sixteen, the thread blocking until it drains). If R10-cheap clears the hold, then
+H171's unexplained seconds and R10b's crash were one problem and R10-cheap is its
+fix — which is testable, free, and was sent to the cloud at `f62ac23` the moment
+the connection was seen.
+
+**R10's declared list is three checks, not the survey's fifty-two.** The shrinkage
+is Block R's own landed work: the PC's partial plant list of 2026-12-07 held 20
+reds in 296 checks; the same page at `ce15750` holds 2 in 298.
+
+| Check | Where | What it says |
+|---|---|---|
+| `a-grab-slides-the-drawn-body-up-into-the-hang-by-a-measured-amount` | both maps | the drawn feet are 0.116m from the capsule's at grab frame 1 against a profile measured at 0m — measured on the procedural figure, and the real one hangs differently. Its own detail says PLAYTEST.md and D72 quote these numbers to a human, so they are **re-measured rather than widened** |
+| `lit-pools-and-dark-gaps-are-actually-contrasty` | plant | the hall renders at 29.5 and the vault at 30.7, so site A is darker than the Server Vault, which Section 5 calls the darkest. D148 keeps the legibility rule and fixes the look to meet it, so this is a lighting fix |
+| `the-yard-is-corrugated-wet-and-numbered` | yard | the container's grime varies by 0.55 luma and darkens by 0.5 at luma 7.8, and *"it is not on screen"* |
+
+The benched frame-budget check fails on both real pages by design (one sample, not
+a median) and is not on the list.
+
+**What is still owed, named exactly.** The 22 checks the crash never reached:
+`a-blast-shakes-the-camera-by-its-distance`, `a-new-match-starts-off-the-shake`,
+`a-ragdoll-follows-the-hit-settles`, `the-sprint-kick-widens-the-lens`,
+`a-sound-from-the-next-room-is-muffled`, `the-ear-is-the-players-own`,
+`the-camera-settles-onto-a-crouch`, `the-drawn-feet-stay-on-the-floor`,
+`a-room-holds-its-sound`, `every-bark-fires-once`, `a-bark-is-a-positional-cue`,
+`the-warden-never-chatters`, `the-mixer-sets-each-bus`,
+`a-synthetic-pad-climbs-and-plants`, `the-pad-walks-the-menu`,
+`a-rebound-pad-button`, `the-prompts-turn-to-pad-glyphs`,
+`the-skeleton-sits-on-the-joints`, `the-real-look-is-foggy-hard-shadowed`,
+`the-real-look-draws-each-prop`, `the-real-look-dresses-each-map`,
+`the-real-look-sets-the-hud`. **The last four are the look's own checks** — fog,
+props, textures and stencil — and they are the four that matter most to the flip.
+
+**And a second sighting of the cloud's own flake.** `the-real-shade-wears-the-real-figure-and-moves-like-it`
+red once in the cloud's yard **classic** run (*"the feet are 0.981m from the root's
+origin (3cm allowed)"*), a check the PC has never reddened in any verify. Two
+sightings, two waves apart, on a classic page this time. It strengthens D149
+rather than questioning it: the cloud is good enough to attribute a red and not
+good enough to be the gate.
