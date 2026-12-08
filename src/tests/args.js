@@ -151,7 +151,7 @@ const DECLARES_A_PARSER = /function parseArgs\s*\(/;
 const FLAGS = [
   { runner: '/scripts/suite.mjs', repeat: ['map'], scalar: ['runs', 'channel', 'timeout', 'subset', 'details', 'cores', 'cooldown', 'stall', 'stall-wait', 'url', 'regression', 'query', 'pre', 'allow-other-runners'] },
   { runner: '/scripts/shot.mjs', repeat: ['pose', 'map'], scalar: ['channel', 'out', 'query', 'slide'] },
-  { runner: '/scripts/probe.mjs', repeat: [], scalar: ['channel', 'out', 'query', 'map'] },
+  { runner: '/scripts/probe.mjs', repeat: ['maps', 'looks'], scalar: ['channel', 'out', 'query', 'map', 'warm'] },
   { runner: '/scripts/bench.mjs', repeat: ['map', 'quality'], scalar: ['runs', 'channel', 'out', 'stall', 'samples', 'onscreen', 'window-position'] },
   // H16: a runner of its own that reads git and PROGRESS.md and no command
   // line - a zero here is a claim, as it is for the six below.
@@ -172,6 +172,7 @@ const FLAGS = [
   { runner: '/scripts/headless.mjs', repeat: [], scalar: [] },
   { runner: '/scripts/suitereport.mjs', repeat: [], scalar: [] },
   { runner: '/scripts/version.mjs', repeat: [], scalar: [] },
+  { runner: '/scripts/warm.mjs', repeat: [], scalar: [] },
   { runner: '/scripts/watchdog.mjs', repeat: [], scalar: [] },
 ];
 
