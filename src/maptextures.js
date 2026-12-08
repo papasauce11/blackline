@@ -46,13 +46,7 @@
  * `cheapPicture` (harness.js) only cuts the buffer and the finishes have no
  * path of their own that it takes, so the textures stay on under it.
  *
- * **The stains (R10e).** A grime decal multiplies the floor it lies on, and the
- * real floor is dark and lifted by the grade: classic's atlas took under a tenth
- * off it, and a stain that does not darken is not drawn (D146). Under `real` the
- * grime decals' one material is given an atlas redrawn at `T.decals.gamma` and
- * `classic` gives the first one back; still one mesh, so still two draw calls.
- *
- * Layering (Section 3.1): three, config, assets.js, look.js and mapdecals.js - a view-layer
+ * Layering (Section 3.1): three, config, assets.js and look.js - a view-layer
  * module. No system is touched; the map's material cache is handed in.
  */
 
@@ -60,7 +54,6 @@ import * as THREE from 'three';
 import { CONFIG } from './config.js';
 import { loadTexture } from './assets.js';
 import { lookIsReal, onLook } from './look.js';
-import { createDecalAtlas } from './mapdecals.js';
 
 const T = CONFIG.lookTextures;
 const P = CONFIG.palette;
@@ -226,20 +219,6 @@ export function installMapTextures({ renderer, mapId, materials, finishes, root 
     }
   };
 
-  // R10e: the grime decals' atlas, the real one made on first use and the
-  // classic one kept to give back. The mesh is looked up each time: `bakeDecals` owns it.
-  let decalAtlas = null;
-  const decalWas = new Map();
-  const stains = (real) => {
-    const mesh = root && root.getObjectByName('decals-grime');
-    if (!mesh) return;
-    if (real) {
-      if (!decalAtlas) decalAtlas = createDecalAtlas(T.decals.gamma);
-      if (!decalWas.has(mesh)) decalWas.set(mesh, mesh.material.map);
-      mesh.material.map = decalAtlas;
-    } else if (decalWas.has(mesh)) mesh.material.map = decalWas.get(mesh);
-  };
-
   let on = false;
   let want = lookIsReal();
 
@@ -264,14 +243,12 @@ export function installMapTextures({ renderer, mapId, materials, finishes, root 
       material.needsUpdate = true;
     }
     dim(true);
-    stains(true);
   };
 
   const toClassic = () => {
     if (!on) return;
     on = false;
     dim(false);
-    stains(false);
     for (const [material, was] of dressed) {
       material.map = was.map;
       material.normalMap = was.normalMap;
@@ -308,7 +285,6 @@ export function installMapTextures({ renderer, mapId, materials, finishes, root 
       off();
       api.apply(false);
       for (const texture of clones.values()) texture.dispose();
-      if (decalAtlas) decalAtlas.dispose();
       clones.clear();
       if (installed === api) installed = null;
     },
