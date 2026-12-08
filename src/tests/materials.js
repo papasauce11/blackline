@@ -31,7 +31,8 @@
  * the grain is the photograph against the same surface in its palette colour.
  * What `the-real-look-dresses-each-map-in-its-textures-and-classic-takes-them-off`
  * holds is the table; this holds that the table is on the map. The decal clauses
- * keep every bound (the stain's atlas is the real look's, maptextures.js).
+ * keep every bound; a stain's hidden and shown frames are read before the grade
+ * (`ungraded`), whose black lift would floor what any stain can take off.
  *
  * Registered from tests/index.js. Nothing here imports main.js (Section 3.1).
  */
@@ -172,6 +173,26 @@ export async function readRealDressing(h) {
     worn.set(`${finish.name}/${surface.set}`, `x${(dressing.gained[1] / Math.max(base[1], 1e-6)).toFixed(1)}`);
   }
   return { problems, materials, detail: [...worn].map(([k, v]) => `${k} ${v}`).join(', ') };
+}
+
+/**
+ * Read with the composite's grade held off, put back in a finally. A stain
+ * multiplies the lit floor before the post, and the real grade lifts black
+ * (`lookAtmosphere.grade.lift`, about 6.6 of 255): a floor at 7.5 can lose at
+ * most 0.7 of it to any stain however black, under the 10% the rule asks.
+ * What the rule asks of the decal is what it does to the floor, so the stain's
+ * hidden and shown frames are read before the grade; classic's `gradeAmount`
+ * is already 0 and its read is the old one.
+ */
+export function ungraded(h, read) {
+  const amount = h.post.uniforms.composite.gradeAmount;
+  const was = amount.value;
+  amount.value = 0;
+  try {
+    return read();
+  } finally {
+    amount.value = was;
+  }
 }
 
 /** Both actors out of every frame. Returns the undo. */
@@ -324,6 +345,8 @@ export function register(debugTools) {
       // A classic page switched to real draws the real stains once it is dressed.
       if (look() === 'real') await lookTexturesSettled();
       const problems = [];
+      const gradeAmount = h.post.uniforms.composite.gradeAmount;
+      const graded = gradeAmount.value;
       const decals = h.map.decals;
       const meshes = h.map.decalMeshes;
       if (!decals || decals.length < 12) return { pass: false, detail: `the plant carries ${decals ? decals.length : 0} decals` };
@@ -386,9 +409,9 @@ export function register(debugTools) {
         if (stain.kind !== 'stain' || stain.normal.y < 0.5) continue;
         stains++;
         overhead(stain);
-        const shown = meanLumaIn(lens.grab(), lens.width, lens.height, 0.3);
+        const shown = ungraded(h, () => meanLumaIn(lens.grab(), lens.width, lens.height, 0.3));
         show(false);
-        const hidden = meanLumaIn(lens.grab(), lens.width, lens.height, 0.3);
+        const hidden = ungraded(h, () => meanLumaIn(lens.grab(), lens.width, lens.height, 0.3));
         show(true);
         deepest = Math.max(deepest, hidden - shown);
         readings.push(`${stain.tag} ${hidden.toFixed(1)} -> ${shown.toFixed(1)}`);
@@ -413,6 +436,8 @@ export function register(debugTools) {
         if (changed < KERB_PIXELS) problems.push(`${kerb.tag} changes ${changed} pixels from 2.2m up; the kerb is not drawn`);
       }
       if (lens.glError() !== 0) problems.push('GL error during the reads');
+      // The reads hold the grade off; every check after this one is read through it.
+      if (gradeAmount.value !== graded) problems.push(`the grade was left at ${gradeAmount.value}, not put back to ${graded}`);
 
       unhide();
       lens.restore();
