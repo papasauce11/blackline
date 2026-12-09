@@ -750,7 +750,7 @@ export const CONFIG = {
        * gloves, and a hazard-orange vest over the torso so he still reads orange at range.
        * **The lead's provisional styling call under D146; Josh's to overrule (D84).**
        */
-      clothing: { torso: 0xf07a25, arm: 0x1f2a44, hip: 0x232c3d, boot: 0x0b0c0d, glove: 0x0b0c0d },
+      clothing: { torso: 0xb83a08, arm: 0x1f2a44, hip: 0x232c3d, boot: 0x0b0c0d, glove: 0x0b0c0d },
       fadeSeconds: 0.2,
       /** Metres the hull stands off the skinned body: `WARDEN_FIGURE.outline`, 6mm, as the procedural Warden's. */
       outlineWidth: 0.006,

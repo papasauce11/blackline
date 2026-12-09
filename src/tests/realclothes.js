@@ -44,7 +44,12 @@ import { look, setLook } from '../look.js';
 
 const ID = 'the-real-figures-wear-clothes-painted-from-their-bones';
 const METER = 'the-shade-visibly-dims-with-the-meter';
-/** (c): the least share of the Warden's surface that is orange: the vest and its shoulders, a third of a body. */
+/**
+ * (c): the least share of the Warden's surface that is orange. Measured on the dressed figure
+ * (R16): 28.4% with the vest, 8.3% with the vest grey (the head, neck and root keep his old tint),
+ * so 0.2 sits between them with about eight points of room each way. At 12m on the plant the same
+ * vest reads 31% of his silhouette pixels as orange (hue 0.02-0.12, saturation over 0.5).
+ */
 const ORANGE_SHARE = 0.2;
 /** Colour channels read back within this of the config's linear value (a Float32 round trip). */
 const EPSILON = 1e-4;
@@ -60,7 +65,8 @@ const PROBES = [
 ];
 
 const orangeOf = (c) => {
-  const hsl = c.getHSL({ h: 0, s: 0, l: 0 });
+  // In sRGB, the colours a person reads: a deep orange's hue in linear light has slid down into red.
+  const hsl = c.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
   return hsl.h > 0.02 && hsl.h < 0.12 && hsl.s > 0.5 && hsl.l > 0.15;
 };
 
