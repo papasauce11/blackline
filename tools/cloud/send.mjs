@@ -4,7 +4,7 @@
 //
 //   node tools/cloud/send.mjs --ref <commit-ish> --name <label> --subset "<regex|all>"
 //        [--maps plant,yard] [--looks classic,real] [--runs 1]
-//        [--patch <file.patch>]... [--probe <map>:<look>:<file>]...
+//        [--patch <file.patch> --expect-red "<regex over check ids>"]... [--probe <map>:<look>:<file>]...
 //        [--tooling <commit-ish>] [--dry-run]
 //
 // It builds ONE commit - the ref's tree, the cloud tooling laid over it, each
@@ -18,7 +18,11 @@
 // checkout's HEAD), so a job branch cut before H178 still carries the workflow.
 //
 // A --patch is a deliberate break (the thing a check must turn red for); one
-// that does not apply is refused, exit 2, and nothing is pushed. A test/<name>
+// that does not apply is refused, exit 2, and nothing is pushed. A break says
+// what it must red (D153): --expect-red is a regex over check ids, written into
+// request.json as expectRed, and the cloud judges the run green only when the
+// suite reds a check it matches (tools/cloud/judge.mjs). --patch without it, or
+// it without a --patch, is refused: a plain run carrying known reds is not a break. A test/<name>
 // that already exists on origin is refused too, and nothing is ever forced.
 // --dry-run builds the commit and prints it and its diff, and pushes nothing.
 
@@ -43,7 +47,7 @@ const die = (msg, code = 2) => {
 };
 
 const REPEAT = new Set(['patch', 'probe']);
-const SCALAR = new Set(['ref', 'name', 'subset', 'maps', 'looks', 'runs', 'tooling']);
+const SCALAR = new Set(['ref', 'name', 'subset', 'maps', 'looks', 'runs', 'tooling', 'expect-red']);
 const opts = { patch: [], probe: [] };
 const argv = process.argv.slice(2);
 for (let i = 0; i < argv.length; i++) {
@@ -58,8 +62,11 @@ for (let i = 0; i < argv.length; i++) {
   else opts[key] = value;
 }
 if (!opts.ref || !opts.name || opts.subset === undefined) {
-  die('usage: node tools/cloud/send.mjs --ref <commit-ish> --name <label> --subset "<regex|all>" [--maps plant,yard] [--looks classic,real] [--runs 1] [--patch <file>]... [--probe <map>:<look>:<file>]... [--tooling <commit-ish>] [--dry-run]');
+  die('usage: node tools/cloud/send.mjs --ref <commit-ish> --name <label> --subset "<regex|all>" [--maps plant,yard] [--looks classic,real] [--runs 1] [--patch <file> --expect-red "<regex>"]... [--probe <map>:<look>:<file>]... [--tooling <commit-ish>] [--dry-run]');
 }
+if (opts.patch.length && !opts['expect-red']) die('--patch needs --expect-red "<regex over check ids>": every break says which check it must red');
+if (opts['expect-red'] && !opts.patch.length) die('--expect-red needs a --patch: it judges a deliberate break, and a plain run is judged as before');
+if (opts['expect-red']) { try { new RegExp(opts['expect-red']); } catch (e) { die(`--expect-red is not a regex: ${e.message}`); } }
 if (!/^[A-Za-z0-9._-]+$/.test(opts.name)) die(`--name ${opts.name}: letters, digits, . _ - only (it becomes the branch test/<name>)`);
 const list = (s, fallback) => (s ?? fallback).split(',').map(x => x.trim()).filter(Boolean);
 const maps = list(opts.maps, 'plant,yard');
@@ -135,7 +142,7 @@ try {
     probes.push({ map, look, file });
   }
 
-  const request = { name: opts.name, ref: refSha, subset: opts.subset, maps, looks, runs, patches: patchNames, probes };
+  const request = { name: opts.name, ref: refSha, subset: opts.subset, maps, looks, runs, patches: patchNames, ...(patchNames.length ? { expectRed: opts['expect-red'] } : {}), probes };
   const blob = out(['hash-object', '-w', '--stdin'], { input: JSON.stringify(request, null, 2) + '\n' });
   git(['update-index', '--add', '--cacheinfo', `100644,${blob},${REQUEST}`], { index: true });
 

@@ -20,6 +20,11 @@
 //   FILES: <dir>/details-classic.json ...
 //
 // Exit 0 all green, 1 any red or flaky, 2 a job crashed or an artifact is missing.
+// A run that carries a break (request.json has patches, so no flag to remember)
+// is read the other way round (H179, D153), by judge.mjs as the workflow does:
+// each job prints `CAUGHT: <map> <look> <id>` or `MISSED: <map> <look> <why>`
+// beside the RED lines, and the exit is 0 when every job caught its break, 1
+// when any missed, 2 on a crash or a missing artifact.
 // After a download that was not a crash it deletes test/<name> from origin,
 // unless --keep. `--from <dir>` skips gh and reads a folder already downloaded,
 // for a second reading and for testing this without a cloud.
@@ -28,6 +33,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { judge } from './judge.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const die = (msg, code = 2) => { process.stderr.write(`collect: ${msg}\n`); process.exit(code); };
@@ -105,7 +111,13 @@ function walk(dir, depth = 0) {
 }
 const files = walk(DIR).filter(f => !(f.depth === 0 && /^details-(classic|real)\.json(\.meta\.json)?$/.test(f.name)));
 const byName = new Map(files.map(f => [f.name, f.path]));
-const request = readJson(byName.get('request.json') ?? '') ?? null;
+let request = readJson(byName.get('request.json') ?? '') ?? null;
+// A run with no artifact at all still says what it carried, in the test commit.
+if (!request && !opts.from) {
+  const f = run('git', ['fetch', '--quiet', 'origin', BRANCH]);
+  if (f.status === 0) request = (() => { try { return JSON.parse(run('git', ['show', 'FETCH_HEAD:tools/cloud/request.json']).stdout); } catch { return null; } })();
+}
+const isBreak = Array.isArray(request?.patches) && request.patches.length > 0;
 
 // The cells: every (map, look) the request asked for, so a job that left
 // nothing behind is counted rather than unseen; else what the folder holds.
@@ -120,8 +132,8 @@ for (const m of found) addCell(m[1], m[2]);
 if (!cells.length) die(`nothing to read under ${DIR}: no details, report, log or exit files`);
 const looks = [...new Set(cells.map(c => c.look))];
 
-let crashed = false, red = false;
-const redLines = [], flakyLines = [], benchedLines = [], consoleLines = [], cellLines = [];
+let crashed = false, red = false, missed = false;
+const redLines = [], breakLines = [], flakyLines = [], benchedLines = [], consoleLines = [], cellLines = [];
 const detailsByLook = new Map(looks.map(l => [l, []]));
 const metaByLook = new Map(looks.map(l => [l, []]));
 
@@ -135,6 +147,12 @@ for (const { map, look } of cells) {
   const code = exitText === null ? null : Number(exitText);
   if (code === null || !Number.isInteger(code) || code >= 2 || !Array.isArray(details)) crashed = true;
   if (code === 1) red = true;
+  if (isBreak) {
+    const v = judge({ request, exitText, details, map, look });
+    if (v.kind === 'caught') breakLines.push(...v.ids.map(id => `CAUGHT: ${map} ${look} ${id}`));
+    else if (v.kind === 'missed') { missed = true; breakLines.push(`MISSED: ${map} ${look} ${v.why}`); }
+    else crashed = true;
+  }
 
   const parts = [`EXIT ${exitText ?? 'missing'}`];
   const summaryLine = log && log.find(l => /^suite: (OK|FAIL)/.test(l));
@@ -216,12 +234,14 @@ for (const look of looks) {
 say(`RUN: ${runInfo.url} ${runInfo.conclusion ?? ''}`.trimEnd());
 for (const l of cellLines) say(l);
 for (const l of redLines.length ? redLines : ['RED: none']) say(l);
+for (const l of breakLines) say(l);
 for (const l of flakyLines.length ? flakyLines : ['FLAKY: none']) say(l);
 for (const l of benchedLines) say(l);
 if (consoleLines.length) { say('CONSOLE:'); for (const l of consoleLines) say(l); } else say('CONSOLE: none');
 say(`FILES: ${outFiles.join(' ')}`);
 
-const code = crashed ? 2 : red ? 1 : 0;
+// A break is judged by the verdicts above, not by whether anything went red.
+const code = crashed ? 2 : isBreak ? (missed ? 1 : 0) : red ? 1 : 0;
 if (!opts.from && !opts.keep && code !== 2) {
   const del = run('git', ['push', 'origin', '--delete', BRANCH]);
   say(del.status === 0 ? `collect: deleted ${BRANCH} from origin` : `collect: could not delete ${BRANCH}: ${(del.stderr || '').trim()}`);
