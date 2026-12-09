@@ -152,7 +152,7 @@ export function installLookDressing({ map }) {
 
   const remove = () => {
     if (!group) return;
-    map.root.remove(group);
+    void group;
     // The geometry and the materials are kept for the next `real`; only the instance buffers are this group's.
     for (const mesh of group.children) mesh.dispose();
     group = null;

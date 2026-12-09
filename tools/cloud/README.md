@@ -14,7 +14,7 @@ The gh token needs the `workflow` scope to push a workflow file:
 
 ## The flow
 
-    node tools/cloud/send.mjs --ref <commit-ish> --name <label> --subset "<regex|all>"         [--maps plant,yard] [--looks classic,real] [--runs 1]         [--patch <file.patch>]... [--probe <map>:<look>:<file>]... [--tooling <commit-ish>] [--dry-run]
+    node tools/cloud/send.mjs --ref <commit-ish> --name <label> --subset "<regex|all>"         [--maps plant,yard] [--looks classic,real] [--runs 1]         [--patch <file.patch> --expect-red "<regex over check ids>"]... [--probe <map>:<look>:<file>]... [--tooling <commit-ish>] [--dry-run]
     node tools/cloud/collect.mjs --name <label> --out <dir> [--keep] [--from <dir>]
     node tools/parity.mjs pc/details-<look>.json <dir>/details-<look>.json
 
@@ -40,7 +40,8 @@ into `<dir>/details-<look>.json` (sidecar `sha` = the test commit), prints
 all) / `BENCHED` (a report.benched check failing; not red) / `CONSOLE` /
 `FILES`, and deletes `test/<label>` from origin unless `--keep`. Exit 0 green,
 1 a red or flaky check, 2 a
-job crashed or an artifact is missing (the branch is kept then). `--from <dir>`
+job crashed or an artifact is missing (the branch is kept then). A run that
+carries a break is read the other way round, below. `--from <dir>`
 re-reads a downloaded folder.
 
 ### A break
@@ -49,6 +50,27 @@ A check's red is proven by a deliberate break: put the one-line change in a
 patch (`git diff > break.patch` in a scratch worktree, or by hand) and
 `send.mjs --patch break.patch`. It is applied to the index only and lands in
 the test commit, so no working tree ever holds it.
+
+**Every break says what it must red** (H179, D153): `--expect-red "<regex over
+check ids>"` is written into `request.json` as `expectRed`. `--patch` without
+it, or it without a `--patch`, is refused (exit 2); a plain run carrying known
+reds is not a break and goes red as before. The verdict is `tools/cloud/judge.mjs`,
+which the workflow and `collect.mjs` share:
+
+- **A run with no patch is judged as before**: green when the suite exits 0.
+- **A run with a patch is green only when it was caught**: the suite exited 1
+  (not 2, a crash or a hold; not 3, a second runner) and the details hold a
+  failing check whose id matches `expectRed`. Other checks red beside it are
+  fine. It is **red** when the break went unnoticed (exit 0, or no failing id
+  matches), when the suite crashed or held, or when the exit or details file
+  is missing. The job step prints `BREAK CAUGHT: <map> <look> <id>` (a line per
+  matching id) or `BREAK MISSED: <why>`, and the artifact uploads either way.
+- `collect.mjs` learns a run carried a break from `request.json` (the artifact,
+  else the test commit) and prints `CAUGHT: <map> <look> <id>` /
+  `MISSED: <map> <look> <why>` beside the `RED` lines, which stay for the detail
+  to quote. Exit **0 every job caught its break, 1 any missed, 2 a crash or a
+  missing artifact**; a collect exit 1 on a break run now means *missed*, not
+  *caught*.
 
 ### Limits (free plan)
 

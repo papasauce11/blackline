@@ -6,7 +6,8 @@
 # a (map, look) so a two-map, two-look request is four machines at once.
 # tools/cloud/send.mjs builds that branch from the PC without touching a working
 # tree, and tools/cloud/collect.mjs downloads what it leaves. Nothing here reads
-# a secret and nothing writes to the repo.
+# a secret and nothing writes to the repo. A run that carries a patch is a
+# deliberate break and is green when the suite caught it (judge.mjs).
 name: cloud-test
 
 on:
@@ -84,11 +85,12 @@ jobs:
           name: suite-${{ matrix.map }}-${{ matrix.look }}
           path: artifacts
           retention-days: 7
-      - name: Fail if the suite did
+      # No patch: green is the suite's exit 0. With a patch the run is a
+      # deliberate break and green means it was caught (D153): judge.mjs reads
+      # request.json, the exit file and the details file, and says why.
+      - name: Judge the run
         run: |
-          code="$(cat "artifacts/exit-$MAP-$LOOK.txt" 2>/dev/null || echo missing)"
-          echo "suite exit: $code"
-          [ "$code" = 0 ]
+          node tools/cloud/judge.mjs --request tools/cloud/request.json             --exit "artifacts/exit-$MAP-$LOOK.txt" --details "artifacts/details-$MAP-$LOOK.json"             --map "$MAP" --look "$LOOK"
 
   probes:
     needs: plan

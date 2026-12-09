@@ -1,0 +1,18 @@
+{
+  "name": "r15-b2-1209",
+  "ref": "b4ffaa5c6cc758e79347b54a21896eafd814db04",
+  "subset": "^the-real-look-dresses-the-maps",
+  "maps": [
+    "yard"
+  ],
+  "looks": [
+    "real",
+    "classic"
+  ],
+  "runs": 1,
+  "patches": [
+    "r15-b2.patch"
+  ],
+  "expectRed": "the-real-look-dresses-the-maps",
+  "probes": []
+}
