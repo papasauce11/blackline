@@ -131,6 +131,7 @@ export function register(debugTools) {
       const before = d.smoothed;
       const rawBefore = d.raw;
       const noiseBefore = d.noise.activeCount;
+      const drawnBefore = lamp.light.intensity;
 
       // Break it mid-interval, so a system that only resampled on the tick
       // would still be serving the stale value.
@@ -149,16 +150,20 @@ export function register(debugTools) {
       const cacheUpdatedImmediately = rawAfterOneStep < rawBefore - 1;
       const meterDropped = after < before - 1;
 
-      // Restore, or the suite leaves the map dark for everything after it.
+      // Restore, or the suite leaves the map dark for everything after it. The
+      // record's intensity is classic's; the real look draws it scaled (R10-list,
+      // lookatmos.js), so put back what was found. (On a classic page the record
+      // is what was found, so only a real page reds on the old line.)
       lamp.broken = false;
-      lamp.light.intensity = lamp.intensity;
+      lamp.light.intensity = drawnBefore;
       lamp.glassMaterial.color.set(CONFIG.palette.lightWarm);
       h.shade.reset(h.map.shadeSpawns[0]);
       d.reset(h.shade);
+      const restored = lamp.light.intensity === drawnBefore && lamp.broken === false;
 
       return {
-        pass: cacheUpdatedImmediately && meterDropped && noiseFired,
-        detail: `raw ${rawBefore.toFixed(1)} -> ${rawAfterOneStep.toFixed(1)} on the next step (no wait for the 100ms tick)=${cacheUpdatedImmediately}; smoothed ${before.toFixed(1)} -> ${after.toFixed(1)} within 200ms=${meterDropped}; 20m noise emitted=${noiseFired} (${noiseBefore} events before)`,
+        pass: cacheUpdatedImmediately && meterDropped && noiseFired && restored,
+        detail: `raw ${rawBefore.toFixed(1)} -> ${rawAfterOneStep.toFixed(1)} on the next step (no wait for the 100ms tick)=${cacheUpdatedImmediately}; smoothed ${before.toFixed(1)} -> ${after.toFixed(1)} within 200ms=${meterDropped}; 20m noise emitted=${noiseFired} (${noiseBefore} events before); lamp put back at ${lamp.light.intensity} of the ${drawnBefore} it was drawn at=${restored}`,
       };
     },
   });
