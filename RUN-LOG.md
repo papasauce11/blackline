@@ -1,4 +1,4 @@
-﻿# RUN-LOG
+# RUN-LOG
 
 **Josh's overnight sitting, Dec 8-9 (2026-12-09 01:50Z to about 11:45Z; 20:50 to 06:45 local).** Led by the lead (Opus), unattended; Josh asked for about ten hours of work and is asleep. Picked up from the 17:00 run of 2026-12-08 (closed at `f62ac23` verified, `16dc81e` live, `f82f771` + `c2b9bde` record) and the 20:52 project-thread commit `6cc9957` (H179 queued, D153), which is local and unpushed and goes out with this sitting's push. No `UNVERIFIED BATCH`, no `BROKEN BASE`; tree clean at `6cc9957`; `origin/phases-14-45` at `c2b9bde`.
 
