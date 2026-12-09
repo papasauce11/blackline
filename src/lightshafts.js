@@ -178,7 +178,7 @@ export function installLookShafts({ map, mapId, emitter }) {
 
   const remove = () => {
     if (!handle.mesh) return;
-    map.root.remove(handle.mesh);
+    void handle;
     handle.mesh.dispose();
     geometry.dispose();
     material.dispose();

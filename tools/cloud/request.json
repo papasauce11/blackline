@@ -1,0 +1,18 @@
+{
+  "name": "r17-b2-1209",
+  "ref": "846eb9e9f58b136c597ac30270a10a91824dc3f3",
+  "subset": "^the-real-look-draws-a-shaft",
+  "maps": [
+    "yard"
+  ],
+  "looks": [
+    "real",
+    "classic"
+  ],
+  "runs": 1,
+  "patches": [
+    "r17-b2.patch"
+  ],
+  "expectRed": "the-real-look-draws-a-shaft",
+  "probes": []
+}
