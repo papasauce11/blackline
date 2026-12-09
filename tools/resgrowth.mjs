@@ -44,5 +44,20 @@ for (const run of runs) {
     console.log(`  ${n.padEnd(14)} ${total >= 0 ? '+' : ''}${Math.round(total * 10) / 10}`
       + (gains.length ? `  <- ${gains.map(g => `+${Math.round(g.d * 10) / 10} #${g.r.i} ${g.r.id}`).join('; ')}` : ''));
   }
+  // The state that is not a count: every change, in order, with the check that made it.
+  console.log('\nstate changes (numbers under st.* and the text and flags):');
+  const kept = (res) => {
+    const out = {};
+    for (const [k, v] of Object.entries((res && res.st) || {})) out[`st.${k}`] = v;
+    return out;
+  };
+  const states = run.results.map((r, i) => ({ i: i + 1, id: r.id, s: kept(r.res) })).filter(r => Object.keys(r.s).length);
+  let before = null;
+  for (const r of states) {
+    if (before) for (const [k, v] of Object.entries(r.s)) {
+      if (before[k] !== v) console.log(`  ${k} changed at check #${r.i} (${r.id}): ${before[k]} -> ${v}`);
+    }
+    before = r.s;
+  }
   console.log('');
 }

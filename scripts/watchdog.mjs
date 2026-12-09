@@ -209,7 +209,10 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
   async function gpuSeconds() {
     try {
       if (!browser || cdp === null) return null;
-      if (cdp === undefined) cdp = await browser.newBrowserCDPSession().catch(() => null);
+      if (cdp === undefined) {
+        // One try: a session that will not open is not retried every poll.
+        try { cdp = await browser.newBrowserCDPSession(); } catch { cdp = null; }
+      }
       if (!cdp) return null;
       const got = await Promise.race([cdp.send('SystemInfo.getProcessInfo'), sleep(2000).then(() => null)]);
       const gpu = got && got.processInfo && got.processInfo.find(p => p.type === 'GPU');

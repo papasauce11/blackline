@@ -15,6 +15,9 @@
  * nothing here changes what a check can do.
  */
 
+import { activeQuality, appliedQuality } from '../quality.js';
+import { look } from '../look.js';
+
 const PAIRS = [
   ['Texture', 'tex'], ['Framebuffer', 'fbo'], ['Renderbuffer', 'rbo'], ['Buffer', 'buf'],
   ['Program', 'prog'], ['Shader', 'shd'], ['VertexArray', 'vao'], ['Query', 'qry'], ['Sampler', 'smp'],
@@ -76,6 +79,41 @@ export function readResources(harness) {
     out.geo = info.memory.geometries;
     out.calls = info.render.calls;
     out.tris = info.render.triangles;
+  });
+  // The renderer's state, not its counts (R10-hold): nothing counted grows, yet
+  // a real frame costs 30s fresh and 237s at check 298, so what is read here is
+  // what an earlier check might leave set. Each in its own try, one null apiece.
+  const st = out.st = {
+    q: null, qApplied: null, look: null, post: null, passes: null, fog: null, cam: null,
+    shadow: null, sh: null, ks: null, size: null, pr: null, lights: null, casters: null, vis: null, skin: null,
+  };
+  attempt(() => { st.q = activeQuality(); st.qApplied = appliedQuality(); st.look = look(); });
+  attempt(() => { st.post = !!harness.post.enabled; st.passes = harness.post.passes; });
+  attempt(() => { st.fog = harness.scene.fog ? harness.scene.fog.density ?? harness.scene.fog.far : 0; });
+  attempt(() => { st.cam = harness.camera.far; });
+  attempt(() => {
+    const r = harness.renderer;
+    st.shadow = r.shadowMap.enabled ? (r.shadowMap.autoUpdate ? 'auto' : 'manual') : 'off';
+    st.sh = r.shadowMap.type;
+    st.size = `${r.domElement.width}x${r.domElement.height}`;
+    st.pr = r.getPixelRatio();
+  });
+  attempt(() => {
+    const k = harness.map.keyLight;
+    st.ks = k && k.shadow && k.shadow.mapSize ? `${k.shadow.mapSize.x}x${k.shadow.mapSize.y}` : null;
+  });
+  attempt(() => {
+    let lights = 0, casters = 0, vis = 0, skin = 0;
+    // Visible means every ancestor is too, which is what the renderer culls on.
+    const walk = (o) => {
+      if (!o.visible) return;
+      vis++;
+      if (o.isLight) { lights++; if (o.castShadow) casters++; }
+      if (o.isSkinnedMesh) skin++;
+      for (const c of o.children) walk(c);
+    };
+    walk(harness.scene);
+    Object.assign(st, { lights, casters, vis, skin });
   });
   attempt(() => {
     const m = performance.memory;
