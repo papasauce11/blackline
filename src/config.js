@@ -544,10 +544,15 @@ export const CONFIG = {
   // total rounded up to the next MiB, plus one MiB for R15-R17, which fetch
   // nothing (they are procedural). A figure past it is a file added to the
   // dressing, and the number to argue with before the bound is raised.
-  //   measured: plant and yard both PROVISIONAL: the manifest sums to 22202196 bytes (21.2 MiB), and boot preloads the whole of it on either map; replace with the probe reading
+  //   measured (cloud, d3e2223): plant and yard both 22212696 bytes in 35
+  //   files (models 4203992, textures 17678488, fonts 330216); 21.2 MiB,
+  //   so ceil(21.2) + 1 = 23 MiB. The two read the same because a real page
+  //   on either map fetches every one of the 35 manifest files today: both
+  //   maps' textures and the barrel nothing yet draws. Classic reads 0.
+  //   A real 2 MB texture reads about 24.3 MiB against 23 and reds.
   // -------------------------------------------------------------------------
   assets: {
-    realPageBytes: { plant: 24117248, yard: 24117248 } // 23 MiB: ceil(21.2) + 1,
+    realPageBytes: { plant: 24117248, yard: 24117248 },
   },
 
   // -------------------------------------------------------------------------
