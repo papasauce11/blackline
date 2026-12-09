@@ -64,6 +64,9 @@ export function shapeResult(x) {
     // spread). Carried only where something was drawn, so the
     // hundred-odd checks that touch no match stay one line each.
     ...(x.draws && x.draws.total ? { draws: x.draws } : {}),
+    // R10-hold: what the page held after this check (src/ui/resourcecount.js),
+    // so a run that grows reads as a column; absent where the page did not say.
+    ...(x.res ? { res: x.res } : {}),
   };
 }
 

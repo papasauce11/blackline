@@ -114,7 +114,7 @@ export function register(debugTools) {
 
       // 2. The shape of one entry, and that it survives being handed over as source.
       const long = { id: 'long', pass: 1, detail: 'x'.repeat(500), ms: 12.6 };
-      const rich = { id: 'rich', pass: true, detail: 'd', ms: 0.4, ceiling: { c: 1 }, roster: ['a'], draws: { total: 3 } };
+      const rich = { id: 'rich', pass: true, detail: 'd', ms: 0.4, ceiling: { c: 1 }, roster: ['a'], draws: { total: 3 }, res: { prog: 1 } };
       const bare = { id: 'bare', pass: false, ms: 2, draws: { total: 0 } };
       const shaped = shapeResult(long);
       if (shaped.pass !== true || shaped.detailLength !== 500 || shaped.ms !== 13) {
@@ -151,7 +151,8 @@ export function register(debugTools) {
         problems.push(`(d) a 399-character detail is not stored byte for byte as it went in: ${under.detail.length} characters, detailLength ${under.detailLength}`);
       }
       if (Object.keys(shaped).join() !== 'id,pass,detail,detailLength,ms') problems.push('a plain result gained a key it did not have, so two-hundred-odd lines each carry a null');
-      if (Object.keys(shapeResult(rich)).join() !== 'id,pass,detail,detailLength,ms,ceiling,roster,draws') problems.push('a result with a ceiling, a roster and draws lost one');
+      if (Object.keys(shapeResult(rich)).join() !== 'id,pass,detail,detailLength,ms,ceiling,roster,draws,res') problems.push('a result with a ceiling, a roster, draws and a resource reading lost one');
+      if ('res' in shapeResult({ id: 'n', pass: true, detail: '', ms: 1 }) || 'res' in shapeResult(long)) problems.push('a result with no resource reading gained a res key (R10-hold)');
       if (shapeResult(bare).detail !== '' || 'draws' in shapeResult(bare)) problems.push('a result with no detail and no draws is not the plain shape');
       let handed = null;
       try {

@@ -12,6 +12,7 @@
  */
 
 import { CONFIG, SETTINGS, rng } from '../config.js';
+import { installGlCounters, readResources } from './resourcecount.js';
 
 export class AutoSuite {
   /**
@@ -402,6 +403,8 @@ export class AutoSuite {
     // moved off a check (the lost-context check next door does this, and so
     // does the check that holds this arrangement).
     const top = (this._depth = (this._depth || 0) + 1) === 1;
+    // R10-hold: counted from the run's start, on the run's context, never a player's.
+    if (top && this.harness.renderer) installGlCounters(this.harness.renderer.getContext());
     try {
       return await this._runChecks(tests, top, top);
     } finally {
@@ -541,7 +544,8 @@ export class AutoSuite {
     if (test.census && result.pass && String(result.detail).length > keeps) {
       result = { ...result, pass: false, detail: `a census line of ${String(result.detail).length} characters, past the ${keeps} the runner keeps (H91); ${result.detail}` };
     }
-    return { id: test.id, spec: test.spec, ...result, ms: performance.now() - started, draws };
+    // R10-hold: what the run holds now, read after the check and its look are let go.
+    return { id: test.id, spec: test.spec, ...result, ms: performance.now() - started, draws, res: readResources(this.harness) };
   }
 
   _printResult(result) {

@@ -198,6 +198,34 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
   }
 
   /**
+   * The GPU process's cumulative CPU seconds, read from the browser and not
+   * the page (R10-hold): when the beat stands still the page cannot be asked,
+   * and whether the GPU process was busy or idle is the one thing a held main
+   * thread leaves readable. Null when it cannot be had - no CDP session, no
+   * GPU process listed, a call that does not answer - and never a throw, so a
+   * run whose session will not open runs exactly as it did.
+   */
+  let cdp;
+  async function gpuSeconds() {
+    try {
+      if (!browser || cdp === null) return null;
+      if (cdp === undefined) cdp = await browser.newBrowserCDPSession().catch(() => null);
+      if (!cdp) return null;
+      const got = await Promise.race([cdp.send('SystemInfo.getProcessInfo'), sleep(2000).then(() => null)]);
+      const gpu = got && got.processInfo && got.processInfo.find(p => p.type === 'GPU');
+      return gpu && typeof gpu.cpuTime === 'number' ? gpu.cpuTime : null;
+    } catch { return null; }
+  }
+
+  /** The stall message's sentence about those readings: the still window and the last poll. */
+  function sayGpu(base, prev, last) {
+    if (!base || !last || base.cpu === null || last.cpu === null) return '; the GPU process could not be read';
+    const over = (a, b) => `${(b.cpu - a.cpu).toFixed(1)}s of CPU in the ${Math.round((b.at - a.at) / 1000)}s`;
+    return `; the GPU process used ${over(base, last)} the beat stood still`
+      + (prev && prev.cpu !== null ? `, and ${over(prev, last)} of the last poll` : '');
+  }
+
+  /**
    * Race a run against its heartbeat standing still, and throw rather than
    * wait forever when it does. The throw reaches suite.mjs's catch, which
    * prints `suite: crashed: ...` and exits 2 - the runner-crashed code -
@@ -245,12 +273,19 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
       let empty = 0;
       let firstRefusal = null;
       const have = [];
+      // R10-hold: the GPU's CPU when the beat last moved, and the last two polls.
+      let gpuBase = null;
+      let gpuPrev = null;
+      let gpuLast = null;
       while (!settled) {
         await sleep(heartbeatMs);
         if (settled) return null;
         const read = await readBeat(page, have.length, carry && carry.shapeSource);
         const beat = read.beat || null;
         if (settled) return null;
+        gpuPrev = gpuLast;
+        gpuLast = { at: Date.now(), cpu: await gpuSeconds() };
+        if (!gpuBase) gpuBase = gpuLast;
         if (beat && beat.settled) {
           const fresh = beat.settled;
           delete beat.settled;
@@ -259,7 +294,7 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
             try { carry.onSettled(have); } catch { /* the file is the caller's; the run is not */ }
           }
         }
-        if (beat && beat.seq !== seq) { seq = beat.seq; seen = beat; movedAt = Date.now(); answered = 0; unanswered = 0; timedOut = 0; refused = 0; empty = 0; firstRefusal = null; continue; }
+        if (beat && beat.seq !== seq) { seq = beat.seq; seen = beat; movedAt = Date.now(); gpuBase = gpuLast; answered = 0; unanswered = 0; timedOut = 0; refused = 0; empty = 0; firstRefusal = null; continue; }
         if (beat) answered++;
         else {
           unanswered++;
@@ -275,7 +310,7 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
         // it is a wait that can legitimately be 265s and rises with the run.
         // Still bounded: a GL call that never returns is still called hung.
         const budget = seen && seen.phase === 'pipeline-wait' ? waitStallMs : stallMs;
-        if (still >= budget) return { still, beat: seen, budget, answered, unanswered, timedOut, refused, empty, firstRefusal, crashed: crashedAt !== null };
+        if (still >= budget) return { still, beat: seen, budget, answered, unanswered, timedOut, refused, empty, firstRefusal, crashed: crashedAt !== null, gpu: sayGpu(gpuBase, gpuPrev, gpuLast) };
       }
       return null;
     })();
@@ -298,7 +333,7 @@ export function createGuard({ stallMs, waitStallMs = stallMs, heartbeatMs = 5000
         ? `; the warm-up had spent ${b.warmMs}ms and the last frame it finished cost ${b.frameMs}ms` : '';
       const which = stall.budget === waitStallMs && waitStallMs !== stallMs ? '--stall-wait' : '--stall';
       throw new Error(`run timed out: the suite heartbeat stood still for ${Math.round(stall.still / 1000)}s`
-        + ` on ${where}; ${at}${warm}; ${sayReads(stall)}. Raise ${which} if the run was merely slow.`);
+        + ` on ${where}; ${at}${warm}; ${sayReads(stall)}${stall.gpu}. Raise ${which} if the run was merely slow.`);
     }
     return done;
   }
