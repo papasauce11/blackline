@@ -112,7 +112,7 @@ export function installLookShafts({ map, mapId, emitter }) {
     if (!mesh) return;
     let moved = false;
     handle.shafts.forEach((shaft, i) => {
-      const strength = strengthOf(shaft.record);
+      const strength = 1;
       const tint = shaft.record.light.color;
       // A shaft in the air of a lamp that is not shining is scaled to nothing, not left a black cone.
       const key = strength > 0 ? strength : 0;
