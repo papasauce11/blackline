@@ -152,7 +152,7 @@ const FLAGS = [
   { runner: '/scripts/suite.mjs', repeat: ['map'], scalar: ['runs', 'channel', 'timeout', 'subset', 'details', 'cores', 'cooldown', 'stall', 'stall-wait', 'url', 'regression', 'query', 'pre', 'allow-other-runners'] },
   { runner: '/scripts/shot.mjs', repeat: ['pose', 'map'], scalar: ['channel', 'out', 'query', 'slide'] },
   { runner: '/scripts/probe.mjs', repeat: [], scalar: ['channel', 'out', 'query', 'map'] },
-  { runner: '/scripts/bench.mjs', repeat: ['map', 'quality'], scalar: ['runs', 'channel', 'out', 'stall', 'samples', 'onscreen', 'window-position'] },
+  { runner: '/scripts/bench.mjs', repeat: ['map', 'quality'], scalar: ['runs', 'channel', 'out', 'stall', 'samples', 'onscreen', 'window-position', 'query'] },
   // H16: a runner of its own that reads git and PROGRESS.md and no command
   // line - a zero here is a claim, as it is for the six below.
   { runner: '/scripts/notes.mjs', repeat: [], scalar: [] },

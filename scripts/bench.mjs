@@ -5,7 +5,7 @@
 //   npm run bench -- [--map plant,yard] [--quality low,medium,high]
 //                    [--channel chrome|msedge] [--out bench] [--runs 1]
 //                    [--window-position -2400,-2400] [--onscreen]
-//                    [--stall SECONDS] [--samples 9]
+//                    [--stall SECONDS] [--samples 9] [--query "k=v&..."]
 //
 // Everything else in this repo is measured headless on SwiftShader, which
 // draws a frame in about 400ms and therefore says nothing whatever about a
@@ -116,6 +116,12 @@ const one = (key) => {
 };
 const CHANNEL = one('channel') ?? 'chrome';
 const OUT = path.resolve(ROOT, String(one('out') ?? 'bench'));
+// Extra page parameters, as probe.mjs takes them (`--query look=real`): the
+// bench's own are the ones that make it a bench, and this is how it opens a
+// page that is not the plain one. It is written into the record and into the
+// default file name, so a real-look bench never lands in a plain one's file.
+const QUERY = one('query') && one('query') !== true ? String(one('query')).replace(/^[?&]+/, '') : '';
+const QUERY_SLUG = QUERY.replace(/[^A-Za-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 const MAPS = listArg(args.map) ?? registeredMapIds();
 // Every level the preset table has, by default. The gate has only ever drawn
 // `medium` (H10's pin) and H24 priced `low` and `high` in software; what
@@ -279,7 +285,7 @@ async function main() {
           // the URL first), so a level is a load exactly as a map is. The
           // sample count rides the same URL, for the reason in this file's
           // header: a median is a thing only a real GPU can afford.
-          await page.goto(`${origin}?quality=${level}&map=${mapId}&viewpointSamples=${SAMPLES}&timedVerdict=1`, { waitUntil: 'load' });
+          await page.goto(`${origin}?quality=${level}&map=${mapId}&viewpointSamples=${SAMPLES}&timedVerdict=1${QUERY ? `&${QUERY}` : ''}`, { waitUntil: 'load' });
           await page.waitForFunction(() => !!window.BLACKLINE, null, { timeout: 60000 });
           // The live loop would play the game under the checks (F4).
           await page.evaluate(() => window.BLACKLINE.loop.stop());
@@ -420,6 +426,7 @@ async function main() {
     },
     browser: { channel: CHANNEL, headless: false, viewport: [VIEWPORT.width, VIEWPORT.height] },
     gpu,
+    query: QUERY,
     maps: MAPS,
     levels: LEVELS,
     checks: wanted,
@@ -431,7 +438,7 @@ async function main() {
     scenes,
   };
   fs.mkdirSync(OUT, { recursive: true });
-  const file = path.join(OUT, `${run.at.slice(0, 10)}.json`);
+  const file = path.join(OUT, `${run.at.slice(0, 10)}${QUERY_SLUG ? `-${QUERY_SLUG}` : ''}.json`);
   appendRun(file, run);
   const readings = scenes.reduce((n, s) => n + s.checks.length, 0);
   process.stderr.write(`bench: ${ok ? 'OK' : 'RED'} - ${readings} readings on ${MAPS.join(', ')}`
