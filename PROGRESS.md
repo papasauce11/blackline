@@ -30373,3 +30373,30 @@ verify is P2's and P28's, so it is **the PM's call**, written into R10-flip's
 blocker. It was deliberately **not** called this run: R10-list is next and does
 not need it, and a Fable call is spent when the decision is due, not when it is
 foreseen.
+
+## The 17:00 run of 2026-12-08, the batch verify
+
+**Green at `f62ac23`, three jobs verified: H178 (`ce15750`), R10-cheap
+(`da74680`) and R10b (`58c7921`).** One full two-run suite over both maps: plant
+**319 / 1 / 10** on both runs, yard **301 / 1 / 28** on both - the same counts as
+the morning sitting's verify at `9f5f104`, which is what this batch should read:
+H178 adds no check, R10-cheap widened a clause that already ran, and R10b wrote
+no check at all. **0 console errors.** `flaky` empty with `flakyMeasured` true,
+two runs a map; `expectedRed`, `unexpectedGreen`, `skipped`, `skipsWithheld` and
+`otherRunners` empty. The one red a run is the benched frame-budget check, by
+design - **and the bench behind it is no longer two months old**: `npm run bench`
+ran this morning at `9f5f104` on the GTX 1060 under D3D11, 12 readings, worst
+sweep median 6.10ms against the 8.33ms ceiling, which closes the precondition R10
+was holding. 5,860,426ms of run time over the four runs, about **98 minutes**,
+under P28's 120. Run-pair spread 1% on the plant and 2% on the yard; the
+renderer's pipeline tail (F11) was 523-532s a plant run and 427-442s a yard run,
+**about a third of every run**, which is why 98 minutes buys 1,240 verdicts
+(H171). The ceiling line names `src/tests/difficulty.js` at 600 with 0 left, 15
+modules within 50 of the limit, of 317 loaded - one module and one near-ceiling
+more than the morning, and the next lead to add a check to `difficulty.js` has to
+split it first.
+
+**The run's hour of work was 16 minutes** (17:14-17:30 against D79's hour), because
+every proof but this verify ran on GitHub's machines the day H178 landed. The
+verify's own 98 minutes sit outside the cap by the task's own measure, and that is
+now the shape of a run: the PC is the gate and nothing else.
