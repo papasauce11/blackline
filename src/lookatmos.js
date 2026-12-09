@@ -56,6 +56,21 @@ function rigOf(scene, keyLight) {
 }
 
 /**
+ * What the real look multiplies a lamp's classic intensity and reach by: the
+ * map's own numbers (`CONFIG.lookAtmosphere`), a tag's before the map's, 1 where
+ * the map has none. Exported so what draws a lamp's shaft (lightshafts.js) and
+ * the check that holds it read the one rule this file applies, not a copy.
+ */
+export function lampScaleOf(mapId, record) {
+  const M = CONFIG.lookAtmosphere[mapId];
+  return M ? (M.pointScaleByTag && M.pointScaleByTag[record.tag]) || M.pointScale || 1 : 1;
+}
+export function reachScaleOf(mapId, record) {
+  const M = CONFIG.lookAtmosphere[mapId];
+  return M ? (M.pointDistanceScaleByTag && M.pointDistanceScaleByTag[record.tag]) || M.pointDistanceScale || 1 : 1;
+}
+
+/**
  * @param {object} root
  * @param {THREE.WebGLRenderer} root.renderer
  * @param {THREE.Scene} root.scene
@@ -103,7 +118,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight, 
   // against, and a lamp is scaled up to the pool the checks ask of it. The
   // record's `intensity` is what detection reads and stays the map's, so only
   // what is drawn moves. A shot-out lamp is 0 in either look.
-  const lampScale = (record) => (M.pointScaleByTag && M.pointScaleByTag[record.tag]) || M.pointScale || 1;
+  const lampScale = (record) => lampScaleOf(mapId, record);
   // Brighter alone is a wider pool, not a better one: the surround rises with
   // the strip and the route's contrast does not move. So the reach is scaled
   // too (`pointDistanceScale`), and a lamp that has to light a floor further
@@ -112,7 +127,7 @@ export function installLookAtmosphere({ renderer, scene, post, mapId, keyLight, 
   // Cached like the rig's classic intensities, so classic is the map's own
   // reach and decay exactly and a second `toReal` cannot compound.
   const classic = new Map(lamps.map((record) => [record, { distance: record.light.distance, decay: record.light.decay }]));
-  const reachScale = (record) => (M.pointDistanceScaleByTag && M.pointDistanceScaleByTag[record.tag]) || M.pointDistanceScale || 1;
+  const reachScale = (record) => reachScaleOf(mapId, record);
   const decayOf = (record) => (M.pointDecayByTag && M.pointDecayByTag[record.tag] !== undefined ? M.pointDecayByTag[record.tag] : classic.get(record).decay);
   const setLamps = (real) => {
     for (const record of lamps) {

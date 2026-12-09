@@ -90,6 +90,7 @@ import { register as registerAnimation } from './animation.js';
 import { register as registerLook } from './look.js';
 import { register as registerLookAtmosphere } from './lookatmos.js';
 import { register as registerMapProps } from './mapprops.js';
+import { register as registerLightShafts } from './lightshafts.js';
 import { register as registerMapTextures } from './maptextures.js';
 import { register as registerLookFont } from './lookfont.js';
 import { register as registerPoseEye } from './poseeye.js';
@@ -484,6 +485,8 @@ export function registerAutoTests(debugTools) {
   registerLookAtmosphere(debugTools);
   // R6: under the real look every prop model is drawn inside the bounds of a collision box that was already there, the collision world is the same before, during and after, the replaced solids hide and come back, and classic leaves no prop in the scene; it draws no frame and ends in classic.
   registerMapProps(debugTools);
+  // R17: under the real look there is one shaft under each unbroken lamp, at its position and a stated fraction of its real reach, a lamp zeroed or shot out has none and has it back when restored, the mesh is one draw call and casts no shadow, and classic leaves none in the scene; it draws two frames at a cheap ratio and ends in classic.
+  registerLightShafts(debugTools);
   // R4, R5: under the real look each finish the map uses wears its CC0 colour and normal map at the metres a tile it names, a patch of the ground reads busier than the grime, and classic gives back every material value and the same pixels; it renders a few frames of its own and ends in classic.
   registerMapTextures(debugTools);
   // R7: the real look sets the HUD and the menus in Big Shoulders Stencil (the face loaded from its manifest path alone, no listed element overflowing) and classic gives every family and weight back; it draws no frame and ends in classic.
