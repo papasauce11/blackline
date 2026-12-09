@@ -537,6 +537,20 @@ export const CONFIG = {
   },
 
   // -------------------------------------------------------------------------
+  // What a real page may download (R19)
+  //
+  // Per map, in bytes, on a fresh real page (tests/assetmanifest.js reads
+  // Resource Timing for every `assets/` request). Each bound is the measured
+  // total rounded up to the next MiB, plus one MiB for R15-R17, which fetch
+  // nothing (they are procedural). A figure past it is a file added to the
+  // dressing, and the number to argue with before the bound is raised.
+  //   measured: plant and yard both PROVISIONAL: the manifest sums to 22202196 bytes (21.2 MiB), and boot preloads the whole of it on either map; replace with the probe reading
+  // -------------------------------------------------------------------------
+  assets: {
+    realPageBytes: { plant: 24117248, yard: 24117248 } // 23 MiB: ceil(21.2) + 1,
+  },
+
+  // -------------------------------------------------------------------------
   // The real look's figures (R1a, D139, P27)
   //
   // Nothing here moves a simulation number: the figure is a picture on the

@@ -30,12 +30,23 @@
  * snapshotted before it makes them, so a second run in one page is not
  * flagged for the first.
  *
+ * R19 adds a second check in this module: what a fresh page downloads under
+ * `assets/`, per map, held under `CONFIG.assets.realPageBytes`. Clause (f)
+ * above already holds every request to a manifest path, so that check does
+ * not repeat it; it adds up the bytes. Break: shrink the map's bound in
+ * config.js by one byte under the reading and the check reds with it quoted.
+ *
  * Layering (Section 3.1): `assets.js` for the manifest the page itself read.
  */
 
 import { loadManifest } from '../assets.js';
+import { CONFIG } from '../config.js';
+import { look } from '../look.js';
+import { lookTexturesSettled } from '../maptextures.js';
+import { fontReady } from '../ui/lookfont.js';
 
 const FONT_EXT = /\.(ttf|woff2|otf)$/i;
+const KINDS = [['models', /\.(glb|gltf|bin)$/i], ['textures', /\.(jpg|jpeg|png)$/i], ['fonts', /\.(ttf|woff2?|otf)$/i]];
 
 /** The path, author and licence of each table row of CREDITS.md, by path. */
 function creditRows(text) {
@@ -118,6 +129,53 @@ export function register(debugTools) {
           ? `${files.length} assets, ${total} bytes of ${mb(manifest.capBytes)} cap; manifest and CREDITS agree; `
             + `${requests} assets/ request${requests === 1 ? '' : 's'} (${requests === 1 && !files.length ? 'the manifest' : 'the manifest and manifest paths'})`
           : problems.join('; '),
+      };
+    },
+  });
+  debugTools.registerAutoTest({
+    id: 'a-real-page-downloads-under-a-stated-weight-per-map',
+    spec: 'Section 20.37, D139, R19',
+    name: 'What a fresh page fetches under assets/ - per map and per kind - is under the weight CONFIG.assets.realPageBytes states',
+    run: async (h) => {
+      // A real page has settled when the look's textures are dressed and the
+      // face is in; the figures' models were awaited by boot (assetsReady).
+      // Classic is read as found: switching it would measure the switch.
+      const real = look() === 'real';
+      if (real) await Promise.all([lookTexturesSettled(), fontReady()]);
+
+      const manifest = await loadManifest();
+      const rows = new Map((manifest.files || []).map((f) => [f.path, f]));
+      const origin = location.origin;
+      // Which paths were fetched is clause (f)'s to hold; this adds them up.
+      // `transferSize` is 0 on the suite's local server for some responses
+      // and on a cache hit, `encodedBodySize` is 0 on a cross-origin or cached
+      // entry, so the manifest's own size stands in for a file that read 0.
+      const byKind = { models: 0, textures: 0, fonts: 0, other: 0 };
+      const counted = new Set();
+      let total = 0;
+      for (const e of performance.getEntriesByType('resource')) {
+        if (!e.name.startsWith(`${origin}/assets/`)) continue;
+        const rel = e.name.slice(origin.length + 1).split(/[?#]/)[0];
+        if (rel === 'assets/manifest.json' || rel === 'assets/CREDITS.md' || rel === 'assets/') continue;
+        if (counted.has(rel)) continue; // a refetch of one path is one file
+        counted.add(rel);
+        const bytes = e.transferSize > 0 ? e.transferSize
+          : e.encodedBodySize > 0 ? e.encodedBodySize
+            : rows.get(rel)?.bytes ?? 0;
+        total += bytes;
+        const kind = KINDS.find(([, re]) => re.test(rel));
+        byKind[kind ? kind[0] : 'other'] += bytes;
+      }
+
+      const bound = CONFIG.assets.realPageBytes[h.map.id];
+      const split = Object.entries(byKind).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', ');
+      const reading = `${h.map.id} ${real ? 'real' : 'classic'}: ${total} bytes in ${counted.size} file${counted.size === 1 ? '' : 's'} (${split || 'none'})`;
+      if (bound === undefined) return { pass: false, detail: `${reading}; CONFIG.assets.realPageBytes has no bound for ${h.map.id}` };
+      // Classic is held to the same bound: it fetches far less, and a classic
+      // page past the real bound has loaded the real look's files unasked.
+      return {
+        pass: total <= bound,
+        detail: total <= bound ? `${reading}, under the ${bound} byte bound` : `${reading}, over the ${bound} byte bound`,
       };
     },
   });
