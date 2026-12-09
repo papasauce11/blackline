@@ -1,0 +1,16 @@
+{
+  "name": "r15-full-1209",
+  "ref": "b4ffaa5c6cc758e79347b54a21896eafd814db04",
+  "subset": "all",
+  "maps": [
+    "plant",
+    "yard"
+  ],
+  "looks": [
+    "real",
+    "classic"
+  ],
+  "runs": 1,
+  "patches": [],
+  "probes": []
+}
