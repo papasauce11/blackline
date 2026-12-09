@@ -231,6 +231,10 @@ R10b's yard list found `the-warden-never-leaves-its-ground` red on a real page (
 Every cloud run carrying a deliberate break (`send.mjs --patch`) goes red on GitHub when the break is caught, which is the result the proof wants, and GitHub emails Josh a failure for it. On 2026-12-08 that was nine failure emails: five breaks caught as intended, one the parity run's two known reds, three real (the real plant's hold at check 298, twice, and the yard flake). A project thread checked the cloud testing for him after the 17:00 run and offered the fix; Josh, 20:47 local: *"Yes"*.
 **decided:** a break run is green when the check it names reds, and red when the break is missed, the suite crashes or holds, or an artifact is missing. A run with no break is judged as before. `collect.mjs` gives the same verdict as GitHub. H179 builds it. (2026-12-09)
 
+### D156 — Josh pauses the overnight sitting and every scheduled build while the project's direction is decided (2026-12-09, 02:42Z)
+Asked in the project thread whether the 02:00 build could be paused for the overnight sitting, Josh, 02:42Z: *"Pause all tasks except the one where we're discussing next steps and likely changing the path on this project."* The same hour he said the game may go 2v2 online, toward Steam, perhaps on another engine decided through a short interview, perhaps with a different theme keeping its characteristics, and that he wants it running at 60 fps on low on his own PC (GTX 1060).
+**decided:** the overnight sitting stopped at 02:44Z with its landed jobs **unverified and not live** (HANDOFF's `## UNVERIFIED BATCH`) and its WIP on `job/` branches; P35's two cycles and P36's flip conditions did not run tonight and stand for whenever builds resume; `blackline-build` stays paused until Josh says otherwise. (2026-12-09)
+
 ## Provisional — done as recommended, override any time
 
 ### D155 — bay A's mast reaches further in the real yard, so the containers it lights read as corrugated (2026-12-09, Josh's overnight sitting)
