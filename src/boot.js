@@ -38,7 +38,7 @@ import { createCameraFeed } from './camerafeed.js';
 import { installQuality } from './quality.js';
 import { installLookAtmosphere } from './lookatmos.js';
 import { installLookProps } from './mapprops.js';
-import { installMapTextures } from './maptextures.js';
+import { installMapTextures, pathsFor } from './maptextures.js';
 import { installLookFont } from './ui/lookfont.js';
 import { saveSettings } from './settingsstore.js';
 import { loadBindings } from './bindingstore.js';
@@ -121,7 +121,8 @@ export async function bootWorld({
   // the bake. Its own step with its own label so #bl-boot names it, and not a
   // bake slice: BAKE_SLICES, `bootBake.slices` and the bake's yields count the
   // bake's work and the checks that read them stay true with no asset on disk.
-  await assetsReady(lookIsReal());
+  // R20: the figures and the booted map's own surfaces, and no other map's.
+  await assetsReady(lookIsReal(), pathsFor(mapId));
   if (onSlice) await onSlice('assets');
 
   // D1: one map per page load, from the registry. Every system below takes
@@ -349,6 +350,8 @@ export async function bootWorld({
   installLookAtmosphere({ renderer, scene, post, mapId, keyLight: map.keyLight, lamps: map.lights });
   // R6: the real look's props, drawn over the solids that are already crates and cabinets; `map.lookProps` is what a check reads them from.
   map.lookProps = installLookProps({ map });
+  // Its models are read off this map's solids, so they load here and not before the bake.
+  if (lookIsReal()) await map.lookProps.ready();
   // R4, R5: the real look's CC0 surfaces on the map's finishes, put on and taken off by `look.js` the same way.
   installMapTextures({ renderer, mapId, materials: map.materials, finishes: map.finishes, root: map.root });
   // R7: the real look's one font on the HUD and the menus; the face is fetched only when `real` is on.

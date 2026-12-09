@@ -28,11 +28,14 @@ import * as THREE from 'three';
 const MANIFEST_PATH = 'assets/manifest.json';
 
 /**
- * What the real look preloads before the bake (boot.js): every model and
- * texture D142 committed, listed once here by the lead so the Block R jobs
- * that draw them (R1b, R2b, R4/R5, R6) add no line to it. A `.gltf`'s own
- * `.bin` and textures are fetched by the loader and are manifest rows too.
- * The font is not here: R7 loads it as a FontFace.
+ * What the real look preloads on **every** map before the bake (boot.js): the
+ * figures' files - the four of Quaternius's are listed here, and the rigs add
+ * their own (shaderig.js, wardenrig.js). A map's surfaces are not here:
+ * `assetsReady` takes them as `extra`, from `pathsFor(mapId)`
+ * (maptextures.js), and a map's props load when mapprops.js has read the
+ * map's solids, so a page fetches the files of the map it booted and no
+ * other's (R20; another map is another page load). The font is not here:
+ * R7 loads it as a FontFace.
  * @type {string[]}
  */
 export const REAL_LOOK_ASSETS = [
@@ -40,24 +43,6 @@ export const REAL_LOOK_ASSETS = [
   'assets/models/quaternius-mannequin-female.glb',
   'assets/models/quaternius-mannequin-male.glb',
   'assets/models/quaternius-rifle.glb',
-  'assets/models/barrel_03/barrel_03_1k.gltf',
-  'assets/models/wooden_crate_02/wooden_crate_02_1k.gltf',
-  'assets/models/utility_box_02/utility_box_02_1k.gltf',
-  'assets/textures/damaged_concrete_floor/damaged_concrete_floor_diff_1k.jpg',
-  'assets/textures/damaged_concrete_floor/damaged_concrete_floor_nor_gl_1k.jpg',
-  'assets/textures/damaged_concrete_floor/damaged_concrete_floor_rough_1k.jpg',
-  'assets/textures/painted_concrete_02/painted_concrete_02_diff_1k.jpg',
-  'assets/textures/painted_concrete_02/painted_concrete_02_nor_gl_1k.jpg',
-  'assets/textures/painted_concrete_02/painted_concrete_02_rough_1k.jpg',
-  'assets/textures/metal_grate_rusty/metal_grate_rusty_diff_1k.jpg',
-  'assets/textures/metal_grate_rusty/metal_grate_rusty_nor_gl_1k.jpg',
-  'assets/textures/metal_grate_rusty/metal_grate_rusty_rough_1k.jpg',
-  'assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Color.jpg',
-  'assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_NormalGL.jpg',
-  'assets/textures/CorrugatedSteel005/CorrugatedSteel005_1K-JPG_Roughness.jpg',
-  'assets/textures/Asphalt015/Asphalt015_1K-JPG_Color.jpg',
-  'assets/textures/Asphalt015/Asphalt015_1K-JPG_NormalGL.jpg',
-  'assets/textures/Asphalt015/Asphalt015_1K-JPG_Roughness.jpg',
 ];
 
 /** One cache for the lot: each texture and each model, by path. */
@@ -178,8 +163,9 @@ export function preloadAssets(paths) {
  * needs is loaded: what boot awaits. `real` is the caller's to pass because
  * this module does not know the look (look.js is a sibling, not a dependency).
  * @param {boolean} [real]
+ * @param {string[]} [extra] the booted map's own files, added to the figures'
  */
-export async function assetsReady(real = false) {
+export async function assetsReady(real = false, extra = []) {
   await loadManifest();
-  if (real) await preloadAssets(REAL_LOOK_ASSETS);
+  if (real) await preloadAssets([...REAL_LOOK_ASSETS, ...extra]);
 }

@@ -139,6 +139,26 @@ export function propBounds(prop, target) {
   return target;
 }
 
+/** Every box that is a prop's on `map`, with the rule (and so the model) that draws it. */
+function qualifyingBoxes(map) {
+  // A route's stage is a picture the player reads to find the way up, and its
+  // lighting (maproutelight.js) lives on that solid's own mesh: it stays procedural.
+  const routeBoxes = new Set();
+  for (const route of map.routes) for (const box of route.stages.flat()) if (typeof box !== 'string') routeBoxes.add(box);
+  if (map.routeLighting) for (const edge of map.routeLighting.edges) routeBoxes.add(edge.box);
+  const found = [];
+  for (const box of map.collision.boxes) {
+    const rule = box.tag && box.mesh && !routeBoxes.has(box) ? RULES.find((r) => r.tag.test(box.tag)) : null;
+    if (rule) found.push({ box, rule });
+  }
+  return found;
+}
+
+/** The model files a map's props are drawn from: what a real page of that map fetches, and nothing else (R20). */
+export function propModelsFor(map) {
+  return [...new Set(qualifyingBoxes(map).map((w) => w.rule.model))];
+}
+
 /**
  * @param {object} root
  * @param {import('./mapkit.js').GameMap} root.map the map whose solids are drawn over
@@ -152,23 +172,8 @@ export function installLookProps({ map }) {
   let generation = 0;
   let settled = Promise.resolve();
 
-  /** Every box that is a prop's, with the model that draws it. */
-  const qualifying = () => {
-    // A route's stage is a picture the player reads to find the way up, and its
-    // lighting (maproutelight.js) lives on that solid's own mesh: it stays procedural.
-    const routeBoxes = new Set();
-    for (const route of map.routes) for (const box of route.stages.flat()) if (typeof box !== 'string') routeBoxes.add(box);
-    if (map.routeLighting) for (const edge of map.routeLighting.edges) routeBoxes.add(edge.box);
-    const found = [];
-    for (const box of map.collision.boxes) {
-      const rule = box.tag && box.mesh && !routeBoxes.has(box) ? RULES.find((r) => r.tag.test(box.tag)) : null;
-      if (rule) found.push({ box, rule });
-    }
-    return found;
-  };
-
   const build = async (token) => {
-    const wanted = qualifying();
+    const wanted = qualifyingBoxes(map);
     const models = new Map();
     for (const path of new Set(wanted.map((w) => w.rule.model))) models.set(path, await loadModel(path));
     if (token !== generation) return; // classic came back while the files loaded

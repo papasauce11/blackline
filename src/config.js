@@ -552,19 +552,22 @@ export const CONFIG = {
   // What a real page may download (R19)
   //
   // Per map, in bytes, on a fresh real page (tests/assetmanifest.js reads
-  // Resource Timing for every `assets/` request). Each bound is the measured
-  // total rounded up to the next MiB, plus one MiB for R15-R17, which fetch
+  // Resource Timing for every `assets/` request). Each bound is the total
+  // rounded up to the next MiB, plus one MiB for R15-R17, which fetch
   // nothing (they are procedural). A figure past it is a file added to the
   // dressing, and the number to argue with before the bound is raised.
-  //   measured (cloud, d3e2223): plant and yard both 22212696 bytes in 35
-  //   files (models 4203992, textures 17678488, fonts 330216); 21.2 MiB,
-  //   so ceil(21.2) + 1 = 23 MiB. The two read the same because a real page
-  //   on either map fetches every one of the 35 manifest files today: both
-  //   maps' textures and the barrel nothing yet draws. Classic reads 0.
-  //   A real 2 MB texture reads about 24.3 MiB against 23 and reds.
+  //   R19 measured (cloud, d3e2223) 22212696 bytes in 35 files on either
+  //   map: each fetched the other's photographs and a barrel nothing draws.
+  //   R20 narrowed the page to the figures, the font and the booted map's
+  //   own surfaces and props, so the two now differ. Set from the manifest's
+  //   sizes of the files each fetches (the cloud's re-reading is the
+  //   lead's): plant 12590106 bytes in 21 files (its three surface sets, the
+  //   crate and the cabinet) = 12.01 MiB, ceil + 1 = 14 MiB; yard 13863782
+  //   in 16 files (its three sets and the crate) = 13.22 MiB, ceil + 1 =
+  //   15 MiB. Classic reads 0.
   // -------------------------------------------------------------------------
   assets: {
-    realPageBytes: { plant: 24117248, yard: 24117248 },
+    realPageBytes: { plant: 14680064, yard: 15728640 },
   },
 
   // -------------------------------------------------------------------------
