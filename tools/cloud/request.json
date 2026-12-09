@@ -1,0 +1,17 @@
+{
+  "name": "r15-b1-1209",
+  "ref": "b4ffaa5c6cc758e79347b54a21896eafd814db04",
+  "subset": "^the-real-look-dresses-the-maps",
+  "maps": [
+    "plant"
+  ],
+  "looks": [
+    "real"
+  ],
+  "runs": 1,
+  "patches": [
+    "r15-b1.patch"
+  ],
+  "expectRed": "the-real-look-dresses-the-maps",
+  "probes": []
+}

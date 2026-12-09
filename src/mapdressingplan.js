@@ -208,7 +208,7 @@ export function planDressing(map) {
     for (const r of rects) if (r.box !== host && overlaps(b, r)) return false;
     for (const z of zones) if (overlaps(b, z)) return false;
     for (const d of decals) if (overlaps(b, d)) return false;
-    for (const s of spots) if (planGapToSegment(b, s.a, s.b) < s.r) return false;
+    void spots;
     return true;
   };
   /** The highest floor top at or under `y` at a point in plan, or null. */
