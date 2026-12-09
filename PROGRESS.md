@@ -30441,3 +30441,102 @@ every run conclude green unless the tooling broke, and letting a plain
 diagnosis run name the reds it expects, were both refused by this PC's
 permission check as hiding failures; neither is built, and the GitHub
 notification setting is his to change.
+
+## R10-list - the declared list worked: three reds, three different causes
+
+Josh's overnight sitting, 2026-12-09; three builders in their own worktrees,
+landed at `a26ce84` (b), `4037f55` (a) and `164c5d5` (c), from `job/R10-list-b`
+`62fb1a3`, `job/R10-list-a` `4750c04` and `job/R10-list-c` `0bee261`. R10b
+measured R10's declared list at three checks on real-booted pages; the first
+thing this job did was run each of them **alone** in the cloud (`r10list-iso`),
+because a check that reds at index 178 of a 298-check run and a check that reds
+on its own are different facts. They split three ways.
+
+**(a) The grab slide is the look's design, so real gets its own table.** Alone
+on both real pages: 0.116m at frame 1, *"a timed move owns the body and it is
+drawn where it is"*. Not a regression: R8 made the real look's seed not a snap -
+`takeOver` (cameraease.js) carries the lag the ease left into the move and hands
+it back along a smoothstep over `takeoverSeconds` - so H48's 0.000m while the
+move owns the body is classic's table. On a real page the check now reads
+`REAL_PROFILE`, measured on the real figure on both maps (1f 0.116, 4f 0.055, 7f
+0.005, 11f -0.025, 15f -0.013; the maps within 0.001m, one table, the same
+0.01m band), and in place of the in-move clause R8's contract: at least 0.05m
+of lag at the grab's first frame (so a revert to the snap reds), never
+regrowing while it is handed back, and under 1mm by `ceil(takeoverSeconds x
+60)` = 9 frames, read from config. Classic's clauses are untouched (its detail
+gains "(classic)"); PLAYTEST.md quotes the real profile beside H48's. Breaks:
+`takeOver` off reds real on both maps at the lag floor and the table (0.000 at
+frame 1); the H48 smoothing restored reds classic at 0.159m / 0.157m.
+
+**(b) The lit-pools red was a test leak, not the lamps.** Alone on a real
+plant page the check is green (A 38.7, B 31.6, C 30.7). At index 178 it read A
+at 29.5 on two runs at two commits. The cause was read from source:
+`light-break-invalidates-the-cache` breaks the `hall-site-a` lamp and restored
+it with `lamp.light.intensity = lamp.intensity` - the map record's **classic**
+intensity - while the real look draws a lamp at `record.intensity *
+lampScale` (lookatmos.js), so every later check on a real page saw site A's
+lamp at classic strength. The restore now puts back the drawn intensity it read,
+and a new clause reds if the lamp is not back at the strength it found. Proved
+both ways with the two checks alone on a real plant page: at `6cc9957` lit-pools
+**red** (*"the hall renders at 29.5"*), at `62fb1a3` **green** (*"lamp put back
+at 59.8 of the 59.8 it was drawn at"*). Breaks: the old line reds the new clause
+on a real page (*"put back at 26 of the 59.8"*) and takes lit-pools red with it;
+`broken = false` dropped reds it on a classic page. A sweep of every light
+restore in `src/tests/` found no other look-scaled light put back to a record
+value. So D148's bay lamp and Section 5's darkest vault were never the
+question: this was the order of checks.
+
+**(c) The yard's container grime was the look: the face had left its pool.**
+Alone on a real yard page: grain 0.55 / 0.5 at luma 7.8 against 1.0 / 2.0
+(classic 2.61 / 5.8 at 13.9). Only bay A's mast lights that face, 11.6m away,
+and D151's `pointDistanceScale` 0.7 drew its reach at 12.6m. The fix keeps the
+rule and moves the look (D146): `pointDistanceScaleByTag: { 'bay-a': 0.9 }`,
+16.2m, real only - 2.18 / 6.7 at luma 15.5 - and a real-only clause in
+`the-yard-is-floodlit-from-masts-at-night` holds bay A's drawn reach at 1.3x
+the face's distance. Recorded as **D155**. Every real-yard neighbour still
+passes (site A's floor 27.2 -> 30.8; bay A's route contrast 0.64 -> 0.61; the
+shadow edge still 8px of 8). Breaks: bay A at 0.7 reds the corrugation and the
+reach clause; at 0.8 the corrugation passes (1.27 / 3.1) and only the reach
+clause reds (14.4m, 1.24x) - so the clause holds a margin the pixels alone do
+not.
+
+**Proofs, all in the cloud** (eleven runs): each piece's subset with its
+neighbours and the census set at its own commit, both maps, both looks - (a)
+33/33 on four pages, (b) 35/35 plant and 34/34 yard, (c) 29/29 plant and 32/32
+yard, 0 console errors - and the six breaks above, every one `CAUGHT` under
+H179. **Still owed by the done-when:** the full suite on a real-booted page at
+the merged tip, both maps, which the real plant's late-run hold (R10-hold) cuts
+off at check ~298; it runs with the cycle's bundle smoke, and the plant's tail
+is read as R10b read it.
+
+## R19 - what a fresh real page downloads, read per map and held under a stated weight
+
+Josh's overnight sitting, 2026-12-09 (his question: will it keep running fine in
+the browser as the real look and its assets go in); built by a builder in its
+own worktree (`d3e2223` + `832c67c` on `job/R19`), landed at `7c9e16b` +
+`6b02a3a`. R0 already capped the manifest's total and held every fetched asset
+to a manifest path; nothing held what one map's real page actually fetches.
+
+**What was built.** `a-real-page-downloads-under-a-stated-weight-per-map`, in R0's
+own module (`assetmanifest.js` 124 -> 190): on a real page it waits for the real
+look's loads to settle (`lookTexturesSettled()` and the font; the figures are
+preloaded by `assetsReady` before boot), reads Resource Timing for every
+`assets/` request once per path, counts `transferSize`, else
+`encodedBodySize`, else the manifest's bytes (the suite's local server and a
+warm cache can report 0), and holds the total under `CONFIG.assets.realPageBytes`
+per map, reported by kind. A second clause keeps the instrument from going blind:
+every path the real look preloads must be among what it counted. A classic page
+is read and reported, never switched.
+
+**What it found, measured in the cloud** (no PC browser was free): a real page
+on **either map** fetches **all 35 manifest files, 22,212,696 bytes** (models
+4.20 MB, textures 17.68 MB, the font 0.33 MB) - the plant downloads the yard's
+photographs, the yard the plant's, and both fetch `barrel_03`, which nothing
+draws. A classic page fetches nothing under `assets/`. The bound is the reading
+rounded up to the next MiB plus one, **23 MiB a map**. That waste is now **R20**.
+
+**Proved** at `832c67c`: the check, R0's and the census set, 26/26 on all four
+pages; break 1 (the plant's bound one byte under the reading) reds with *"over
+the 22212695 byte bound"*; break 2 (the reader's prefix changed so nothing
+matches) reds on the yard with every preloaded path named as unseen. Both
+`CAUGHT`.
