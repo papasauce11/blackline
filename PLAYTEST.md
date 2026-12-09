@@ -2133,7 +2133,11 @@ carrying her, the drawn body is exactly where the simulation has her — no
 easing at all — and the gloves are on the lip for the whole of the grab: the
 drop below reads **0.000m at frames 1 to 10 on both maps**, where it was up to
 0.46m. The hang begins at frame 11 and there she is drawn 2.5cm *above* where
-the simulation settles her and eases down, 1.3cm at frame 15. Everywhere else
+the simulation settles her and eases down, 1.3cm at frame 15. (In the real look
+the body is not put on the capsule at frame 1: it starts the grab 0.116m under
+it, the lag the ease had left, and `takeOver` hands that back over its 0.15s, R8:
+0.116m, 0.055m at frame 4, 0.005m at 7, then the same hang as above.)
+Everywhere else
 the easing is exactly what it was: a walk on a 144Hz screen still trails the
 simulation by 0.34m and still moves a little on every draw instead of jumping a
 whole step on one in two and a half (the test now drives that too).
