@@ -1,0 +1,17 @@
+{
+  "name": "r16v2-b1-1209",
+  "ref": "236d717e5862d103d05628a24e94881c310767fb",
+  "subset": "^the-real-figures-wear-clothes",
+  "maps": [
+    "plant"
+  ],
+  "looks": [
+    "real"
+  ],
+  "runs": 1,
+  "patches": [
+    "r16v2-b1.patch"
+  ],
+  "expectRed": "the-real-figures-wear-clothes",
+  "probes": []
+}
