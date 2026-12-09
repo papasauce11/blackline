@@ -1835,6 +1835,20 @@ the end of this list, never ahead of a game-facing job.
   byte-identical to it. Filed as a finding, not opened: P28 allows no new hygiene
   job during Block R.
 
+  **Same run, at its close: 27 is now 25, and the sweep has a third kind of
+  leftover.** The verified batch's own two agent trees (H178's and
+  R10-cheap's) came off with `git worktree remove` and `git branch -D` the
+  moment the verify reported, both clean, which is H109's own routine and not
+  this job - so this job's count is 25, not 27, and the agent trees it asks
+  about are the ones whose jobs landed in earlier sittings. The third kind:
+  **`origin` carries `test/**` branches that the cloud tester pushes**
+  (`test/r10b-full-1208`, `test/r10b-plant-hold` as of today) and nothing
+  deletes. They cost no disk here and carry no H109 hazard, but they are the
+  same question one level out - whether a tool that creates refs should also
+  retire them - so answer it here rather than as a fourth entry, and read
+  `tools/cloud/README.md` before deciding, since re-sending a label reuses its
+  branch.
+
 
 - [x] **H154 (S)** The voice plumbing is its own module - done 2026-12-02, under Done (`973c042`, with `9450bd7` for the clause that named the realtime constructor and so reddened the sole-owner census). `src/systems/audiovoices.js` 105 lines importing config only; `audio.js` 588 -> 528, so N2's ~19 lines fit. `_destination` stays as a three-line seam - `audio-spatialises-everything-but-ui` and `tests/occlusion.js` both reach it by name - and the `occlusionFor` call stayed with it, which is why the new module needs no sibling. Sole-owner census still names `audio.js` alone (3 lines of 274 modules scanned). Near-cap cluster 16 -> 15.
 
