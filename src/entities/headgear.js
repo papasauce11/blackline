@@ -87,6 +87,14 @@ export function wearHeadgear(figure, build, spec) {
   seat.premultiply(boneInRoot.invert());
   seat.decompose(gear.position, gear.quaternion, gear.scale);
 
+  // A dressed body reads vertex colour and its tint is white (rigclothes.js): the gear is painted the one
+  // flat colour the tint gave it, so it looks as it did on the bare body.
+  if (figure.gearTint) {
+    const count = gear.geometry.attributes.position.count;
+    const flat = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) figure.gearTint.toArray(flat, i * 3);
+    gear.geometry.setAttribute('color', new THREE.BufferAttribute(flat, 3));
+  }
   gear.userData.isHeadgear = true;
   gear.userData.fit = { head: width, scale, skullTop: head.max.y };
   gear.castShadow = true;

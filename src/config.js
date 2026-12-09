@@ -585,6 +585,16 @@ export const CONFIG = {
       clips: 'assets/models/quaternius-clips.glb',
       /** The capsule's standing height (`shade.standHeight`), which the skinned bounds are scaled to; a check holds the two together. */
       height: 1.85,
+      /**
+       * Her clothes (R16): zone -> colour, painted onto the mannequin from each vertex's
+       * bones (`entities/rigclothes.js`; a zone is a family of bones, the table is there).
+       * Dark, so Section 4.2's near-black silhouette holds, but a civilian dark-charcoal
+       * jacket over trousers of a slightly different dark (an olive-black), then black boots
+       * and gloves: a jacket and not a bodysuit (D154; her identity stays the hood). The neck and head
+       * (`bare`) keep the tint the bare body wore; her hood covers them. **The lead's
+       * provisional styling call under D146; Josh's to overrule (D84).**
+       */
+      clothing: { torso: 0x33383c, arm: 0x33383c, hip: 0x20241f, boot: 0x0b0c0d, glove: 0x08090a },
       /** Seconds one clip crossfades into the next. */
       fadeSeconds: 0.2,
       /** Seconds the landing clip is held after the fall ends, before the ground's own state takes over. */
@@ -735,6 +745,12 @@ export const CONFIG = {
       flinchFade: 0.08,
       /** The capsule's standing height (`warden.standHeight`); a check holds the two together. */
       height: 1.95,
+      /**
+       * His uniform (R16), in the same zones: dark navy work clothes with black boots and
+       * gloves, and a hazard-orange vest over the torso so he still reads orange at range.
+       * **The lead's provisional styling call under D146; Josh's to overrule (D84).**
+       */
+      clothing: { torso: 0xf07a25, arm: 0x1f2a44, hip: 0x232c3d, boot: 0x0b0c0d, glove: 0x0b0c0d },
       fadeSeconds: 0.2,
       /** Metres the hull stands off the skinned body: `WARDEN_FIGURE.outline`, 6mm, as the procedural Warden's. */
       outlineWidth: 0.006,

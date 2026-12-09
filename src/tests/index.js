@@ -79,6 +79,7 @@ import { register as registerWardenRig } from './wardenrig.js';
 import { register as registerRealShade } from './realshade.js';
 import { register as registerWardenReal } from './wardenreal.js';
 import { register as registerHeadgear } from './headgear.js';
+import { register as registerRealClothes } from './realclothes.js';
 import { register as registerRealActs } from './realacts.js';
 import { register as registerRealReach } from './realreach.js';
 import { register as registerRealRagdoll } from './realragdoll.js';
@@ -257,6 +258,7 @@ export function registerAutoTests(debugTools) {
   registerWardenReal(debugTools);
   // R1c: the hood and the helmet on the real figures' Head bones, in their own material and hull; sets real, awaits the attach, ticks the rig, draws no frame, hands the look back.
   registerHeadgear(debugTools);
+  registerRealClothes(debugTools);
   registerRealActs(debugTools);
   registerRealReach(debugTools);
   registerRealRagdoll(debugTools);

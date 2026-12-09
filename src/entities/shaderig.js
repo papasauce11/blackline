@@ -213,6 +213,7 @@ export async function watchShadeRig(shade, gradientMap) {
       const figure = createRigFigure({
         scene: body.scene, animations: (clips ?? body).animations, height: R.height,
         clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, flinchFade: R.flinchFade, gradientMap, locomotion: R.locomotion,
+        clothing: R.clothing,
       });
       wearHeadgear(figure, buildHood, R.headgear);
       mine = attachShadeRig(shade, figure);

@@ -46,6 +46,10 @@
  * frame, carried into the bone's frame through the bone's parent. With no
  * record - a death some other path makes - the clip plays as it always did.
  *
+ * **Clothes** (R16): with a `clothing` table the skinned geometry is painted from each vertex's
+ * bones (`rigclothes.js`) and the body's material reads that colour (`vertexColors`), its tint
+ * gone to white; the tint it would have worn is `figure.gearTint`, for the headgear. Paint only.
+ *
  * **Pace.** With a `locomotion` table the playing clip's timeScale follows the
  * ground speed it is given (`setGroundSpeed`), so the feet keep up with the body.
  *
@@ -55,6 +59,7 @@
 import * as THREE from 'three';
 import { CONFIG } from '../config.js';
 import { addRimLight, createRimUniforms } from './agentmesh.js';
+import { paintFromBones } from './rigclothes.js';
 
 const EULER = new THREE.Euler();
 const Q_DELTA = new THREE.Quaternion();
@@ -110,11 +115,11 @@ function createOutlineMaterial(width) {
  * skinned mesh. A source with no map is tinted by `tint` in the shader,
  * because the body's colour is white for detection to scale.
  */
-function createBodyMaterial({ gradientMap, map, tint, rim }) {
-  const material = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap, map: map ?? null });
+function createBodyMaterial({ gradientMap, map, tint, rim, dressed = false }) {
+  const material = new THREE.MeshToonMaterial({ color: 0xffffff, gradientMap, map: map ?? null, vertexColors: dressed });
   addRimLight(material, rim);
   const rimCompile = material.onBeforeCompile;
-  const tintColor = new THREE.Color(map ? 0xffffff : tint);
+  const tintColor = new THREE.Color(map || dressed ? 0xffffff : tint);
   material.onBeforeCompile = (shader) => {
     rimCompile(shader);
     shader.uniforms.uBlTint = { value: tintColor };
@@ -137,8 +142,9 @@ function createBodyMaterial({ gradientMap, map, tint, rim }) {
  * @param {{speeds: Object<string, number>, minScale: number, maxScale: number}} [o.locomotion] clip -> the m/s it strides at
  * @param {THREE.Texture} o.gradientMap
  * @param {{tint?: number, outlineWidth?: number}} [o.palette]
+ * @param {Object<string, number>} [o.clothing] zone -> hex (`rigclothes.js`); absent, the body is bare
  */
-export function createRigFigure({ scene, animations, height, clipMap, fadeSeconds = 0.2, flinchFade = 0.08, gradientMap, palette = {}, locomotion = null, ragdollBones = CONFIG.look.ragdollBones }) {
+export function createRigFigure({ scene, animations, height, clipMap, fadeSeconds = 0.2, flinchFade = 0.08, gradientMap, palette = {}, clothing = null, locomotion = null, ragdollBones = CONFIG.look.ragdollBones }) {
   // The names first: nothing is built for a map that cannot be played.
   const rows = {};
   const clips = new Map(animations.map((clip) => [clip.name, clip]));
@@ -178,7 +184,11 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
   const sourceMap = skinned.map((m) => (Array.isArray(m.material) ? m.material[0] : m.material)?.map).find(Boolean) ?? null;
 
   const rim = createRimUniforms();
-  const body = createBodyMaterial({ gradientMap, map: sourceMap, tint: palette.tint ?? CONFIG.palette.shadeTeal, rim });
+  const tint = palette.tint ?? CONFIG.palette.shadeTeal;
+  // A texture is already the look; clothes paint a bare body only.
+  const dressed = Boolean(clothing) && !sourceMap;
+  if (dressed) paintFromBones(skinned, clothing, tint);
+  const body = createBodyMaterial({ gradientMap, map: sourceMap, tint, rim, dressed });
   // The hull's width is in the mesh's own units, so the world width is divided
   // by the scale the mesh is drawn at.
   const drawn = skinned.length ? new THREE.Vector3().setFromMatrixScale(skinned[0].matrixWorld).y : 1;
@@ -268,6 +278,8 @@ export function createRigFigure({ scene, animations, height, clipMap, fadeSecond
     mixer,
     materials: { body, outline },
     rim,
+    /** The colour the bare body's tint was, once clothes have taken its place; null if undressed. The headgear wears it. */
+    gearTint: dressed ? new THREE.Color(tint) : null,
     /** What `wearHeadgear` has put on a bone: freed with the figure, its materials are the figure's own. */
     gear: [],
     /** The clip `state` plays; a state with no row plays the fallback. */

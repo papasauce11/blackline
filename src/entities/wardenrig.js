@@ -209,7 +209,7 @@ export async function watchWardenRig(warden, gradientMap) {
         scene: gltf.scene, animations: (clips || gltf).animations, height: R.height,
         clipMap: R.clipMap, fadeSeconds: R.fadeSeconds, flinchFade: R.flinchFade, gradientMap,
         palette: { tint: CONFIG.palette.wardenOrange, outlineWidth: R.outlineWidth },
-        ragdollBones: R.ragdollBones,
+        ragdollBones: R.ragdollBones, clothing: R.clothing,
       });
       wearHeadgear(figure, buildHelmet, R.headgear);
       mine = attachWardenRig(warden, figure, rifle && rifle.scene);
