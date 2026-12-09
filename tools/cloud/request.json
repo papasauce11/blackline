@@ -1,0 +1,14 @@
+{
+  "name": "r10hold-p275-1209",
+  "ref": "9d9780cce32a623f6753db19004e94804bcf6e79",
+  "subset": "^(?!(?:the-device-journal-is-read-after-the-frames-that-feed-it|the-torch-is-built-on-the-night-map-and-nowhere-else|the-warden-searches-behind-cover-and-looks-up-at-tops-it-cannot-reach|the-warden-remembers-what-it-heard-room-by-room|the-warden-checks-a-site-room-when-the-round-clock-is-low|the-warden-puts-its-one-camera-on-the-way-in-and-a-trip-walks-it-past-the-lens|the-shades-night-vision-lifts-the-dark-and-costs-her-nothing|the-shades-xray-sees-the-warden-through-a-crate-and-never-through-a-wall|a-placed-alarm-camera-is-found-from-six-metres-by-its-lens-light|the-warden-gives-up-sooner-on-easy-and-re-alerts-faster-the-second-time|a-warden-starting-a-patrol-leg-anywhere-reaches-its-node|the-wardens-hud-carries-a-live-feed-from-its-camera-and-gives-the-one-camera-back|the-alarm-feed-adds-no-more-than-its-budget-to-a-frame|the-third-person-boom-never-puts-the-camera-inside-the-world|the-real-look-camera-never-jumps-where-the-body-does-not|the-real-look-moves-with-weight-and-classic-moves-as-it-did|a-climbing-cell-outside-its-stairs-declared-width-is-never-firm|a-planned-segment-clears-the-body-and-not-just-the-floor|a-body-at-rest-is-never-still-and-one-in-a-menu-always-is|a-hit-body-flinches-a-tased-warden-staggers-and-no-camera-moves|a-landing-a-scuff-and-a-shot-leave-a-mark-you-can-see|the-cheap-picture-scope-cuts-the-buffer-for-one-check-and-puts-it-back-exactly|a-hit-stops-the-picture-without-costing-the-simulation-a-step|a-ragdoll-follows-the-hit-settles-under-a-second-and-then-does-not-move|the-sprint-kick-widens-the-lens-by-four-degrees-and-gives-it-back|a-sound-from-the-next-room-is-muffled-and-the-warden-reloads-where-he-stands|the-ear-is-the-players-own-and-turns-with-the-camera|the-camera-settles-onto-a-crouch-without-popping-up-first|the-drawn-feet-stay-on-the-floor-through-a-crouch-and-a-stand|a-room-holds-its-sound-and-outdoors-only-slaps-it-back|every-bark-fires-once-on-the-event-that-means-it|a-bark-is-a-positional-cue-at-the-body-and-the-subtitle-is-a-setting|the-warden-never-chatters-and-the-louder-line-wins|the-mixer-sets-each-bus-through-the-graph-and-a-blur-mutes-the-master|a-synthetic-pad-climbs-and-plants-through-the-real-input-path|the-pad-walks-the-menu-and-changes-a-settings-row|a-rebound-pad-button-is-the-button-and-survives-a-reload|the-prompts-turn-to-pad-glyphs-after-a-button-and-back-after-a-key|the-skeleton-sits-on-the-joints-the-figures-are-built-on|the-real-look-is-foggy-hard-shadowed-and-graded-and-classic-comes-back|the-real-look-draws-each-prop-inside-a-box-that-was-already-there|the-real-look-dresses-each-map-in-its-textures-and-classic-takes-them-off|the-real-look-sets-the-hud-and-menus-in-the-stencil-and-classic-takes-it-off)$)",
+  "maps": [
+    "plant"
+  ],
+  "looks": [
+    "real"
+  ],
+  "runs": 1,
+  "patches": [],
+  "probes": []
+}
