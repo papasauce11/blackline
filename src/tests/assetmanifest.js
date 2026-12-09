@@ -36,13 +36,22 @@
  * not repeat it; it adds up the bytes. Break: shrink the map's bound in
  * config.js by one byte under the reading and the check reds with it quoted.
  *
+ * R20 narrows what that page may fetch: a real page of a map takes the
+ * figures, the font and the surfaces and props *that map* draws
+ * (`pathsFor`, `propModelsFor`), never the other's. The check lists what it
+ * counted outside that set and names each file, then re-measures the bound.
+ * Breaks: put `...pathsFor('yard')` back into the `assetsReady` call in
+ * boot.js and the yard's photographs are named on the plant and the plant's
+ * bound is passed; or set `realPageBytes.plant` one byte under its reading.
+ *
  * Layering (Section 3.1): `assets.js` for the manifest the page itself read.
  */
 
 import { REAL_LOOK_ASSETS, loadManifest } from '../assets.js';
 import { CONFIG } from '../config.js';
 import { look } from '../look.js';
-import { lookTexturesSettled } from '../maptextures.js';
+import { propModelsFor } from '../mapprops.js';
+import { lookTexturesSettled, pathsFor } from '../maptextures.js';
 import { fontReady } from '../ui/lookfont.js';
 
 const FONT_EXT = /\.(ttf|woff2|otf)$/i;
@@ -141,7 +150,7 @@ export function register(debugTools) {
       // face is in; the figures' models were awaited by boot (assetsReady).
       // Classic is read as found: switching it would measure the switch.
       const real = look() === 'real';
-      if (real) await Promise.all([lookTexturesSettled(), fontReady()]);
+      if (real) await Promise.all([lookTexturesSettled(), fontReady(), h.map.lookProps ? h.map.lookProps.ready() : null]);
 
       const manifest = await loadManifest();
       const rows = new Map((manifest.files || []).map((f) => [f.path, f]));
@@ -170,13 +179,24 @@ export function register(debugTools) {
       // The instrument must not go blind: a reader whose filter matched
       // nothing would total 0 and pass every bound. On a real page everything
       // the look preloads must be among the entries counted.
-      const unseen = real ? REAL_LOOK_ASSETS.filter((p) => !counted.has(p)) : [];
+      // R20: the files this map's real look draws - the figures', its surfaces'
+      // and its props' - from the same tables the look reads. A prop model's
+      // own .bin and textures sit in its folder.
+      const propModels = propModelsFor(h.map);
+      const propFolders = propModels.map((p) => p.slice(0, p.lastIndexOf('/') + 1));
+      const own = [...REAL_LOOK_ASSETS, ...pathsFor(h.map.id), ...propModels];
+      const unseen = real ? own.filter((p) => !counted.has(p)) : [];
+      // Anything counted that this map does not draw: the other map's photographs, a model nothing uses.
+      const foreign = [...counted].filter((p) => !FONT_EXT.test(p) && !own.includes(p) && !propFolders.some((d) => p.startsWith(d)));
 
       const bound = CONFIG.assets.realPageBytes[h.map.id];
       const split = Object.entries(byKind).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', ');
       const reading = `${h.map.id} ${real ? 'real' : 'classic'}: ${total} bytes in ${counted.size} file${counted.size === 1 ? '' : 's'} (${split || 'none'})`;
       if (unseen.length) {
         return { pass: false, detail: `${reading}; ${unseen.map((p) => `the reader did not see ${p}, which the real look preloads`).join('; ')}` };
+      }
+      if (foreign.length) {
+        return { pass: false, detail: `${reading}; ${foreign.map((p) => `${p} is fetched and ${h.map.id} does not draw it`).join('; ')}` };
       }
       if (bound === undefined) return { pass: false, detail: `${reading}; CONFIG.assets.realPageBytes has no bound for ${h.map.id}` };
       // Classic is held to the same bound: it fetches far less, and a classic
