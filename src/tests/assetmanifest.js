@@ -39,7 +39,7 @@
  * Layering (Section 3.1): `assets.js` for the manifest the page itself read.
  */
 
-import { loadManifest } from '../assets.js';
+import { REAL_LOOK_ASSETS, loadManifest } from '../assets.js';
 import { CONFIG } from '../config.js';
 import { look } from '../look.js';
 import { lookTexturesSettled } from '../maptextures.js';
@@ -167,9 +167,17 @@ export function register(debugTools) {
         byKind[kind ? kind[0] : 'other'] += bytes;
       }
 
+      // The instrument must not go blind: a reader whose filter matched
+      // nothing would total 0 and pass every bound. On a real page everything
+      // the look preloads must be among the entries counted.
+      const unseen = real ? REAL_LOOK_ASSETS.filter((p) => !counted.has(p)) : [];
+
       const bound = CONFIG.assets.realPageBytes[h.map.id];
       const split = Object.entries(byKind).filter(([, v]) => v).map(([k, v]) => `${k} ${v}`).join(', ');
       const reading = `${h.map.id} ${real ? 'real' : 'classic'}: ${total} bytes in ${counted.size} file${counted.size === 1 ? '' : 's'} (${split || 'none'})`;
+      if (unseen.length) {
+        return { pass: false, detail: `${reading}; ${unseen.map((p) => `the reader did not see ${p}, which the real look preloads`).join('; ')}` };
+      }
       if (bound === undefined) return { pass: false, detail: `${reading}; CONFIG.assets.realPageBytes has no bound for ${h.map.id}` };
       // Classic is held to the same bound: it fetches far less, and a classic
       // page past the real bound has loaded the real look's files unasked.
