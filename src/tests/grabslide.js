@@ -42,6 +42,15 @@
  * the capsule's there and 0.013m at frame 15. The figures that follow are the
  * ones from before, kept where they are measured against in `PLAYTEST.md`.
  *
+ * **The `real` look has its own table (R8, R10).** There the seed is not a
+ * snap: `cameraease.js`'s `takeOver` carries the lag the ease left into the
+ * move and hands it back along a smoothstep over `takeoverSeconds`, so the
+ * drawn body starts the grab 0.116m under the capsule and arrives on it by
+ * frame 8 - 0.005m at 7 - instead of being put there on frame 1. `classic`
+ * keeps H48's 0.000m and every classic clause below is unchanged; `real`
+ * reads `REAL_PROFILE` and a hand-back clause in place of the in-move one.
+ * The check never switches the look, it reads the page's.
+ *
  * **It drives whole frames**, which is the whole point and the thing H43's
  * census exists to keep straight: the harness's `stepFrames()` advances the
  * simulation and draws nothing, so a grab driven with it leaves the drawn body
@@ -62,6 +71,7 @@
  */
 
 import { CONFIG } from '../config.js';
+import { look } from '../look.js';
 import { positionSmoothing } from '../entities/pose.js';
 import { SHADE_STATE } from '../entities/agent.js';
 import { quiesce } from './pixels.js';
@@ -117,6 +127,48 @@ const PROFILE = [
   { frame: 15, drop: -0.013 },
 ];
 const PROFILE_BAND = 0.01;
+
+/**
+ * The same five frames on the `real` figure (R10), measured on both maps with
+ * the page in the real look: the drop is the lag the ease had left when the
+ * grab began (0.116m at frame 1, identical on plant and yard to the
+ * millimetre) handed back along `takeOver`'s smoothstep, 0.055m at 4 and
+ * 0.005m at 7, on the capsule from frame 8; then the hang's own 2.5cm settle,
+ * 0.025m (plant) and 0.026m (yard) above at 11 and 0.013m / 0.014m at 15,
+ * which the real look does not touch. The maps differ by 0.001m at most, ten
+ * times under the band, so one table. A first draft set from that
+ * measurement (P31): it moves only when the real hand-back is redesigned,
+ * and then it is re-measured rather than widened.
+ */
+const REAL_PROFILE = [
+  { frame: 1, drop: 0.116 },
+  { frame: 4, drop: 0.055 },
+  { frame: 7, drop: 0.005 },
+  { frame: 11, drop: -0.025 },
+  { frame: 15, drop: -0.013 },
+];
+
+/**
+ * What R8 promises in a move, which classic's 0.000 cannot say: the drop at the
+ * grab's first frame is the lag carried in, so under this floor the body has
+ * been put on the capsule again (a revert to the snap) - measured 0.116m, and
+ * 0.05m is under half of it and well over the arithmetic. It never grows while
+ * `takeOver` hands it back, to a millimetre of float; and by the time the
+ * takeover's own `takeoverSeconds` has run (ceil(s x 60) frames, read from the
+ * config) it is under `IN_MOVE_DROP`. The grab outlasts that (10 frames
+ * against 9), so the last frames of the move are read on the capsule.
+ */
+const REAL_LAG_FLOOR = 0.05;
+const REAL_GROWTH_SLACK = 0.001;
+const HAND_BACK_FRAMES = Math.ceil(CONFIG.shade.camera.realEase.takeoverSeconds * 60);
+
+/**
+ * Where the largest drop falls in the real look: **frame 1**, the lag carried
+ * in, which then only falls until the hang's 2.5cm settle (0.026m at 11).
+ * One frame either side, as classic's. The ceiling is the lag itself, 0.116m
+ * measured, 0.15m (`DROP_BAND`) over it and the bound on every frame.
+ */
+const REAL_PEAK_FRAME = 1;
 
 /**
  * **The band H48 exists to hold:** the drop under this at every frame of the
@@ -346,6 +398,7 @@ export function register(debugTools) {
 
       // The band H48 exists for, at every frame and not at a sample of them.
       const worstDrop = run.slide.reduce((worst, e) => (Math.abs(e.drop) > Math.abs(worst.drop) ? e : worst), run.slide[0]);
+      const real = look() === 'real';
       for (const e of run.slide) {
         if (Math.abs(e.drop) >= DROP_BAND) {
           problems.push(`at frame ${e.frame} (${e.state}) the drawn feet are ${e.drop.toFixed(3)}m from the capsule's, over the ${DROP_BAND}m a hand is allowed to be off the lip; the smoothing is trailing a climb a timed move already carries`);
@@ -358,25 +411,46 @@ export function register(debugTools) {
       if (inMove.length < MOVE_FRAMES) {
         problems.push(`only ${inMove.length} of the ${SLIDE_FRAMES} frames were in the grab, under the ${MOVE_FRAMES} this clause is measured over`);
       }
-      const offTheCapsule = inMove.find((e) => Math.abs(e.drop) > IN_MOVE_DROP);
+      const offTheCapsule = real ? null : inMove.find((e) => Math.abs(e.drop) > IN_MOVE_DROP);
+      if (real && inMove.length) {
+        // R8: the lag is carried in and handed back, never snapped and never
+        // regrown, and it is gone by the time takeOver's stated time is up.
+        if (!(inMove[0].drop > REAL_LAG_FLOOR)) {
+          problems.push(`frame ${inMove[0].frame} is the grab's first and the drawn feet are ${inMove[0].drop.toFixed(3)}m under the capsule's, under the ${REAL_LAG_FLOOR}m of lag the real look carries into a move (R8); the body has been put on the capsule again`);
+        }
+        for (let i = 1; i < inMove.length; i++) {
+          if (Math.abs(inMove[i].drop) > Math.abs(inMove[i - 1].drop) + REAL_GROWTH_SLACK) {
+            problems.push(`frame ${inMove[i].frame} the drawn feet are ${inMove[i].drop.toFixed(3)}m from the capsule's, further than the ${inMove[i - 1].drop.toFixed(3)}m a frame before, while takeOver is handing the lag back`);
+            break;
+          }
+        }
+        const late = inMove.filter((e) => e.frame >= HAND_BACK_FRAMES && Math.abs(e.drop) > IN_MOVE_DROP);
+        if (late.length) {
+          problems.push(`frame ${late[0].frame} is in the grab, ${HAND_BACK_FRAMES} frames after it began (takeoverSeconds ${CONFIG.shade.camera.realEase.takeoverSeconds}s), and the drawn feet are still ${late[0].drop.toFixed(3)}m from the capsule's`);
+        }
+      }
       if (offTheCapsule) {
         problems.push(`frame ${offTheCapsule.frame} is in the grab and the drawn feet are ${offTheCapsule.drop.toFixed(3)}m from the capsule's; a timed move owns the body and it is drawn where it is, with no smoothing (D72, H48)`);
       }
 
-      for (const want of PROFILE) {
+      for (const want of (real ? REAL_PROFILE : PROFILE)) {
         const drop = dropAt(run.slide, want.frame);
         if (drop === null) { problems.push(`the slide has no frame ${want.frame}`); continue; }
         if (Math.abs(drop - want.drop) > PROFILE_BAND) {
-          problems.push(`at frame ${want.frame} the drawn body is ${drop.toFixed(3)}m under the capsule and this profile was measured at ${want.drop}m; PLAYTEST.md and D72 quote these numbers to a human, so they are re-measured rather than widened`);
+          problems.push(`at frame ${want.frame} the drawn body is ${drop.toFixed(3)}m under the capsule and this profile was measured at ${want.drop}m${real ? ' in the real look' : ''}; PLAYTEST.md and D72 quote these numbers to a human, so they are re-measured rather than widened`);
         }
       }
 
       // And the shape: the one place left where the body is not on the
       // capsule is the hand-over, so that is where the largest drop falls.
-      if (Math.abs(worstDrop.frame - PEAK_FRAME) > PEAK_FRAME_BAND) {
+      if (real) {
+        if (Math.abs(worstDrop.frame - REAL_PEAK_FRAME) > PEAK_FRAME_BAND) {
+          problems.push(`the largest drop is at frame ${worstDrop.frame} and the real look was measured with it at ${REAL_PEAK_FRAME}, the lag carried into the move`);
+        }
+      } else if (Math.abs(worstDrop.frame - PEAK_FRAME) > PEAK_FRAME_BAND) {
         problems.push(`the largest drop is at frame ${worstDrop.frame} and this profile was measured with it at ${PEAK_FRAME}, the first frame of the hang; a peak inside the move is the lag H48 took out`);
       }
-      if (Math.abs(worstDrop.drop) > PEAK_CEILING) {
+      if (!real && Math.abs(worstDrop.drop) > PEAK_CEILING) {
         problems.push(`the largest drop is ${worstDrop.drop.toFixed(3)}m, over the ${PEAK_CEILING}m this was measured under`);
       }
       readings.push(`lift ${run.lift.toFixed(2)}m, worst ${worstDrop.drop.toFixed(3)}m at ${worstDrop.frame}f, drop ${run.slide.map((e) => `${e.frame}f ${e.drop.toFixed(3)}`).join(' ')}`);
@@ -455,7 +529,7 @@ export function register(debugTools) {
       return {
         pass: problems.length === 0,
         detail: problems.length === 0
-          ? `${PROFILE.length} pinned frames of ${SLIDE_FRAMES}; ${readings.join('; ')}`
+          ? `${PROFILE.length} pinned frames of ${SLIDE_FRAMES} (${look()}); ${readings.join('; ')}`
           : problems.join('; '),
       };
     },
