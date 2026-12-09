@@ -1,0 +1,16 @@
+{
+  "name": "r10hold-depth-1209",
+  "ref": "9d9780cce32a623f6753db19004e94804bcf6e79",
+  "subset": "all",
+  "maps": [
+    "plant",
+    "yard"
+  ],
+  "looks": [
+    "real",
+    "classic"
+  ],
+  "runs": 1,
+  "patches": [],
+  "probes": []
+}
