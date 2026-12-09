@@ -1,0 +1,15 @@
+{
+  "name": "r10hold-state-1209",
+  "ref": "6d01741bc484855f358e008e889daa82fa35a83f",
+  "subset": "all",
+  "maps": [
+    "plant"
+  ],
+  "looks": [
+    "real",
+    "classic"
+  ],
+  "runs": 1,
+  "patches": [],
+  "probes": []
+}
