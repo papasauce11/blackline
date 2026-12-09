@@ -29,6 +29,7 @@
  */
 
 import { CONFIG } from '../config.js';
+import { look } from '../look.js';
 import { MASTS, MAST, KEY_MAST } from '../maps/yarddata.js';
 import { YARD } from '../maps/yard.js';
 import { createLens, meanLumaIn, quiesce, SITE_SAMPLE_OFFSET } from './pixels.js';
@@ -56,6 +57,11 @@ const GAPS = [
   { id: 'west store lane', x: -15.0, z: 12.2 },
   { id: 'west of bay C', x: -26.0, z: 6.5 },
 ];
+
+/** Bay A's lane-row container face, the one `the-yard-is-corrugated-wet-and-numbered` reads (`up` is metres over the ground). */
+const LANE_ROW_FACE = { x: -8.6, up: 1.5, z: -9.0 };
+/** The lamp's drawn reach over its distance to that face: 1.09 was the edge (grime 0.58), 1.27 passes narrowly, 1.40 reads 2.1. */
+const LANE_REACH_MARGIN = 1.3;
 
 /** The mast's lamp head, in world space. */
 function headOf(spec) {
@@ -111,6 +117,22 @@ export function register(debugTools) {
         const lamp = h.map.lights.find((entry) => entry.tag === spec.tag);
         if (!lamp) problems.push(`${spec.tag}: no lamp carries its tag`);
         else if (lamp.position.distanceTo(head) > 0.01) problems.push(`${spec.tag}: the lamp is at (${lamp.position.x}, ${lamp.position.y}, ${lamp.position.z}), the head at (${head.x}, ${head.y}, ${head.z})`);
+      }
+
+      // R10-list (D146): the container in bay A's lane row is a surface the
+      // yard asks to show its corrugation under a floodlight, and its floodlight
+      // is bay A's mast, 11.6m off. In the real look the lamp is drawn with a
+      // reach over that distance by a margin, not at the window's edge where it
+      // adds next to nothing: a revert of the mast's reach reads here and in
+      // `the-yard-is-corrugated-wet-and-numbered`, which reads the face itself.
+      if (look() === 'real') {
+        const lane = LANE_ROW_FACE;
+        const mastLamp = h.map.lights.find((entry) => entry.tag === 'bay-a');
+        if (mastLamp) {
+          const away = mastLamp.position.distanceTo({ x: lane.x, y: G + lane.up, z: lane.z });
+          const drawn = mastLamp.light.distance;
+          if (!(drawn >= away * LANE_REACH_MARGIN)) problems.push(`bay-a's lamp is drawn ${drawn.toFixed(1)}m in the real look, ${(drawn / away).toFixed(2)}x the ${away.toFixed(1)}m to the lane row's container face: under ${LANE_REACH_MARGIN}x it is the window's edge and the corrugation is not under its floodlight`);
+        }
       }
 
       // The key shines from the mast that covers the most: counted here,

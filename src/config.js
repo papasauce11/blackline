@@ -445,6 +445,18 @@ export const CONFIG = {
       fillScale: 0.4,
       pointScale: 1.8,
       pointDistanceScale: 0.7,
+      /**
+       * R10-list, the corrugation under its floodlight (D146): bay A's lane
+       * row, the face `the-yard-is-corrugated-wet-and-numbered` reads, stands
+       * 11.6m from bay A's mast and the 0.7 reach (12.6m) left it at the
+       * window's very edge - the face read luma 7.8, grime 0.58 against a
+       * bound of 1.0, darkens 0.5 against 2.0, the sky's ambient and not a
+       * floodlight. The rule is the game's (a container under a lamp shows its
+       * corrugation) and the look meets it: this one mast keeps 0.9 of its
+       * classic reach (16.2m: grime 2.1, darkens 6.4, luma 15), the other
+       * three stay at 0.7. Nothing on a classic page moves.
+       */
+      pointDistanceScaleByTag: { 'bay-a': 0.9 },
     },
   },
 
