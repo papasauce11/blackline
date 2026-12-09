@@ -233,6 +233,10 @@ Every cloud run carrying a deliberate break (`send.mjs --patch`) goes red on Git
 
 ## Provisional — done as recommended, override any time
 
+### D154 — The real Shade's clothes are civilian under her hood, never a tactical suit (2026-12-09, Josh's overnight sitting)
+Taken by the lead with R16 (the real figures dressed); a styling guardrail under D146 and spec 20.24, Josh's to overrule. **Why it came up:** Josh asked in the thread whether the game is getting too close to an existing stealth series. **Taken:** the Shade's identity stays hood-based (20.24): a civilian-style dark jacket, trousers, boots and gloves under the hood, the jacket a worn dark tone and not pure black, the trousers a different dark. **Never** goggles or multi-lens headgear, lights on the head or body, a skin-tight black tactical suit or a harness; nothing in names, HUD copy or UI that echoes another game (the spec's own ban stands). R16's colour table in config carries it, and a reviewer reads any later look job against it.
+**decided:** nothing waits on this.
+
 ### D152 — R10 is split into R10-cheap, R10-list and R10-flip, and the split is the lead's (2026-12-08, the 17:00 run)
 Taken by the lead; a queue-shape call, nothing a player sees.
 

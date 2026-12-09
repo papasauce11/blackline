@@ -30400,3 +30400,44 @@ split it first.
 every proof but this verify ran on GitHub's machines the day H178 landed. The
 verify's own 98 minutes sit outside the cap by the task's own measure, and that is
 now the shape of a run: the PC is the gate and nothing else.
+
+## H179 - a caught break reports green in the cloud, a missed one red (D153)
+
+Josh's overnight sitting, 2026-12-09; built by a builder in its own worktree
+(`b04275d`), landed at `e89f9d2`. Josh had nine GitHub failure emails on
+2026-12-08 and five were deliberate breaks doing exactly what they were sent to
+do. D153 is his "Yes" to the fix: a break run is green when the check it names
+reds, and red when the break is missed, the suite crashes or holds, or an
+artifact is missing.
+
+**What was built.** `tools/cloud/judge.mjs` (new, 75 lines) is the one verdict,
+imported by `collect.mjs` and run as the workflow's last suite step, so GitHub
+and the PC cannot disagree about a break. A run with no patch is judged as it
+always was. A run with a patch is green only when the suite exited 1 (a red; 2
+is a crash or a hold, 3 a second runner) **and** the details hold a failing check
+whose id matches the request's `expectRed`; other reds beside it are fine (the
+spread of a break is often the finding). `send.mjs --expect-red "<regex>"` writes
+`expectRed` into `request.json`, and a `--patch` without it is refused with exit
+2, so every break says what it must red. `collect.mjs` prints `CAUGHT:` /
+`MISSED:` beside the RED lines and exits 0 when every job caught its break, 1
+when any missed, 2 on a crash or a missing artifact; a plain run keeps its old
+codes. The upload still runs `if: always()` before the judge.
+
+**How it was proved, all in the cloud from the job's own worktree** (six runs,
+`--tooling b04275d`): R10-cheap's two breaks re-sent at `646c5fd` - break 1
+`BREAK CAUGHT` on both looks (clause (g), *"the scope did not fold the scale
+out"*), break 2 `BREAK CAUGHT` on both looks (with its three neighbours red
+beside it, as on 2026-12-08); **both runs success on GitHub, collect exit 0**.
+H179's own two breaks went red as they must: a patch that changes only a comment
+(`MISSED: the suite exited 0`) and break 1 sent naming `exactly-one-shadow-caster`,
+which stays green while clause (g) reds (`MISSED: ... no failing check matches`);
+both **failure on GitHub, collect exit 1**. The neighbour controls: a plain run
+with a known red (the grab slide on a real plant page) stays red (collect 1) and
+a plain green run stays green (collect 0). Local exercises 8/8 (the judge) and
+6/6 (collect over hand-made artifacts); `--dry-run` touches no tree.
+
+**What it does not do.** Josh asked at 02:06Z for fewer emails still. Making
+every run conclude green unless the tooling broke, and letting a plain
+diagnosis run name the reds it expects, were both refused by this PC's
+permission check as hiding failures; neither is built, and the GitHub
+notification setting is his to change.
